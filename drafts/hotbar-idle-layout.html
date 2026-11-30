@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REO Hotkey / EXP / Idle</title>
+<style>
+  @font-face { font-family: Kanit; src: url("../dist/fonts/kanit/Kanit-Regular.ttf"); }
+  @font-face { font-family: Kanit; src: url("../dist/fonts/kanit/Kanit-Bold.ttf"); font-weight: 700; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #b99081; color: #442c24; font: 14px Kanit, sans-serif; }
+  .preview { min-height: 190px; padding: 24px 12px 12px; display: grid; align-items: end; background: radial-gradient(ellipse at 45% 0, #e6c7a6, #b99081); }
+  .hud { display: grid; grid-template-columns: minmax(0, 1fr) clamp(48px, 9vw, 90px); align-items: center; gap: clamp(8px, 1.6vw, 18px); width: min(100%, 1020px); margin-inline: auto; }
+  .tray { padding: clamp(8px, 1.8vw, 20px); border: 1px solid #f9e5cc; border-radius: 14px; background: #f7e7d2; }
+  .hotkeys { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)) minmax(31px, 1fr); gap: clamp(2px, .5vw, 6px); align-items: center; }
+  .slot { aspect-ratio: 1; border: 1px solid #bf9487; border-radius: clamp(4px, 1.2vw, 13px); background: #f1ddc7; }
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+  button { font: inherit; }
+  .tabs button { border: 0; border-radius: 6px; background: #a8756b; color: #fff5e8; font-size: clamp(7px, 1.1vw, 11px); padding: 0; }
+  .tabs button:not(.all) { aspect-ratio: 1; }
+  .tabs .all { grid-column: 1 / -1; padding-block: 3px; }
+  .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .meter { position: relative; isolation: isolate; overflow: hidden; min-height: 20px; display: grid; place-content: center; padding: 2px; border-radius: 8px; background: #e2b68d; color: #321e17; text-align: center; font-size: clamp(8px, 1.15vw, 12px); font-variant-numeric: tabular-nums; }
+  .meter::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--fill); z-index: -1; background: #d19255; }
+  .job::before { background: #b98db2; }
+  .idle-control { position: relative; }
+  .idle { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 4px; overflow: hidden; padding: 0; border: 2px solid #936329; border-radius: clamp(10px, 1.7vw, 16px); color: #4b2d0b; background: linear-gradient(135deg, #fff1b4, #eebd5b 57%, #ffe69b); box-shadow: inset 0 0 0 2px #ffefbf, 0 3px 0 #65462b; font-size: clamp(9px, 1.45vw, 15px); font-weight: 700; }
+  .idle::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, #fff8cdba 49%, transparent 64%); animation: shine 4s infinite; pointer-events: none; }
+  .play { border-block: clamp(6px, 1.2vw, 11px) solid transparent; border-left: clamp(10px, 1.8vw, 19px) solid currentColor; margin-left: 3px; }
+  .gear { position: absolute; top: -4px; right: -4px; display: grid; place-content: center; width: clamp(17px, 2.5vw, 25px); aspect-ratio: 1; padding: 0; border: 2px solid #fff; border-radius: 50%; color: #fff; background: #273573; font: 700 clamp(10px, 1.5vw, 15px)/1 sans-serif; }
+  @keyframes shine { 0%, 65% { transform: translateX(-120%); } 83%, 100% { transform: translateX(120%); } }
+  @media (prefers-reduced-motion: reduce) { .idle::after { display: none; } }
+  @media (max-width: 480px) { .meters { grid-template-columns: 1fr; } }
+</style>
+<main class="preview">
+  <div class="hud">
+    <section class="tray" aria-label="Hotkey และ EXP">
+      <div class="hotkeys">
+        <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+        <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+        <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+        <div class="tabs" aria-label="แถว Hotkey">
+          <button type="button">2</button><button type="button">3</button><button class="all" type="button">ALL TABS</button>
+        </div>
+      </div>
+      <div class="meters">
+        <div class="meter" style="--fill: 22.221%">22.221% (12,345 / 55,555 EXP)</div>
+        <div class="meter job" style="--fill: 100%">100.000% (MAX Job EXP)</div>
+      </div>
+    </section>
+    <div class="idle-control">
+      <button class="idle" type="button"><span class="play" aria-hidden="true"></span>IDLE</button>
+      <button class="gear" type="button" aria-label="Idle Settings">⚙︎</button>
+    </div>
+  </div>
+</main>

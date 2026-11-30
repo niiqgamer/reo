@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REO:// · ม็อกอัปหน้าโหลด</title>
+  <link rel="stylesheet" href="../../dist/style.css">
+  <style>
+    body.loading-mockup {
+      display: grid; grid-template-rows: auto minmax(0, 1fr); place-items: stretch;
+      margin: 0; height: 100dvh; min-height: 0; overflow: auto; color: #56372f; background: #e7bda8;
+    }
+    .mockup-controls, .mockup-scene, .mockup-controls *, .mockup-scene * { box-sizing: border-box; }
+    .mockup-controls {
+      position: relative; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+      padding: 10px clamp(12px, 2.5vw, 32px); background: var(--paper), #fff3e4; border-bottom: 1px solid #bc8d7952;
+      font-family: Kanit, sans-serif;
+    }
+    .mockup-controls > strong { margin-inline-end: 4px; font-size: 1rem; white-space: nowrap; }
+    .mockup-controls label { display: flex; align-items: center; gap: 6px; font-size: .875rem; }
+    .mockup-controls :is(button, select), .mockup-tips button {
+      min-height: 36px; padding: 4px 11px; border: 1px solid #ad7a6566; border-radius: 10px;
+      background: #fff9ef; color: #56372f; font: inherit;
+    }
+    .mockup-controls button { font-size: .875rem; }
+    .mockup-controls .tip-board-button { margin-inline-start: auto; background: #e3e8d9; }
+    .mockup-scene {
+      position: relative; display: grid; justify-items: center; align-items: end; min-height: 430px;
+      isolation: isolate; padding: 52px 14px clamp(32px, 7vh, 68px); background: #e4bda7;
+    }
+    .mockup-landscape { position: absolute; z-index: -2; inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: 50% 51%; }
+    .mockup-scene::before {
+      content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, transparent 51%, #6e463126 73%, #583a3255 100%);
+    }
+    .mockup-panel {
+      display: grid; justify-items: center; align-content: center; gap: 6px;
+      width: min(100%, 490px); padding: 23px 20px 17px; border-radius: 24px;
+      border: 1px solid #fff2ddc9; background: var(--paper), #fff1dfef;
+      box-shadow: 0 14px 40px #4a2e3252; text-align: center;
+    }
+    .mockup-brand { display: block; width: 124px; height: auto; margin-inline-start: 6px; }
+    .mockup-destination { margin: 0; font-size: clamp(1.55rem, 4vw, 2.125rem); line-height: 1.15; font-weight: 650; }
+    .mockup-status { position: relative; display: grid; align-items: center; min-height: 31px; color: #754b42; font-size: 1.06rem; font-weight: 500; }
+    .mockup-status::before { content: attr(data-label); visibility: hidden; padding-inline-end: 8px; white-space: nowrap; }
+    .mockup-status-line { position: absolute; inset: 0; display: flex; align-items: center; white-space: nowrap; }
+    .mockup-status-text.is-glitching { text-shadow: -1.5px 0 #8ba084a8, 1.5px 0 #d69372bf; }
+    .mockup-caret { display: inline-block; width: 3px; height: 1.1em; margin-inline-start: 5px; border-radius: 2px; background: #748e6c; }
+    .mockup-tip {
+      align-self: stretch; display: flex; align-items: flex-start; justify-content: center; column-gap: 9px;
+      min-height: 53px; padding: 12px 4px 0; margin: 1px 0 0; border-top: 1px solid #ad7a6542;
+      color: #634941; font-size: .92rem; line-height: 1.35; text-wrap: pretty;
+    }
+    .mockup-tip strong { flex-shrink: 0; color: #58664f; font-weight: 650; }
+    .mockup-tip span { text-align: start; }
+    .mockup-tips {
+      width: min(92vw, 560px); max-height: 84dvh; padding: 18px 24px; border: 1px solid #bc8d7960;
+      border-radius: 21px; background: var(--paper), #fff4e6; color: #56372f; box-shadow: 0 18px 65px #442a2b60;
+    }
+    .mockup-tips::backdrop { background: #3c262754; }
+    .mockup-tips header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .mockup-tips h2 { margin: 0; font-size: 1.24rem; }
+    .mockup-tips ol { padding-inline-start: 1.5em; }
+    .mockup-tips li { padding-block: 4px; }
+    @media (max-width: 600px) {
+      .mockup-controls { gap: 7px 12px; }
+      .mockup-controls > strong { flex-basis: 100%; }
+      .mockup-controls .tip-board-button { margin-inline-start: 0; }
+      .mockup-scene { padding-block-end: 28px; }
+      .mockup-panel { padding-inline: 15px; }
+    }
+  </style>
+  <script src="tips.js" defer></script>
+  <script src="preview.js" defer></script>
+</head>
+<body class="loading-mockup">
+  <header class="mockup-controls" lang="th">
+    <strong>ม็อกอัปหน้าโหลด</strong>
+    <label>แมพ
+      <select id="preview-map">
+        <option value="town">Gadolinium</option>
+        <option value="field">Gadolinium Field 01</option>
+      </select>
+    </label>
+    <label>ภาพฉาก <select id="preview-landscape"></select></label>
+    <label>ภาษา
+      <select id="preview-language">
+        <option value="th">ไทย</option>
+        <option value="en" lang="en">English</option>
+        <option value="ja" lang="ja">日本語</option>
+      </select>
+    </label>
+    <button id="next-tip" type="button">ทิปถัดไป</button>
+    <button id="show-tips" class="tip-board-button" type="button">ดูทิปทั้ง 10 ข้อ</button>
+  </header>
+
+  <main class="mockup-scene" aria-labelledby="destination">
+    <img class="mockup-landscape" id="landscape-image" alt="" width="1600" height="900">
+    <section class="mockup-panel">
+      <img class="mockup-brand" src="../../dist/sprites/ui/reo-login-still.png" alt="REO:// Rare Earth Online" width="626" height="206">
+      <h1 class="mockup-destination" id="destination"></h1>
+      <span id="loading-announcement" class="screen-reader" role="status"></span>
+      <div id="loading-status" class="mockup-status" aria-hidden="true">
+        <div class="mockup-status-line">
+          <span id="loading-text" class="mockup-status-text"></span><span id="loading-caret" class="mockup-caret"></span>
+        </div>
+      </div>
+      <p class="mockup-tip"><strong id="tip-label"></strong><span id="tip-text"></span></p>
+    </section>
+  </main>
+
+  <dialog id="tip-board" class="mockup-tips" aria-labelledby="tip-board-title">
+    <header lang="th">
+      <h2 id="tip-board-title">ทิปทั้ง 10 ข้อ</h2>
+      <form method="dialog"><button type="submit">ปิด</button></form>
+    </header>
+    <ol id="tip-list"></ol>
+  </dialog>
+</body>
+</html>

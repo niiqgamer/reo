@@ -1,0 +1,258 @@
+<div id="reo-interface-draft">
+  <div class="reo-stage">
+    <span class="reo-map">Gadolinium</span>
+    <div class="reo-windows" data-detail-open>
+      <section class="reo-panel" id="reo-character" aria-labelledby="reo-character-title">
+        <header><h2 id="reo-character-title">Character</h2><button type="button" data-close="character" aria-label="ปิด Character">×</button></header>
+        <div class="reo-body">
+          <strong>นักสำรวจ</strong>
+          <div class="reo-muted">Beginner · Base Lv. 1 · Job Lv. 1</div>
+          <div class="reo-links" role="group" aria-label="หน้าต่างตัวละคร">
+            <button type="button" data-open="status" aria-controls="reo-detail" aria-expanded="false">Status <span aria-hidden="true">›</span></button>
+            <button type="button" data-open="inventory" aria-controls="reo-detail" aria-expanded="true">Inventory <span aria-hidden="true">›</span></button>
+            <button type="button" data-open="skills" aria-controls="reo-detail" aria-expanded="false">Skills <span aria-hidden="true">›</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="reo-panel" id="reo-detail" aria-labelledby="reo-detail-title">
+        <header><h2 id="reo-detail-title">Inventory</h2><button type="button" data-close="detail" aria-label="ปิดหน้าต่างรายละเอียด"><span class="reo-close-mark" aria-hidden="true">×</span><span class="reo-back-mark" aria-hidden="true">‹ Character</span></button></header>
+        <div class="reo-body" id="reo-detail-body"></div>
+      </section>
+    </div>
+    <div class="reo-footer">
+      <div class="reo-hotbar" aria-label="ตำแหน่งแถบสกิล"><span>HP / SP</span><span>แถบสกิล</span><span>EXP / JOB EXP</span></div>
+      <nav class="reo-nav" aria-label="เมนูเกม">
+        <div class="reo-menu" id="reo-menu-items" hidden>
+          <div class="reo-menu-group" role="group" aria-label="ตัวละคร">
+            <button type="button" data-open="character" aria-controls="reo-character">Character</button>
+            <button type="button" data-open="status" aria-controls="reo-detail">Status</button>
+            <button type="button" data-open="inventory" aria-controls="reo-detail">Inventory</button>
+            <button type="button" data-open="skills" aria-controls="reo-detail">Skills</button>
+          </div>
+          <div class="reo-menu-group" role="group" aria-label="หมวด Inventory">
+            <button type="button" data-open="inventory" data-view="Usables" aria-controls="reo-detail">Usables</button>
+            <button type="button" data-open="inventory" data-view="Equipments" aria-controls="reo-detail">Equipments</button>
+            <button type="button" data-open="inventory" data-view="Artifacts" aria-controls="reo-detail">Artifacts</button>
+            <button type="button" data-open="inventory" data-view="Etcs" aria-controls="reo-detail">Etcs</button>
+            <button type="button" data-open="inventory" data-view="Quests" aria-controls="reo-detail">Quests</button>
+          </div>
+          <div class="reo-menu-group" role="group" aria-label="กลุ่ม Socials">
+            <button type="button" data-open="socials" aria-controls="reo-detail">Socials</button>
+            <button type="button" data-open="socials" data-view="Friends" aria-controls="reo-detail">Friends</button>
+            <button type="button" data-open="socials" data-view="Party" aria-controls="reo-detail">Party</button>
+            <button type="button" data-open="socials" data-view="Guild" aria-controls="reo-detail">Guild</button>
+          </div>
+          <div class="reo-menu-group">
+            <button type="button" data-open="shop" aria-controls="reo-detail">Token Shop</button>
+            <button type="button" data-open="settings" aria-controls="reo-detail" aria-keyshortcuts="Escape">Settings <kbd>Esc</kbd></button>
+          </div>
+        </div>
+        <button class="reo-menu-toggle" type="button" aria-controls="reo-menu-items" aria-expanded="false"><span aria-hidden="true">☰</span> เมนู</button>
+      </nav>
+    </div>
+  </div>
+  <style>
+    #reo-interface-draft {
+      color-scheme: light dark;
+      --reo-text: light-dark(#25291f, #fcf3df);
+      --reo-muted: light-dark(#4d5547, #c4ced1);
+      --reo-panel: light-dark(#fff9e8, #151e28);
+      --reo-solid: light-dark(#f8efd9, #192531);
+      --reo-line: light-dark(#a08760, #4e5c68);
+      --reo-accent: light-dark(#735523, #f6d895);
+      color: var(--reo-text);
+      font: 14px/1.4 "Segoe UI", Tahoma, sans-serif;
+      container-type: inline-size;
+    }
+    #reo-interface-draft * { box-sizing: border-box; }
+    #reo-interface-draft [hidden] { display: none !important; }
+    #reo-interface-draft button {
+      color: inherit; font: inherit; cursor: pointer; padding: 6px 8px;
+      border: 1px solid var(--reo-line); border-radius: 5px; background: var(--reo-solid);
+    }
+    #reo-interface-draft button:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
+      border-color: var(--reo-accent); color: var(--reo-accent);
+    }
+    #reo-interface-draft kbd { color: var(--reo-muted); font: inherit; margin-inline-start: 3px; }
+    #reo-interface-draft .reo-stage {
+      position: relative; isolation: isolate; min-height: 420px;
+      background: light-dark(#ddd6c6, #363248); border-radius: 12px;
+      display: grid; align-items: start; padding: 64px 16px 78px;
+    }
+    #reo-interface-draft .reo-map {
+      position: absolute; top: 14px; left: 16px; padding: 6px 10px; border-radius: 6px;
+      background: var(--reo-panel); color: var(--reo-muted);
+    }
+    #reo-interface-draft .reo-windows {
+      display: grid; align-items: start; grid-template-columns: minmax(0, 230px) minmax(0, 380px); gap: 10px;
+    }
+    #reo-interface-draft .reo-windows[data-standalone] #reo-detail { grid-column: 1 / -1; width: min(100%, 380px); }
+    #reo-interface-draft .reo-panel {
+      border: 1px solid var(--reo-line); background: var(--reo-panel); border-radius: 9px; overflow: hidden;
+    }
+    #reo-interface-draft .reo-panel header {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 6px 4px 12px; background: var(--reo-solid); border-bottom: 1px solid var(--reo-line);
+    }
+    #reo-interface-draft .reo-panel h2 { font: 600 14px/1.4 "Segoe UI", Tahoma, sans-serif; margin: 0; }
+    #reo-interface-draft .reo-panel header button { min-width: 32px; border-color: transparent; }
+    #reo-interface-draft .reo-back-mark { display: none; }
+    #reo-interface-draft .reo-body { padding: 12px; }
+    #reo-interface-draft .reo-body p { margin: 0; }
+    #reo-interface-draft .reo-muted { color: var(--reo-muted); }
+    #reo-interface-draft .reo-links { display: grid; gap: 5px; margin-top: 12px; }
+    #reo-interface-draft .reo-links button { display: flex; justify-content: space-between; text-align: start; }
+    #reo-interface-draft .reo-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    #reo-interface-draft .reo-tabs button { font-size: 12px; }
+    #reo-interface-draft .reo-wallet { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--reo-line); color: var(--reo-accent); }
+    #reo-interface-draft dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; margin: 0; }
+    #reo-interface-draft dd { margin: 0; }
+    #reo-interface-draft .reo-footer {
+      position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: end; gap: 8px;
+    }
+    #reo-interface-draft .reo-hotbar {
+      display: flex; flex-wrap: wrap; gap: 3px 10px; color: var(--reo-muted); background: var(--reo-panel);
+      border: 1px solid var(--reo-line); border-radius: 6px; padding: 7px 9px; font-size: 11px;
+    }
+    #reo-interface-draft .reo-menu-toggle { background: var(--reo-panel); white-space: nowrap; }
+    #reo-interface-draft .reo-menu {
+      position: absolute; right: 0; bottom: calc(100% + 7px); width: min(100%, 380px);
+      display: grid; gap: 7px; padding: 8px; border: 1px solid var(--reo-line); border-radius: 9px;
+      background: var(--reo-panel); z-index: 1;
+    }
+    #reo-interface-draft .reo-menu-group { display: flex; flex-wrap: wrap; gap: 4px; }
+    #reo-interface-draft .reo-menu-group + .reo-menu-group { padding-top: 6px; border-top: 1px solid var(--reo-line); }
+    #reo-interface-draft .reo-menu-group button { font-size: 12px; }
+    @container (max-width: 515px) {
+      #reo-interface-draft .reo-stage { padding-inline: 10px; }
+      #reo-interface-draft .reo-windows { grid-template-columns: minmax(0, 1fr); }
+      #reo-interface-draft .reo-windows[data-detail-open] #reo-character { display: none; }
+      #reo-interface-draft .reo-windows[data-detail-open]:not([data-standalone]) #reo-detail .reo-back-mark { display: inline; }
+      #reo-interface-draft .reo-windows[data-detail-open]:not([data-standalone]) #reo-detail .reo-close-mark { display: none; }
+    }
+    @media (pointer: coarse) {
+      #reo-interface-draft button { min-height: 44px; }
+      #reo-interface-draft .reo-stage { min-height: 485px; }
+    }
+  </style>
+  <script>
+    (() => {
+      const root = document.getElementById("reo-interface-draft");
+      const windows = root.querySelector(".reo-windows");
+      const character = root.querySelector("#reo-character");
+      const detail = root.querySelector("#reo-detail");
+      const title = root.querySelector("#reo-detail-title");
+      const body = root.querySelector("#reo-detail-body");
+      const menu = root.querySelector("#reo-menu-items");
+      const toggle = root.querySelector(".reo-menu-toggle");
+      const closeDetailButton = detail.querySelector("[data-close]");
+      const inventory = {
+        Usables: '<p class="reo-muted">ยังไม่มีไอเท็มใช้ได้</p>',
+        Equipments: '<dl><dt>อาวุธที่สวม</dt><dd>มือเปล่า</dd></dl>',
+        Artifacts: '<p class="reo-muted">ยังไม่มีอาร์ติแฟกต์</p>',
+        Etcs: '<p>Jelly Thread × 3</p>',
+        Quests: '<strong>ก้าวแรกใน Gadolinium</strong><p class="reo-muted">สำรวจตลาด โรงช่าง และลานจอดยาน</p>',
+      };
+      const socials = {
+        Friends: '<p class="reo-muted">ยังไม่มีเพื่อน</p>',
+        Party: '<p class="reo-muted">ยังไม่ได้เข้าปาร์ตี้</p>',
+        Guild: '<p class="reo-muted">ยังไม่ได้เข้ากิลด์</p>',
+      };
+      const pages = {
+        status: ['Status', '<dl><dt>อาชีพ</dt><dd>Beginner</dd><dt>Base Lv.</dt><dd>1</dd><dt>Job Lv.</dt><dd>1</dd><dt>HP</dt><dd>100 / 100</dd><dt>SP</dt><dd>50 / 50</dd></dl>'],
+        inventory: ['Inventory', inventory],
+        skills: ['Skills', '<dl><dt>Scan</dt><dd>ช่อง 1</dd><dt>Flare</dt><dd>ยังไม่ได้จัดช่อง</dd><dt>Shield</dt><dd>ยังไม่ได้จัดช่อง</dd><dt>Sprint</dt><dd>ยังไม่ได้จัดช่อง</dd></dl>'],
+        socials: ['Socials', socials],
+        shop: ['Token Shop', '<p class="reo-muted">ยังไม่มีสินค้า</p><div class="reo-wallet">0 Token</div>'],
+        settings: ['Settings', '<dl><dt>ภาษา</dt><dd>ไทย</dd><dt>แสงหน้าจอ</dt><dd>สลัว</dd><dt>แนวจอ</dt><dd>แนวนอน</dd><dt>จัดวางสกิล</dt><dd>ปิด</dd></dl>'],
+      };
+      let current = 'inventory';
+      let lastTrigger = null;
+
+      function setMenu(open) {
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      }
+
+      function syncWindows() {
+        windows.toggleAttribute('data-detail-open', !detail.hidden);
+        windows.toggleAttribute('data-standalone', character.hidden);
+        closeDetailButton.setAttribute('aria-label', character.hidden ? 'ปิดหน้าต่างรายละเอียด' : 'ปิดรายละเอียดและกลับไปที่ Character');
+        for (const button of character.querySelectorAll('[data-open]')) {
+          button.setAttribute('aria-expanded', String(!detail.hidden && button.dataset.open === current));
+        }
+      }
+
+      function openDetail(page, view) {
+        current = page;
+        const [label, content] = pages[page];
+        title.textContent = label;
+        if (typeof content === 'string') {
+          body.innerHTML = content;
+        } else {
+          const selected = view ?? Object.keys(content)[0];
+          const buttons = Object.keys(content).map(name =>
+            '<button type="button" data-view="' + name + '" aria-pressed="' + String(name === selected) + '">' + name + '</button>'
+          );
+          body.innerHTML = '<div class="reo-tabs" role="group" aria-label="' + label + '">' + buttons.join('') + '</div>' + content[selected];
+          if (page === 'inventory') body.innerHTML += '<div class="reo-wallet">25 Byte · 0 Token</div>';
+        }
+        detail.hidden = false;
+        syncWindows();
+      }
+
+      function closeDetail() {
+        detail.hidden = true;
+        syncWindows();
+        if (lastTrigger?.closest('#reo-character') && !character.hidden) lastTrigger.focus();
+        else toggle.focus();
+        lastTrigger = null;
+      }
+
+      root.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button === toggle) {
+          setMenu(menu.hidden);
+          if (!menu.hidden) menu.querySelector('button').focus();
+        } else if (button.dataset.open) {
+          lastTrigger = button;
+          setMenu(false);
+          const { open, view } = button.dataset;
+          if (open === 'character') {
+            character.hidden = false;
+            detail.hidden = true;
+            syncWindows();
+            character.querySelector('[data-open]').focus();
+          } else {
+            openDetail(open, view);
+            closeDetailButton.focus();
+          }
+        } else if (button.dataset.view) {
+          openDetail(current, button.dataset.view);
+          body.querySelector('[aria-pressed="true"]').focus();
+        } else if (button.dataset.close === 'detail') {
+          closeDetail();
+        } else if (button.dataset.close === 'character') {
+          character.hidden = true;
+          detail.hidden = true;
+          syncWindows();
+          toggle.focus();
+        }
+      });
+
+      root.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.repeat) return;
+        event.preventDefault();
+        setMenu(false);
+        if (current === 'settings' && !detail.hidden) closeDetail();
+        else {
+          openDetail('settings');
+          closeDetailButton.focus();
+        }
+      });
+
+      openDetail('inventory', 'Etcs');
+    })();
+  </script>
+</div>

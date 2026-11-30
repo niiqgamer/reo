@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REO · ดราฟท์เอฟเฟกต์ Battle</title>
+<style>
+  @font-face {
+    font-family: Kanit;
+    src: url("../dist/fonts/kanit/Kanit-Regular.ttf") format("truetype");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: Kanit;
+    src: url("../dist/fonts/kanit/Kanit-ExtraBold.ttf") format("truetype");
+    font-weight: 800;
+  }
+  html { color-scheme: light dark; }
+  body { margin: 0; font: 400 16px Kanit, sans-serif; }
+  #reo-battle-effects-draft { max-width: 736px; margin: 0 auto; padding: 16px; }
+  #reo-battle-effects-draft .viz-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+  }
+  #reo-battle-effects-draft .form-label,
+  #reo-battle-effects-draft .form-check { display: flex; }
+  #reo-battle-effects-draft .form-label { flex-direction: column; }
+  #reo-battle-effects-draft .form-check { min-height: 44px; align-items: center; gap: 6px; }
+  #reo-battle-effects-draft button,
+  #reo-battle-effects-draft select {
+    min-height: 44px;
+    font: inherit;
+    padding: 4px 10px;
+  }
+  #reo-battle-effects-draft canvas {
+    display: block;
+    width: 100%;
+    height: 294px;
+    margin-top: 12px;
+  }
+  #reo-battle-effects-draft .sr-only {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+</style>
+</head>
+<body>
+<main id="reo-battle-effects-draft">
+  <div class="viz-controls">
+    <label class="form-label">รูปแบบ
+      <select class="form-select" data-look>
+        <option value="0">A · สะเก็ดคม</option>
+        <option value="1">B · วงกระแทก</option>
+        <option value="2" selected>C · แฟลชผลึก</option>
+      </select>
+    </label>
+    <label class="form-label">ดาเมจ
+      <select class="form-select" data-attack>
+        <option value="melee">Melee</option>
+        <option value="ranged">Ranged</option>
+        <option value="magic">Magic</option>
+        <option value="critical" selected>คริคิคอล!</option>
+        <option value="overload">เกินพิกัด!</option>
+      </select>
+    </label>
+    <label class="form-check"><input class="form-check-input" data-death type="checkbox" checked> <span class="form-check-label">มอนตาย</span></label>
+    <button type="button" class="btn btn-primary" data-play>เล่นเอฟเฟกต์</button>
+  </div>
+  <canvas role="img" aria-label="ดราฟท์เลขดาเมจและอนุภาคมอนสเตอร์ที่แตกตัวแล้วลอยเข้าหาผู้เล่น"></canvas>
+  <span class="sr-only" aria-live="polite"></span>
+</main>
+<script>
+(() => {
+  const root = document.getElementById("reo-battle-effects-draft");
+  const canvas = root.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const mode = root.querySelector("[data-look]");
+  const attack = root.querySelector("[data-attack]");
+  const death = root.querySelector("[data-death]");
+  const announcement = root.querySelector("[aria-live]");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const damage = {
+    melee: { number: "12", color: "#fff1ce" },
+    ranged: { number: "10", color: "#cefa98" },
+    magic: { number: "13", color: "#9addff" },
+    critical: { number: "18", color: "#ffe154", label: "คริคิคอล!" },
+    overload: { number: "21", color: "#ff9a42", label: "เกินพิกัด!" },
+  };
+  const styles = [
+    { radius: 47, ring: 0, flash: 0.18, twist: 18, count: 26 },
+    { radius: 81, ring: 2, flash: 0.26, twist: 24, count: 34 },
+    { radius: 106, ring: 3, flash: 0.84, twist: 33, count: 48 },
+  ];
+  const particles = Array.from({length: 48}, (_, i) => ({
+    angle: i * 2.39996,
+    reach: .37 + (i * 17 % 23) / 33,
+    size: 2 + i * 7 % 7 + i % 3,
+    turn: i % 2 === 0 ? 1 : -1,
+  }));
+  const easeOut = t => 1 - (1 - t) ** 3;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = t => Math.max(0, Math.min(1, t));
+  const deathAt = .10;
+  const holdAt = .43;
+  const pullAt = .76;
+  const collectAt = 1.27;
+  const pixelPattern = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const impactColors = {
+    critical: ["#fff7d9", "#fff0a2", "#ffe154", "#ee9a23", "#a65524"],
+    overload: ["#fff3db", "#ffd2a6", "#ff9a42", "#ed612b", "#9e3526"],
+  };
+  let time = .23;
+  let animation = 0;
+  let width = 320;
+  const height = 294;
+
+  function ellipse(x, y, rx, ry, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function ground() {
+    ctx.fillStyle = "#272439";
+    ctx.fillRect(0, 0, width, height);
+    for (let row = 0; row < 22; row++) {
+      for (let col = -1; col < width / 78 + 1; col++) {
+        const x = col * 78 + (row % 2) * 39;
+        const y = row * 16;
+        ctx.fillStyle = ["#393349", "#40364c", "#453951"][(row * 13 + col + 4) % 3];
+        ctx.beginPath();
+        ctx.moveTo(x, y - 16);
+        ctx.lineTo(x + 39, y);
+        ctx.lineTo(x, y + 16);
+        ctx.lineTo(x - 39, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawPlayer(x, y, t) {
+    ellipse(x, y, 24, 9, "#221d30");
+    ctx.strokeStyle = "#9fd8c2";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 23, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ellipse(x, y - 21, 16, 20, "#dbb285");
+    ellipse(x, y - 34, 14, 13, "#736b90");
+    ellipse(x + 3, y - 32, 10, 5, "#a9eadf");
+    if (death.checked && t >= collectAt - .09) {
+      const arrival = Math.max(0, 1 - Math.abs(t - collectAt) / .15);
+      if (arrival) {
+        ellipse(x, y - 22, 8 * arrival, 12 * arrival, "#fff0bf");
+        ctx.save();
+        ctx.globalAlpha = arrival * .75;
+        ctx.strokeStyle = "#fff0bf";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 23 + (1 - arrival) * 19, 9 + (1 - arrival) * 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawMonster(x, y) {
+    ellipse(x, y, 23, 7, "#251e32");
+    ellipse(x, y - 16, 22, 18, "#b98ddb");
+    ellipse(x - 5, y - 22, 11, 8, "#ebcafa");
+    ellipse(x + 5, y - 16, 7, 7, "#3c294e");
+    ellipse(x + 7, y - 18, 2, 2, "#ffeafe");
+  }
+
+  function drawPixelLine(x0, y0, x1, y1, color) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 1.6));
+    ctx.fillStyle = color;
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(mix(x0, x1, i / steps) / 2) * 2;
+      const y = Math.round(mix(y0, y1, i / steps) / 2) * 2;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  function drawPixelRing(x, y, radius, thickness, life, colors) {
+    const maxY = Math.ceil((radius + thickness) * .55 / 2);
+    const maxX = Math.ceil((radius + thickness) / 2);
+    const centerX = Math.round(x / 2);
+    const centerY = Math.round(y / 2);
+    for (let dy = -maxY; dy <= maxY; dy++) {
+      for (let dx = -maxX; dx <= maxX; dx++) {
+        const edge = Math.abs(Math.hypot(dx * 2, dy * 2 / .55) - radius);
+        if (edge > thickness || pixelPattern[(centerY + dy) & 3][(centerX + dx) & 3] / 16 > 1 - life) continue;
+        ctx.fillStyle = colors[Math.min(4, Math.floor(life * 3 + edge / thickness * 1.9))];
+        ctx.fillRect((centerX + dx) * 2, (centerY + dy) * 2, 2, 2);
+      }
+    }
+  }
+
+  function drawNormalImpact(x, y, playerX, playerY, color, t) {
+    if (t >= .30) return;
+    const life = t / .30;
+    const angle = Math.atan2(y - playerY, x - playerX) + Math.PI / 2;
+    const half = 29;
+    const dx = Math.cos(angle) * half;
+    const dy = Math.sin(angle) * half;
+    ctx.save();
+    if (life < .56) {
+      const front = easeOut(clamp(life / .38));
+      const back = clamp((life - .23) / .34);
+      ctx.globalAlpha = 1 - life;
+      for (const [offset, tint] of [[0, "#fff7e8"], [3, color]]) {
+        drawPixelLine(x + mix(-dx, dx, back), y + mix(-dy, dy, back) + offset,
+          x + mix(-dx, dx, front), y + mix(-dy, dy, front) + offset, tint);
+      }
+    }
+    ctx.globalAlpha = 1 - life;
+    ctx.fillStyle = color;
+    for (let i = 0; i < 7; i++) {
+      const reach = (16 + i * 4) * easeOut(life);
+      ctx.fillRect(Math.round((x + Math.cos(i * 2.4) * reach) / 2) * 2,
+        Math.round((y - reach * .65 + i % 3 * 8) / 2) * 2, 2 + (i % 2) * 2, 2);
+    }
+    ctx.restore();
+  }
+
+  function drawBurst(x, y, type, style, t) {
+    if (!type.label || t >= .69) return;
+    const crystal = style === styles[2];
+    const colors = impactColors[attack.value];
+    const radius = Math.min(style.radius, width * .30);
+    const f = easeOut(clamp(t / .63));
+    ctx.save();
+    if (crystal) {
+      const flash = Math.max(0, 1 - t / .19);
+      const halo = ctx.createRadialGradient(x, y, 2, x, y, 44 + 47 * f);
+      halo.addColorStop(0, "#fff8e6");
+      halo.addColorStop(.29, type.color);
+      halo.addColorStop(1, type.color + "00");
+      ctx.globalAlpha = flash * .88;
+      ctx.fillStyle = halo;
+      ctx.fillRect(x - 100, y - 100, 200, 200);
+      ctx.globalAlpha = flash;
+      if (t < .085) ellipse(x, y, 20 * flash, 12 * flash, "#fff8e6");
+      ctx.fillStyle = "#fff8e6";
+      ctx.fillRect(x - 2, y - 46 * flash, 4, 92 * flash);
+      ctx.fillRect(x - 64 * flash, y - 2, 128 * flash, 4);
+    }
+    ctx.globalAlpha = (1 - f) * style.flash;
+    ellipse(x, y, 32 + f * 28, 26 + f * 20, type.color);
+    ctx.globalAlpha = (1 - clamp(t / .69)) * .94;
+    ctx.strokeStyle = type.color;
+    for (let j = 0; j < style.ring; j++) {
+      const r = 15 + radius * f - j * 15;
+      if (r <= 0) continue;
+      if (crystal && j === 0) {
+        drawPixelRing(x, y + 6, r, 1.5 + 5 * (1 - f), clamp(t / .65), colors);
+        continue;
+      }
+      ctx.lineWidth = j === 0 && crystal ? 3.6 : 1.8;
+      ctx.setLineDash(crystal && j === 2 ? [5, 6] : []);
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6, r, r * .49, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const rays = crystal ? 22 : 12;
+    for (let i = 0; i < rays; i++) {
+      const a = i * Math.PI * 2 / rays + (attack.value === "overload" ? .16 : 0);
+      const reach = 17 + radius * f * (.63 + i % 4 * .13);
+      const length = (crystal && i % 4 === 0 ? 37 : 17) - f * 8;
+      ctx.lineWidth = crystal && i % 4 === 0 ? 3 : 1.7;
+      const endX = x + Math.cos(a) * reach;
+      const endY = y + Math.sin(a) * reach * .74;
+      if (crystal) {
+        drawPixelLine(endX - Math.cos(a) * length, endY - Math.sin(a) * length * .74, endX, endY,
+          colors[Math.min(4, Math.floor(t * 6) + i % 2)]);
+        if (i % 4 === 0 && t > .13) {
+          const arm = 3 + Math.round(Math.sin(t * 72 + i)) * 2;
+          drawPixelLine(endX - arm, endY, endX + arm, endY, colors[0]);
+          drawPixelLine(endX, endY - arm, endX, endY + arm, colors[0]);
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(endX - Math.cos(a) * length, endY - Math.sin(a) * length * .74);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+      }
+      ctx.fillStyle = i % 3 === 0 ? "#fff4cf" : type.color;
+      ctx.fillRect(x + Math.cos(a) * (reach + 6), y + Math.sin(a) * (reach + 6) * .74, 3 + i % 4, 3 + i % 3);
+    }
+    ctx.restore();
+  }
+
+  function drawParticles(x, y, px, py, type, style, t) {
+    if (!death.checked || t < deathAt || t >= collectAt) return;
+    const scatter = easeOut(clamp((t - deathAt) / (holdAt - deathAt)));
+    const pull = clamp((t - pullAt) / (collectAt - pullAt));
+    const inward = pull * pull;
+    const held = clamp((t - holdAt) / (pullAt - holdAt));
+    const drift = (1 - Math.cos(held * Math.PI)) / 2;
+    const colors = ["#c29aea", "#e5c5fa", "#8a65aa", "#ffe5bc", type.color];
+    for (const [i, particle] of particles.slice(0, style.count).entries()) {
+      const shell = Math.min(style.radius, width * .30) * .82 * particle.reach * scatter + drift * 3;
+      const curl = Math.sin(pull * Math.PI) * style.twist * particle.turn * particle.reach;
+      const dx = x + Math.cos(particle.angle) * shell;
+      const dy = y + Math.sin(particle.angle) * shell * .67 - drift * (3 + i % 5);
+      const endY = py - 22;
+      const positionX = mix(dx, px, inward);
+      const positionY = mix(dy, endY, inward) + curl;
+      if (pull > .2 && i % 3 === 0) {
+        const tail = (1 - inward) * pull * .19;
+        ctx.globalAlpha = .53 * (1 - pull);
+        ctx.strokeStyle = colors[i % colors.length];
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(positionX, positionY);
+        ctx.lineTo(positionX + (dx - px) * tail, positionY + (dy - endY) * tail);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.save();
+      ctx.translate(positionX, positionY);
+      ctx.rotate(particle.angle + particle.turn * (scatter * 2.6 + drift * .4 + pull * 2.4));
+      ctx.globalAlpha = 1 - pull * .7;
+      ctx.fillStyle = colors[i % colors.length];
+      const size = particle.size * (1 - .65 * inward);
+      ctx.beginPath();
+      ctx.moveTo(-size, 0);
+      ctx.lineTo(size * .25, -size * .57);
+      ctx.lineTo(size * .7, size * .16);
+      ctx.lineTo(-size * .23, size * .55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function outlined(text, x, y, size, stroke, color) {
+    ctx.font = "800 " + size + "px Kanit, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = stroke;
+    ctx.strokeStyle = "#0d0c11";
+    ctx.fillStyle = color;
+    ctx.strokeText(text, x, y);
+    ctx.fillText(text, x, y);
+  }
+
+  function damageMotion(life, critical) {
+    const settle = critical ? .17 : .14;
+    const peak = critical ? .085 : .075;
+    const overshoot = critical ? 1.50 : 1.19;
+    const scale = life < peak ? mix(.55, overshoot, easeOut(clamp(life / peak)))
+      : mix(overshoot, 1, easeOut(clamp((life - peak) / (settle - peak))));
+    const recoil = critical && life < .32 ? Math.sin(life * 72) * (1 - life / .32) * .14 : 0;
+    return { scale, recoil };
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, width, height);
+    ground();
+    const px = width * .29;
+    const mx = width * .66;
+    const feet = 208;
+    const type = damage[attack.value];
+    const style = styles[Number(mode.value)];
+    drawPlayer(px, feet, t);
+    if (!death.checked || t < deathAt) drawMonster(mx, feet - 7);
+    drawBurst(mx, feet - 30, type, style, t);
+    if (!type.label) drawNormalImpact(mx, feet - 30, px, feet - 21, type.color, t);
+    drawParticles(mx, feet - 27, px, feet, type, style, t);
+    const life = (t - .02) / (type.label ? 1.18 : .66);
+    if (life >= 1) return;
+    const {scale, recoil} = damageMotion(life, Boolean(type.label));
+    const textY = 129 - easeOut(clamp(life)) * 38;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - life) / .21);
+    ctx.translate(mx, textY);
+    ctx.rotate(recoil);
+    ctx.scale(scale, scale);
+    if (type.label) outlined(type.label, 0, -29, 20, 5, type.color);
+    outlined(type.number, 0, 0, type.label ? 46 : 33, type.label ? 8 : 6, type.color);
+    ctx.restore();
+  }
+
+  function preview() {
+    cancelAnimationFrame(animation);
+    time = .23;
+    draw(time);
+  }
+
+  root.querySelector("[data-play]").addEventListener("click", () => {
+    announcement.textContent = "เล่น " + attack.selectedOptions[0].textContent + (death.checked ? " พร้อมเอฟเฟกต์มอนตาย" : "");
+    if (reduced.matches) return preview();
+    cancelAnimationFrame(animation);
+    const start = performance.now();
+    function frame(now) {
+      time = Math.min((now - start) / 1120, 1.49);
+      draw(time);
+      if (time < 1.49) animation = requestAnimationFrame(frame);
+    }
+    animation = requestAnimationFrame(frame);
+  });
+  for (const control of [mode, attack, death]) control.addEventListener("change", preview);
+
+  function resize() {
+    width = canvas.clientWidth || 320;
+    const density = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * density;
+    canvas.height = height * density;
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    draw(time);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  document.fonts.load('800 46px Kanit', "18 คริคิคอล! เกินพิกัด!").then(() => draw(time));
+})();
+</script>
+</body>
+</html>

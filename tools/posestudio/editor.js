@@ -1,0 +1,798 @@
+'use strict';
+
+const assetKey='reo.poseStudio.assets.v1';
+const themeKey='reo.poseStudio.theme';
+const numericFields=[['x','X',-500,500],['y','Y',-500,500],['angle','หมุน °',-360,360],['size','ขนาด %',10,400]];
+const defaultPivot=[26,4];
+const rootPivot=()=>pose.rootPivot??defaultPivot;
+const rigPivot=id=>id===2?rootPivot():pose.rigPivots?.[id]??[0,0];
+const rigTargets={
+  headTop:{label:'ยอดศีรษะ',parent:1,x:.53,y:.23},
+  bladeTip:{label:'ปลายมีด',parent:9,x:.955,y:.475}
+};
+function setRigPivot(id,point){
+  const value=point.map(n=>clamp(n,-160,160));
+  if(id===2){pose.rootPivot=value;return;}
+  pose.rigPivots??={};
+  pose.rigPivots[id]=value;
+}
+const limbJoints=[
+  {id:7,part:4,label:'ข้อศอกแขนถือมีด',x:.22,y:.53,slope:-.30,patch:.11},
+  {id:9,part:4,label:'ข้อมือแขนถือมีด',x:.31,y:.73,slope:-.55,patch:.09},
+  {id:10,part:3,label:'ข้อศอกแขนมือเปล่า',x:.46,y:.49,slope:-.15,patch:.15},
+  {id:11,part:3,label:'ข้อมือแขนมือเปล่า',x:.67,y:.70,slope:-.25,patch:.12},
+  {id:8,part:6,label:'เข่าขาใกล้',x:.51,y:.48,slope:-.12,patch:.13},
+  {id:12,part:6,label:'ข้อเท้าขาใกล้',x:.45,y:.68,slope:-.05,patch:.12},
+  {id:13,part:5,label:'เข่าขาไกล',x:.52,y:.43,slope:-.10,patch:.13},
+  {id:14,part:5,label:'ข้อเท้าขาไกล',x:.48,y:.67,slope:-.08,patch:.12}
+];
+const jointAvailable=joint=>!pose.assetSlots?.[joint.part];
+const jointGroup=joint=>[3,4].includes(joint.part)?'arms':'legs';
+const bridgeFields=[
+  ['width','bridgeWidth',50,300],
+  ['thickness','bridgeThickness',50,300],
+  ['reach','bridgeReach',0,80]
+];
+let bridgePanelOpen=false,bridgeJointId=8;
+let inspectorGroup=document.getElementById('motionPanel')?'motions':'pieces';
+let floorGuide=true,gridGuide=false;
+let assets=[], activePiece=1, zoom=1, pan=[0,0], rigVisible=true, rigMode='move';
+let clipTime=0, playing=false, playbackId, explorerHandles=[], explorerScale=1;
+
+function pieceTransform(id, frame=pose){
+  return {x:0,y:0,angle:frame.pieceAngles?.[id]||0,size:100,orbitX:0,orbitY:0,...frame.pieceTransforms?.[id]};
+}
+
+function rotatePoint([x,y],angle){
+  const cos=Math.cos(angle*rad),sin=Math.sin(angle*rad);
+  return [x*cos-y*sin,x*sin+y*cos];
+}
+
+function changeTransform(id, values){
+  const previous=pieceTransform(id);
+  if(values.angle!==undefined||(id!==2&&values.size!==undefined)){
+    const pivot=rigPivot(id);
+    const scale=id===2?1:previous.size/100;
+    const nextScale=id===2?1:(values.size??previous.size)/100;
+    const [oldX,oldY]=rotatePoint(pivot.map(v=>v*scale),previous.angle);
+    const [newX,newY]=rotatePoint(pivot.map(v=>v*nextScale),values.angle??previous.angle);
+    values={...values,orbitX:previous.orbitX+oldX-newX,orbitY:previous.orbitY+oldY-newY};
+  }
+  pose.pieceTransforms??={};
+  pose.pieceTransforms[id]={...previous,...values};
+}
+
+function captureFrame(){
+  return Object.fromEntries([...pieces,...limbJoints].map(({id})=>[id,pieceTransform(id)]));
+}
+
+const duration=()=>pose.duration??.5;
+const keys=()=>pose.keys??[];
+const keyAtTime=()=>keys().find(key=>Math.abs(key.time-clipTime)<.005);
+
+function updateCurrentKey(){
+  const key=keyAtTime();
+  if(key)key.parts=captureFrame();
+}
+
+function sampleClip(time){
+  const frames=keys();
+  if(!frames.length)return pose.pieceTransforms;
+  const right=frames.findIndex(key=>key.time>=time);
+  const b=frames[right<0?frames.length-1:right];
+  const a=right<=0||b.time===time?b:frames[right-1];
+  const fraction=a===b?0:(time-a.time)/(b.time-a.time);
+  return Object.fromEntries([...pieces,...limbJoints].map(({id})=>{
+    const start=pieceTransform(id,{pieceTransforms:a.parts}),end=pieceTransform(id,{pieceTransforms:b.parts});
+    return [id,Object.fromEntries(Object.keys(start).map(field=>[field,start[field]+(end[field]-start[field])*fraction]))];
+  }));
+}
+
+function seek(time){
+  clipTime=clamp(time,0,duration());
+  if(keys().length)pose.pieceTransforms=sampleClip(clipTime);
+  sync();
+}
+
+function explorerAsset(id){
+  return assets.find(asset=>asset.id===pose.assetSlots?.[id]);
+}
+
+function explorerImages(){
+  return pieces.map(piece=>explorerAsset(piece.id)?.image||pieceImages.get(piece.id));
+}
+
+function renderGameSheet(count=Math.min(100,Math.max(1,Math.round(duration()*10))),includeEnd=false,resolution=1,cellWidth=128){
+  if(explorerImages().some(image=>!image.naturalWidth))throw Error('รอให้ภาพตัวละครโหลดครบก่อนส่งออก');
+  const width=cellWidth*resolution,height=144*resolution,sheet=document.createElement('canvas');
+  sheet.width=width*count;sheet.height=height*2;
+  const ctx=sheet.getContext('2d');
+  const savedTransforms=pose.pieceTransforms;
+  const sameEndpoints=includeEnd&&count>1&&JSON.stringify(sampleClip(0))===JSON.stringify(sampleClip(duration()));
+  try{
+    for(let i=0;i<count;i++){
+      if(sameEndpoints&&i===count-1){
+        ctx.putImageData(ctx.getImageData(0,0,width,height*2),i*width,0);
+        break;
+      }
+      pose.pieceTransforms=sampleClip(duration()*i/Math.max(1,includeEnd?count-1:count));
+      const tile=document.createElement('canvas');
+      tile.width=width;tile.height=height;
+      renderExplorer(tile.getContext('2d'),false,.30*resolution,width,height);
+      ctx.drawImage(tile,i*width,0);
+      ctx.save();ctx.translate((i+1)*width,height);ctx.scale(-1,1);
+      ctx.drawImage(tile,0,0);ctx.restore();
+    }
+  }finally{
+    if(savedTransforms)pose.pieceTransforms=savedTransforms;
+    else delete pose.pieceTransforms;
+  }
+  return sheet;
+}
+
+function stopPlayback(){
+  playing=false;
+  cancelAnimationFrame(playbackId);
+}
+
+function syncTimeline(){
+  el('timeline').hidden=pose.model!=='explorer';
+  if(pose.model!=='explorer')return;
+  el('clipDuration').value=duration();
+  el('scrub').max=duration();
+  el('scrub').value=clipTime;
+  el('timeLabel').textContent=clipTime.toFixed(2)+' / '+duration().toFixed(2)+' วิ';
+  el('playClip').textContent=playing?'หยุด':'เล่น';
+  el('playClip').disabled=!keys().length;
+  const currentKey=keyAtTime();
+  el('removeKey').disabled=!currentKey||playing;
+  el('addKey').disabled=playing;
+  el('clipDuration').disabled=playing;
+  const track=el('keyTrack');
+  const signature=[duration(),...keys().map(key=>key.time)].join(',');
+  if(track.dataset.signature!==signature){
+    track.replaceChildren(new Option('ไปที่คีย์เฟรม',''));
+    const marks=el('keyMarks');
+    marks.replaceChildren();
+    for(const {time} of keys()){
+      const mark=document.createElement('span');
+      mark.style.left=(time/duration()*100)+'%';
+      marks.append(mark);
+      track.add(new Option('◆ '+time.toFixed(2)+' วิ',time));
+    }
+    track.dataset.signature=signature;
+  }
+  track.value=currentKey?String(currentKey.time):'';
+  track.disabled=!keys().length;
+}
+
+function drawGuides(ctx,scale,w,h){
+  if(!floorGuide&&!gridGuide)return;
+  const ox=w/2+pan[0],floor=h/2+(22+174)*scale+pan[1];
+  ctx.save();
+  ctx.lineWidth=w/view.clientWidth;
+  if(gridGuide){
+    const step=25*scale;
+    ctx.strokeStyle='#82948e66';ctx.beginPath();
+    for(let x=((ox%step)+step)%step;x<w;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,h);}
+    for(let y=((floor%step)+step)%step;y<h;y+=step){ctx.moveTo(0,y);ctx.lineTo(w,y);}
+    ctx.stroke();
+  }
+  if(floorGuide){
+    ctx.strokeStyle='#a38253';ctx.beginPath();ctx.moveTo(0,floor);ctx.lineTo(w,floor);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function bridgeJoint(ctx,image,width,joint,motion,cx,cy,slope){
+  const radius=width*joint.patch;
+  const length=Math.hypot(motion.x,motion.y);
+  const gap=length+radius*Math.abs(Math.sin(motion.angle*rad/2))*2;
+  const settings=bridgeSettings(joint.id);
+  if(pose.joinEnabled!==false&&gap<=settings.reach){
+    // Stretch a narrow strip of the original fabric across the two cut edges.
+    const angle=Math.atan2(motion.y,motion.x);
+    const halfWidth=radius*settings.width/100+length/2;
+    const halfThickness=(Math.max(1,radius*.48)+gap*.12)*settings.thickness/100;
+    ctx.save();ctx.translate(cx+motion.x/2,cy+motion.y/2);ctx.rotate(length?angle:Math.atan(slope));
+    ctx.beginPath();ctx.ellipse(0,0,halfWidth,halfThickness,0,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(image,(joint.x-joint.patch)*image.naturalWidth,(joint.y-.025)*image.naturalHeight,
+      joint.patch*2*image.naturalWidth,.05*image.naturalHeight,-halfWidth,-halfThickness,2*halfWidth,2*halfThickness);
+    ctx.restore();
+  }
+}
+
+function bridgeSettings(id){
+  const override=pose.bridgeOverrides?.[id];
+  const value=(key,fallback,min,max)=>Number.isFinite(override?.[key])?clamp(override[key],min,max):fallback;
+  return {
+    width:value('width',100,50,300),
+    thickness:value('thickness',100,50,300),
+    reach:value('reach',pose.joinReach??16,0,80)
+  };
+}
+
+function syncBridgeControls(){
+  if(!el('bridgePanel'))return;
+  const open=bridgePanelOpen&&pose.model==='explorer';
+  el('bridgePanel').hidden=!open;
+  el('bridgeSettings').setAttribute('aria-expanded',String(open));
+  if(!open)return;
+  const joints=limbJoints.filter(jointAvailable);
+  const joint=joints.find(j=>j.id===activePiece)??joints.find(j=>j.id===bridgeJointId)??joints[0];
+  bridgeJointId=joint?.id??null;
+  el('bridgeJointName').textContent=joint?.label||'รอยต่อ';
+  el('bridgeFields').hidden=!joint;
+  el('bridgeUnavailable').hidden=Boolean(joint);
+  el('bridgeEnabled').checked=pose.joinEnabled!==false;
+  el('bridgePrev').disabled=joints.length<2;
+  el('bridgeNext').disabled=joints.length<2;
+  el('bridgeReset').disabled=!joint||playing||!pose.bridgeOverrides?.[bridgeJointId];
+  if(!joint)return;
+  const settings=bridgeSettings(bridgeJointId);
+  for(const [field,id] of bridgeFields){
+    const input=el(id),range=el(id+'Range');
+    if(input!==document.activeElement)input.value=settings[field];
+    range.value=settings[field];
+    input.disabled=range.disabled=playing;
+  }
+}
+
+function initBridgeControls(){
+  if(!el('bridgePanel'))return;
+  function choose(joint){
+    if(!joint)return;
+    bridgeJointId=activePiece=joint.id;
+    inspectorGroup=jointGroup(joint);
+  }
+  el('bridgeSettings').onclick=()=>{
+    bridgePanelOpen=!bridgePanelOpen;
+    if(bridgePanelOpen){
+      stopPlayback();
+      const available=limbJoints.filter(jointAvailable);
+      choose(available.find(j=>j.id===activePiece)??available.find(j=>j.id===bridgeJointId)??available[0]);
+    }
+    sync();
+  };
+  el('bridgeClose').onclick=()=>{bridgePanelOpen=false;sync();el('bridgeSettings').focus();};
+  for(const [id,step] of [['bridgePrev',-1],['bridgeNext',1]]){
+    el(id).onclick=()=>{
+      const available=limbJoints.filter(jointAvailable);
+      const index=available.findIndex(j=>j.id===bridgeJointId);
+      choose(available[(index+step+available.length)%available.length]);
+      sync();
+    };
+  }
+  for(const [field,id,min,max] of bridgeFields){
+    const input=el(id),range=el(id+'Range');
+    for(const control of [input,range]){
+      let before;
+      function update(){
+        if(bridgeJointId===null||!Number.isFinite(control.valueAsNumber))return;
+        const value=clamp(control.valueAsNumber,min,max);
+        if(value===bridgeSettings(bridgeJointId)[field])return;
+        before??=copy(pose);
+        pose.bridgeOverrides??={};
+        pose.bridgeOverrides[bridgeJointId]??={};
+        pose.bridgeOverrides[bridgeJointId][field]=value;
+        syncBridgeControls();
+        draw();
+      }
+      control.oninput=update;
+      control.onchange=()=>{
+        update();
+        input.value=bridgeSettings(bridgeJointId)[field];
+        if(before)record(before);
+        before=null;
+      };
+    }
+  }
+  el('bridgeEnabled').onchange=e=>setJointBridges(e.target.checked);
+  el('bridgeReset').onclick=()=>{
+    if(!pose.bridgeOverrides?.[bridgeJointId])return;
+    const before=copy(pose);
+    delete pose.bridgeOverrides[bridgeJointId];
+    if(!Object.keys(pose.bridgeOverrides).length)delete pose.bridgeOverrides;
+    record(before);
+  };
+}
+
+function setJointBridges(enabled){
+  const before=copy(pose);pose.joinEnabled=enabled;record(before);
+}
+
+function drawLimb(ctx,image,width,height,left,top,joints,points,parent){
+  function drawSection(upper,lower){
+    ctx.save();
+    if(upper||lower){
+      ctx.beginPath();
+      ctx.moveTo(0,upper?upper(0):0);
+      ctx.lineTo(width,upper?upper(width):0);
+      ctx.lineTo(width,lower?lower(width):height);
+      ctx.lineTo(0,lower?lower(0):height);
+      ctx.closePath();ctx.clip();
+    }
+    ctx.drawImage(image,0,0,width,height);
+    ctx.restore();
+  }
+  ctx.save();ctx.translate(left,top);
+  let previousEdge;
+  for(const joint of joints){
+    const {id}=joint,motion=pieceTransform(id);
+    const cx=width*joint.x,cy=height*joint.y,slope=joint.slope*height/width;
+    const [px,py]=rigPivot(id),inverse=ctx.getTransform().inverse();
+    const x=motion.x+motion.orbitX,y=motion.y+motion.orbitY;
+    if(x||y||motion.angle){
+      const edge=u=>cy+(u-cx)*slope;
+      drawSection(previousEdge,edge);
+      bridgeJoint(ctx,image,width,joint,{...motion,x,y},cx,cy,slope);
+      ctx.translate(cx+x,cy+y);
+      ctx.rotate(motion.angle*rad);
+      ctx.translate(-cx,-cy);
+      previousEdge=edge;
+    }
+    addRigHandle(ctx,points,id,parent,cx+px,cy+py,inverse);
+    parent=id;
+  }
+  if(parent===9)addRigTarget(ctx,points,'bladeTip',width,height);
+  drawSection(previousEdge);
+  ctx.restore();
+}
+
+function addRigHandle(ctx,points,id,parent,x,y,inverse){
+  const matrix=ctx.getTransform();
+  const point=new DOMPoint(x,y).matrixTransform(matrix);
+  points.push({id,parent,point:[point.x,point.y],inverse,pivotInverse:matrix.inverse()});
+}
+
+function addRigTarget(ctx,points,id,width,height){
+  const {parent,x,y}=rigTargets[id],[px,py]=rigPivot(id);
+  addRigHandle(ctx,points,id,parent,width*x+px,height*y+py);
+}
+
+function rigColor(id){
+  if(id==='bladeTip')return '#f6d372';
+  if([4,6,7,8,9,12].includes(id))return '#f4ac62';
+  if([3,5,10,11,13,14].includes(id))return '#81c9ed';
+  return '#f1f1ea';
+}
+
+function renderExplorer(ctx,editing,scale,w,h){
+  const images=explorerImages();
+  const ready=images.every(image=>image.naturalWidth);
+  if(editing){explorerHandles=[];el('preview').disabled=!ready;}
+  if(editing)drawGuides(ctx,scale,w,h);
+  if(!ready)return;
+  explorerScale=editing?scale:explorerScale;
+  const root=pieceTransform(2);
+  ctx.save();
+  ctx.translate(w/2+(editing?pan[0]:0),h/2+22*scale+(editing?pan[1]:0));
+  ctx.scale(scale,scale);
+  ctx.translate(root.x+root.orbitX,root.y+root.orbitY);
+  ctx.rotate(root.angle*rad);
+  const points=[];
+  for(const [index,piece] of pieces.entries()){
+    const {id}=piece,transform=pieceTransform(id);
+    const x=id===2?0:piece.x+transform.x+transform.orbitX;
+    const y=id===2?0:piece.y+transform.y+transform.orbitY;
+    const inverse=ctx.getTransform().inverse();
+    ctx.save();
+    ctx.translate(x,y);
+    if(id!==2)ctx.rotate(transform.angle*rad);
+    if(id===2)addRigHandle(ctx,points,id,2,...rootPivot(),inverse);
+    const asset=explorerAsset(id),image=images[index];
+    ctx.scale(transform.size/100,transform.size/100);
+    if(id!==2)addRigHandle(ctx,points,id,2,...rigPivot(id),inverse);
+    const width=asset?piece.w*asset.size/100:piece.w;
+    const height=asset?width*image.naturalHeight/image.naturalWidth:piece.h;
+    const left=-width*(asset?.px??piece.px),top=-height*(asset?.py??piece.py);
+    const joints=asset?[]:limbJoints.filter(joint=>joint.part===id);
+    if(joints.length)drawLimb(ctx,image,width,height,left,top,joints,points,id);
+    else{
+      ctx.drawImage(image,left,top,width,height);
+      if(id===1){
+        ctx.translate(left,top);
+        addRigTarget(ctx,points,'headTop',width,height);
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  if(!editing||!rigVisible||playing)return;
+  explorerHandles=points;
+  const ratio=w/view.clientWidth;
+  ctx.lineWidth=1.5*ratio;
+  for(const {id,point,parent} of points){
+    if(id===parent)continue;
+    ctx.strokeStyle=rigColor(id);
+    ctx.beginPath();ctx.moveTo(...points.find(p=>p.id===parent).point);ctx.lineTo(...point);ctx.stroke();
+  }
+  for(const {id,point} of points){
+    const selected=id===activePiece;
+    ctx.strokeStyle=rigColor(id);
+    ctx.beginPath();ctx.arc(...point,(selected?5.5:4.3)*ratio,0,2*Math.PI);
+    ctx.fillStyle=selected?rigColor(id):'#263032';ctx.fill();ctx.stroke();
+    if(selected&&rigMode==='rotate'&&!rigTargets[id]){
+      ctx.beginPath();ctx.arc(...point,24*ratio,0,2*Math.PI);ctx.stroke();
+    }
+  }
+}
+
+function startExplorerDrag(x,y,ratio,pointerType){
+  if(playing)return;
+  const distance=handle=>Math.hypot(x-handle.point[0],y-handle.point[1]);
+  const hit=[...explorerHandles]
+    .filter(handle=>rigMode!=='move'||!rigTargets[handle.id])
+    .sort((a,b)=>distance(a)-distance(b))[0];
+  const ringHit=rigMode==='rotate'&&explorerHandles.find(
+    p=>p.id===activePiece&&!rigTargets[p.id]&&Math.abs(distance(p)-24*ratio)<7*ratio);
+  const hitDistance=(pointerType==='touch'?15:9)*ratio;
+  const handle=hit&&distance(hit)<Math.min(hitDistance,ringHit?6*ratio:Infinity)?hit:ringHit;
+  if(!handle)return {mode:'pan',origin:[x,y],initial:[...pan]};
+  activePiece=handle.id;
+  const target=rigTargets[handle.id];
+  const joint=limbJoints.find(joint=>joint.id===(target?.parent??handle.id));
+  inspectorGroup=joint?jointGroup(joint):'pieces';
+  sync();
+  if(rigMode==='pivot')return {mode:'pivot',handle,origin:[x,y],initial:[...rigPivot(handle.id)]};
+  const control=target?explorerHandles.find(point=>point.id===target.parent):handle;
+  return {mode:rigMode,handle:control,origin:[x,y],initial:pieceTransform(control.id)};
+}
+
+function moveExplorerDrag(action,x,y){
+  const dx=x-action.origin[0],dy=y-action.origin[1];
+  if(action.mode==='pan'){
+    pan=[action.initial[0]+dx,action.initial[1]+dy];
+  }else if(action.mode==='pivot'){
+    const {a,b,c,d}=action.handle.pivotInverse;
+    setRigPivot(action.handle.id,[action.initial[0]+a*dx+c*dy,action.initial[1]+b*dx+d*dy]);
+  }else{
+    const {id,point}=action.handle;
+    if(action.mode==='move'){
+      const inverse=action.handle.inverse;
+      const localX=id===2?dx/explorerScale:inverse.a*dx+inverse.c*dy;
+      const localY=id===2?dy/explorerScale:inverse.b*dx+inverse.d*dy;
+      changeTransform(id,{x:clamp(action.initial.x+localX,-500,500),y:clamp(action.initial.y+localY,-500,500)});
+    }else if(Math.hypot(dx,dy)>2){
+      const current=Math.atan2(y-point[1],x-point[0]);
+      const start=action.last??(Math.hypot(action.origin[0]-point[0],action.origin[1]-point[1])>3
+        ?Math.atan2(action.origin[1]-point[1],action.origin[0]-point[0]):current);
+      const delta=current-start;
+      action.last=current;
+      action.turn=(action.turn||0)+Math.atan2(Math.sin(delta),Math.cos(delta))/rad;
+      changeTransform(id,{angle:clamp(action.initial.angle+action.turn,-360,360)});
+    }
+  }
+  syncPieceRows();
+  draw();
+}
+
+function syncPieceRows(){
+  const showingMotions=inspectorGroup==='motions';
+  for(const id of ['pieceRows','inspectorTools','pivotFields'])el(id).hidden=showingMotions;
+  if(el('motionPanel'))el('motionPanel').hidden=!showingMotions;
+  document.querySelector('.piece-columns')?.toggleAttribute('hidden',showingMotions);
+  const selectedJoint=limbJoints.find(joint=>joint.id===(rigTargets[activePiece]?.parent??activePiece));
+  if(selectedJoint&&!jointAvailable(selectedJoint))activePiece=selectedJoint.part;
+  for(const row of el('pieceRows').children){
+    const id=Number(row.dataset.piece),transform=pieceTransform(id);
+    const joint=limbJoints.find(joint=>joint.id===id);
+    row.hidden=joint?inspectorGroup!==jointGroup(joint)||!jointAvailable(joint):inspectorGroup!=='pieces';
+    row.dataset.selected=id===activePiece;
+    for(const input of row.querySelectorAll('input')){
+      input.disabled=playing;
+      if(input.type==='range'||input!==document.activeElement)input.value=Number(transform[input.dataset.field].toFixed(2));
+    }
+  }
+  el('joinEnabled').checked=pose.joinEnabled!==false;
+  el('joinReach').value=pose.joinReach??16;
+  el('joinValue').textContent=el('joinReach').value;
+  const selectedLabel=rigTargets[activePiece]?.label??[...pieces,...limbJoints].find(piece=>piece.id===activePiece).label;
+  el('pivotName').textContent=selectedLabel;
+  for(const [index,id] of ['pivotX','pivotY'].entries()){
+    const input=el(id);
+    input.disabled=playing;
+    input.setAttribute('aria-label','ตำแหน่งจุด '+selectedLabel+' '+(index?'Y':'X'));
+    if(input!==document.activeElement)input.value=Number(rigPivot(activePiece)[index].toFixed(2));
+  }
+  el('resetPivot').disabled=playing;
+  for(const button of el('inspectorGroups').children){
+    button.setAttribute('aria-pressed',String(button.dataset.group===inspectorGroup));
+  }
+  el('noJointArt').hidden=showingMotions||inspectorGroup==='pieces'||limbJoints.some(joint=>jointGroup(joint)===inspectorGroup&&jointAvailable(joint));
+  syncBridgeControls();
+}
+
+function imageForAsset(asset){
+  const image=new Image();
+  image.src=asset.src;
+  image.onload=draw;
+  return {...asset,image};
+}
+
+function showAssets(slot,resetSettings=true){
+  const piece=pieces.find(p=>p.id===slot);
+  el('assetSlot').value=slot;
+  if(resetSettings){
+    el('assetSize').value=100;
+    el('assetX').value=Math.round(piece.px*100);
+    el('assetY').value=Math.round(piece.py*100);
+    el('assetMessage').textContent='';
+  }
+  const list=el('assetList');
+  list.replaceChildren();
+  const choices=[{src:explorerArt[slot],name:'ภาพเริ่มต้น'},...assets.filter(asset=>asset.slot===slot)];
+  for(const asset of choices){
+    const button=document.createElement('button'), image=new Image();
+    image.src=asset.src;
+    image.alt='';
+    button.append(image,document.createTextNode(asset.name));
+    button.setAttribute('aria-pressed',String(asset.id===pose.assetSlots?.[slot]));
+    button.onclick=()=>{
+      const before=copy(pose);
+      pose.assetSlots??={};
+      if(asset.id)pose.assetSlots[slot]=asset.id;
+      else delete pose.assetSlots[slot];
+      record(before);
+      el('assetPage').close();
+    };
+    list.append(button);
+  }
+}
+
+async function importAsset(event){
+  event.preventDefault();
+  const file=el('assetFile').files[0],slot=Number(el('assetSlot').value);
+  const size=el('assetSize').valueAsNumber,px=el('assetX').valueAsNumber/100,py=el('assetY').valueAsNumber/100;
+  const message=el('assetMessage'),submit=event.submitter;
+  if(!file)return;
+  submit.disabled=true;
+  try{
+    if(file.type&&file.type!=='image/png')throw Error('เลือกไฟล์ PNG');
+    const url=URL.createObjectURL(file);
+    const image=new Image();
+    image.src=url;
+    const canvas=document.createElement('canvas');
+    try{
+      await image.decode();
+      const scale=Math.min(1,900/Math.max(image.naturalWidth,image.naturalHeight));
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    }finally{URL.revokeObjectURL(url);}
+    const asset={id:newProjectId(),slot,size,px,py,name:file.name,src:canvas.toDataURL('image/webp',.93)};
+    const next=[...assets.map(({image,...entry})=>entry),asset];
+    localStorage.setItem(assetKey,JSON.stringify(next));
+    assets.push(imageForAsset(asset));
+    el('assetFile').value='';
+    showAssets(Number(el('assetSlot').value),false);
+    message.textContent='เพิ่มเข้าคลังแล้ว · '+file.name;
+  }catch(error){
+    message.textContent=error.name==='QuotaExceededError'?'พื้นที่เก็บภาพในเบราว์เซอร์เต็ม':'เปิดหรือบันทึกภาพ PNG ไม่สำเร็จ';
+  }finally{submit.disabled=false;}
+}
+
+function initEditor(){
+  try{assets=JSON.parse(localStorage.getItem(assetKey)||'[]').map(imageForAsset);}
+  catch{status('อ่านคลังแอสเซ็ตไม่ได้');}
+  function theme(value){
+    document.documentElement.dataset.theme=value;
+    el('theme').textContent=value==='dim'?'Dim':'Light';
+    el('theme').setAttribute('aria-pressed',String(value==='dim'));
+  }
+  let storedTheme;
+  try{storedTheme=localStorage.getItem(themeKey);}catch{}
+  theme(storedTheme==='light'?'light':'dim');
+  el('theme').onclick=()=>{
+    const next=document.documentElement.dataset.theme==='dim'?'light':'dim';
+    theme(next);
+    try{localStorage.setItem(themeKey,next);}catch{}
+  };
+  function setZoom(value,anchor){
+    const next=clamp(value,.5,3);
+    if(anchor&&pose.model==='explorer'){
+      const ratio=next/zoom;
+      const [x,y]=anchor;
+      pan=[x-view.width/2-(x-view.width/2-pan[0])*ratio,
+        y-view.height/2-(y-view.height/2-pan[1])*ratio];
+    }
+    zoom=next;
+    el('zoomReset').textContent=Math.round(zoom*100)+'%';
+    draw();
+  }
+  el('zoomOut').onclick=()=>setZoom(zoom-.25);
+  el('zoomIn').onclick=()=>setZoom(zoom+.25);
+  el('zoomReset').onclick=()=>{pan=[0,0];setZoom(1);};
+  view.addEventListener('wheel',event=>{
+    event.preventDefault();
+    if(drag||!event.deltaY)return;
+    const unit=event.deltaMode===1?16:event.deltaMode===2?view.clientHeight:1;
+    const delta=clamp(event.deltaY*unit,-160,160);
+    setZoom(zoom*Math.exp(-delta*.0025),pointer(event));
+  },{passive:false});
+  for(const [id,toggle] of [['floorGuide',()=>floorGuide=!floorGuide],['gridGuide',()=>gridGuide=!gridGuide]]){
+    el(id).onclick=()=>{el(id).setAttribute('aria-pressed',String(toggle()));draw();};
+  }
+  el('joinEnabled').onchange=e=>setJointBridges(e.target.checked);
+  initBridgeControls();
+  el('joinReach').oninput=e=>{el('joinValue').textContent=e.target.value;};
+  el('joinReach').onchange=e=>{
+    const before=copy(pose);pose.joinReach=e.target.valueAsNumber;record(before);
+  };
+  el('rig').onclick=()=>{
+    rigVisible=!rigVisible;
+    el('rig').setAttribute('aria-pressed',String(rigVisible));
+    draw();
+  };
+  const rigModes=[['moveRig','move'],['rotateRig','rotate'],['pivotRig','pivot']];
+  for(const [button,mode] of rigModes){
+    el(button).onclick=()=>{
+      rigMode=mode;
+      if(mode==='pivot'){
+        rigVisible=true;
+        el('rig').setAttribute('aria-pressed','true');
+      }
+      for(const [id,value] of rigModes)el(id).setAttribute('aria-pressed',String(mode===value));
+      syncPieceRows();
+      draw();
+    };
+  }
+  for(const [index,id] of ['pivotX','pivotY'].entries()){
+    const input=el(id);
+    input.onchange=()=>{
+      const value=input.valueAsNumber,before=copy(pose);
+      if(Number.isFinite(value)){
+        const point=[...rigPivot(activePiece)];
+        point[index]=value;
+        setRigPivot(activePiece,point);
+      }
+      input.value=Number(rigPivot(activePiece)[index].toFixed(2));
+      record(before);
+    };
+  }
+  el('resetPivot').onclick=()=>{
+    const before=copy(pose);
+    if(activePiece===2)delete pose.rootPivot;
+    else if(pose.rigPivots)delete pose.rigPivots[activePiece];
+    record(before);
+  };
+  for(const [id,panel] of [['stageTab','stage'],['partsTab','parts']]){
+    el(id).onclick=()=>{
+      document.body.dataset.workspace=panel;
+      el('stageTab').setAttribute('aria-pressed',String(panel==='stage'));
+      el('partsTab').setAttribute('aria-pressed',String(panel==='parts'));
+    };
+  }
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&event.target.matches('main input[type=number]')){
+      event.preventDefault();
+      event.target.blur();
+    }
+  });
+  function openAssets(slot){
+    stopPlayback();sync();
+    showAssets(slot);
+    el('assetPage').showModal();
+  }
+  for(const button of el('inspectorGroups').children){
+    button.onclick=()=>{
+      inspectorGroup=button.dataset.group;
+      syncPieceRows();
+      draw();
+    };
+  }
+  const columnLabels=document.createElement('div');
+  columnLabels.className='piece-columns';
+  columnLabels.setAttribute('aria-hidden','true');
+  for(const title of ['ชิ้นส่วน','X','Y','หมุน °','ขนาด %','']){
+    const label=document.createElement('span');
+    label.textContent=title;
+    columnLabels.append(label);
+  }
+  el('pieceRows').before(columnLabels);
+  for(const piece of [...pieces,...limbJoints].sort((a,b)=>a.id-b.id)){
+    const isJoint=Boolean(piece.part);
+    const row=document.createElement('div'), name=document.createElement('strong'), button=document.createElement('button');
+    row.className='piece-row';
+    row.dataset.piece=piece.id;
+    name.textContent=piece.label;
+    button.textContent='เปลี่ยน';
+    button.setAttribute('aria-label','เปลี่ยนภาพ '+piece.label);
+    button.onclick=()=>openAssets(piece.id);
+    row.append(name);
+    if(!isJoint)row.append(button);
+    else name.classList.add('joint-name');
+    for(const [field,title,min,max] of numericFields.filter(([field])=>!isJoint||field!=='size')){
+      const label=document.createElement('label'),input=document.createElement('input');
+      label.textContent=title;
+      input.dataset.field=field;
+      input.type='number';input.min=min;input.max=max;input.step='any';
+      input.setAttribute('aria-label',piece.label+' '+title);
+      input.onfocus=()=>{activePiece=piece.id;syncPieceRows();draw();};
+      input.onchange=()=>{
+        const before=copy(pose),value=input.valueAsNumber;
+        if(Number.isFinite(value))changeTransform(piece.id,{[field]:clamp(value,min,max)});
+        input.value=pieceTransform(piece.id)[field];
+        commitExplorer(before);
+      };
+      label.append(input);
+      row.append(label);
+    }
+    if(!isJoint){
+      const range=document.createElement('input');
+      range.type='range';range.min=10;range.max=400;range.step=1;range.dataset.field='size';
+      range.className='size-slider';
+      range.setAttribute('aria-label','แถบขนาด '+piece.label);
+      let before;
+      range.oninput=()=>{
+        before??=copy(pose);
+        activePiece=piece.id;
+        changeTransform(piece.id,{size:range.valueAsNumber});
+        syncPieceRows();draw();
+      };
+      range.onchange=()=>{if(before)commitExplorer(before);before=null;};
+      row.append(range);
+    }
+    el('pieceRows').append(row);
+    if(!isJoint)el('assetSlot').add(new Option(piece.label,piece.id));
+  }
+  el('assets').onclick=()=>{
+    const id=rigTargets[activePiece]?.parent??activePiece;
+    openAssets(limbJoints.find(joint=>joint.id===id)?.part??id);
+  };
+  el('assetSlot').onchange=e=>showAssets(Number(e.target.value));
+  el('assetForm').onsubmit=importAsset;
+  el('collection').onclick=()=>{
+    stopPlayback();sync();
+    el('projectState').value=pose.projectState||'working';
+    showLibrary();
+    el('collectionPage').showModal();
+  };
+  el('projectState').onchange=e=>{pose.projectState=e.target.value;el('save').click();};
+  for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>el(button.dataset.close).close();
+  el('scrub').oninput=e=>{stopPlayback();seek(e.target.valueAsNumber);};
+  el('keyTrack').onchange=e=>{
+    if(e.target.value!==''){stopPlayback();seek(Number(e.target.value));}
+  };
+  el('clipDuration').onchange=e=>{
+    const before=copy(pose);
+    const minimum=Math.max(.1,keys().at(-1)?.time||0);
+    pose.duration=Math.round(clamp(e.target.valueAsNumber||duration(),minimum,60)*100)/100;
+    clipTime=Math.min(clipTime,duration());
+    record(before);
+  };
+  el('addKey').onclick=()=>{
+    const before=copy(pose),time=Number(clipTime.toFixed(2)),parts=captureFrame();
+    pose.keys=[...keys().filter(key=>key!==keyAtTime()),{time,parts}].sort((a,b)=>a.time-b.time);
+    record(before);
+  };
+  el('removeKey').onclick=()=>{
+    const before=copy(pose);
+    pose.keys=keys().filter(key=>key!==keyAtTime());
+    seek(clipTime);
+    record(before);
+  };
+  el('playClip').onclick=()=>{
+    if(playing){stopPlayback();sync();return;}
+    const offset=clipTime>=duration()?0:clipTime;
+    const start=performance.now();
+    playing=true;
+    sync();
+    function step(now){
+      const time=offset+(now-start)/1000;
+      if(time>=duration())stopPlayback();
+      seek(time);
+      if(playing)playbackId=requestAnimationFrame(step);
+    }
+    playbackId=requestAnimationFrame(step);
+  };
+}
+
+function commitExplorer(before){
+  if(JSON.stringify(before)!==JSON.stringify(pose))updateCurrentKey();
+  record(before);
+}
+
+function newProjectId(){
+  return crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REO · ตรวจตำแหน่งเท้าตัวละคร</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #f5dfc9; color: #594553; font: 16px/1.4 Segoe UI, sans-serif; }
+  h1 { margin: 0 0 18px; font-size: 22px; }
+  .row { display: grid; grid-template-columns: 100px repeat(2,minmax(180px,260px)); gap: 12px; align-items: center; margin: 10px 0; }
+  .col { text-align: center; font-weight: 700; }
+  .card { border-radius: 14px; background: #fff8ee; padding: 10px 10px 4px; text-align: center; }
+  canvas { width: 100%; max-width: 240px; display: block; margin: 0 auto; }
+  .baseline { border-top: 1px dashed #b48e7a; margin: -12px 6px 14px; position: relative; z-index: 2; }
+  .baseline span { display: block; text-align: right; color: #846c65; font-size: 11px; }
+  .legend { color: #725c56; font-size: 13px; margin: 0 0 12px; }
+  @media(max-width:640px){ body{padding:12px} .row{grid-template-columns:56px 1fr 1fr;gap:6px}.card{padding:6px} }
+</style>
+<h1>ทดสอบแนวระดับพื้น · ท่ายืนหันหน้า</h1>
+<p class="legend">เปรียบเทียบผู้ชายและผู้หญิงด้วยพิกัดวาดเดียวกัน · เส้นประคือแนวพื้นของรองเท้า</p>
+<div class="row"><div></div><div class="col">ปัจจุบัน</div><div class="col">ดราฟท์ปรับเท้า</div></div>
+<div class="row"><strong>ชาย</strong><div class="card"><canvas id="male-before" width="288" height="416" aria-label="ผู้ชาย ปัจจุบัน"></canvas><div class="baseline"><span>แนวพื้น</span></div></div><div class="card"><canvas id="male-after" width="288" height="416" aria-label="ผู้ชาย ดราฟท์ใหม่"></canvas><div class="baseline"><span>แนวพื้น</span></div></div></div>
+<div class="row"><strong>หญิง</strong><div class="card"><canvas id="female-before" width="288" height="416" aria-label="ผู้หญิง ปัจจุบัน"></canvas><div class="baseline"><span>แนวพื้น</span></div></div><div class="card"><canvas id="female-after" width="288" height="416" aria-label="ผู้หญิง ดราฟท์ใหม่"></canvas><div class="baseline"><span>แนวพื้น</span></div></div></div>
+<script src="editorial-female-art.js"></script>
+<script>const hairPalette={};</script>
+<script src="editorial-avatar-before.js"></script>
+<script src="editorial-avatar-after.js"></script>
+<script>
+(async()=>{
+  await Promise.all([editorialAvatarBefore.ready,editorialAvatarAfter.ready]);
+  for (const body of ["male","female"]) {
+    for (const version of ["before","after"]) {
+      const renderer = version === "before" ? editorialAvatarBefore : editorialAvatarAfter;
+      const canvas = document.getElementById(`${body}-${version}`);
+      renderer.drawAvatar(canvas.getContext("2d"),{rig:"editorial",body,job:"explorer",style:0,face:0,eye:"defaultLook",hair:""},144,406,1,0,"idle",0);
+    }
+  }
+})();
+</script>
+</html>

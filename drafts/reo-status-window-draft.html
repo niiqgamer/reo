@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REO · Status window draft</title>
+  <style>
+    :root { color-scheme:dark; --ink:#fff0e2; --muted:#efcfbe; --panel:#654f59f7; --surface:#725c65; --inset:#594653; --line:#f9dcc235; --frame:#c89f8a; --peach:#ffd494; --sage:#bfd0ae; --violet:#c2b3d0; --paper:url("../dist/sprites/editorial/paper-grain.png"); --font:"Kanit","Yu Gothic UI",sans-serif }
+    * { box-sizing:border-box } body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:#594653; color:var(--ink); font:14px/1.45 var(--font) }
+    .stage { width:min(100%,900px); min-height:620px; display:grid; place-items:center; padding:32px; border:1px solid #c89f8a66; border-radius:16px; background:linear-gradient(145deg,#8c786c,#695b62 48%,#594653); box-shadow:0 24px 70px #382b3850 }
+    .window { width:min(100%,430px); overflow:hidden; border:1px solid var(--frame); border-radius:18px; background:var(--paper),var(--panel); box-shadow:inset 0 1px #fff2,0 8px 24px #60424b3e }
+    header { display:flex; align-items:center; justify-content:space-between; padding:13px 16px; border-bottom:1px solid var(--line); background:linear-gradient(100deg,#796069,var(--panel)); }
+    h1 { margin:0; font-size:17px; font-weight:600; letter-spacing:.02em } .eyebrow { color:var(--peach); font-size:10px; letter-spacing:.12em; text-transform:uppercase }
+    button { color:inherit; font:inherit; cursor:pointer; border:1px solid var(--line); border-radius:10px; background:var(--paper),linear-gradient(#725c65,#594653); }
+    .close { width:32px;height:32px;font-size:19px;color:var(--peach) }
+    main { padding:16px; display:grid; gap:14px }
+    .identity { display:flex; align-items:center; justify-content:space-between; padding:11px 12px; border:1px solid var(--line); border-radius:13px; background:var(--paper),var(--surface) }
+    .identity strong { display:block; font-size:16px }.identity small,.label { color:var(--muted) }.job { color:var(--sage); font-size:12px }
+    .level { text-align:right; font-size:12px; color:var(--muted) }.level b { color:var(--ink); font-size:14px }
+    .vitals { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+    .vital { padding:9px 10px; border:1px solid var(--line); border-radius:12px; background:var(--paper),var(--inset) }
+    .vital strong { display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px }.vital strong span { color:var(--muted); font-weight:400 }
+    .track { height:6px; overflow:hidden; border-radius:8px; background:#47404e }.fill { height:100%; border-radius:inherit }.hp { width:90%; background:#d98583 }.sp { width:100%; background:#88afd0 }
+    .stats-head { display:flex; justify-content:space-between; align-items:end; margin:0 0 5px }.stats-head h2 { margin:0; font-size:14px }.points { color:var(--peach); font-size:12px }
+    .stat-list { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+    .stat { display:grid; grid-template-columns:38px 1fr auto auto; align-items:center; gap:7px; min-height:44px; padding:5px 7px; border:1px solid var(--line); border-radius:11px; background:var(--paper),var(--surface) }
+    .stat b { color:var(--peach); letter-spacing:.06em }.value { min-width:20px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums }
+    .step { width:28px;height:28px; font-size:17px; line-height:1 }.step:hover { border-color:var(--peach); color:var(--peach) }
+    .preview { padding:10px 11px; border-left:3px solid var(--sage); border-radius:8px; background:#a9c3a510; color:var(--muted); font-size:12px }
+    .preview strong { color:var(--sage); font-size:11px; letter-spacing:.05em }.preview-grid { display:grid; grid-template-columns:1fr 1fr; gap:3px 12px; margin-top:5px }.preview-grid b { color:var(--ink); font-weight:600 }
+    footer { display:flex; justify-content:space-between; gap:8px; padding-top:2px } footer button { min-height:36px; padding:0 12px; font-weight:600 } .reset { color:var(--muted) }.confirm { border-color:#829b7d; background:linear-gradient(#526750,#34443a); color:#f4f0df }
+    .note { max-width:430px; color:#fff0e2; font-size:12px; text-align:center; opacity:.9 }
+    @media(max-width:520px) { body{padding:10px}.stage{padding:14px;min-height:570px}.window{width:100%}.stat-list{gap:5px}.stat{grid-template-columns:34px 1fr auto auto;gap:4px;padding:5px}.step{width:26px;height:26px} }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="stage" aria-label="ตัวอย่างจัดวางหน้าต่าง Status">
+      <section class="window" aria-labelledby="title">
+        <header><div><div class="eyebrow">Explorer profile</div><h1 id="title">สถานะ <span class="label">/ Status</span></h1></div><button class="close" aria-label="ปิด">×</button></header>
+        <main>
+          <section class="identity"><div><strong>นักสำรวจ</strong><span class="job">Ranger</span></div><div class="level">Base <b>7</b><br>Job <b>3</b></div></section>
+          <section class="vitals" aria-label="พลังชีวิตและพลังเวท">
+            <div class="vital"><strong>HP <span>160 / 178</span></strong><div class="track"><div class="fill hp"></div></div></div>
+            <div class="vital"><strong>SP <span>50 / 50</span></strong><div class="track"><div class="fill sp"></div></div></div>
+          </section>
+          <section><div class="stats-head"><h2>คุณสมบัติ <span class="label">/ Attributes</span></h2><span class="points">แต้มคงเหลือ <b>48</b></span></div>
+            <div class="stat-list" aria-label="แต้มคุณสมบัติ">
+              <div class="stat"><b>STR</b><span class="value">1</span><button class="step" aria-label="ลด STR">−</button><button class="step" aria-label="เพิ่ม STR">+</button></div>
+              <div class="stat"><b>AGI</b><span class="value">1</span><button class="step" aria-label="ลด AGI">−</button><button class="step" aria-label="เพิ่ม AGI">+</button></div>
+              <div class="stat"><b>VIT</b><span class="value">1</span><button class="step" aria-label="ลด VIT">−</button><button class="step" aria-label="เพิ่ม VIT">+</button></div>
+              <div class="stat"><b>INT</b><span class="value">1</span><button class="step" aria-label="ลด INT">−</button><button class="step" aria-label="เพิ่ม INT">+</button></div>
+              <div class="stat"><b>DEX</b><span class="value">1</span><button class="step" aria-label="ลด DEX">−</button><button class="step" aria-label="เพิ่ม DEX">+</button></div>
+              <div class="stat"><b>LUK</b><span class="value">1</span><button class="step" aria-label="ลด LUK">−</button><button class="step" aria-label="เพิ่ม LUK">+</button></div>
+            </div>
+          </section>
+          <section class="preview"><strong>ตัวอย่างผลการต่อสู้ · Ranger</strong><div class="preview-grid"><span>ATK <b>—</b></span><span>HP สูงสุด <b>178</b></span><span>ASPD <b>—</b></span><span>SP สูงสุด <b>50</b></span><span>HIT <b>—</b></span><span>FLEE · CRIT <b>—</b></span></div></section>
+          <footer><button class="reset">คืนค่าที่ทดลอง</button><button class="confirm">ยืนยันคุณสมบัติ</button></footer>
+        </main>
+      </section>
+    </div>
+    <p class="note">ร่างแนวทาง: กรอบทองหม่น พื้นผิวม่วงหม่น แผงครีมอุ่นและเขียวเสจ พร้อมแยกค่าพลังและการจัดแต้มให้อ่านเป็นกลุ่ม</p>
+  </div>
+</body>
+</html>

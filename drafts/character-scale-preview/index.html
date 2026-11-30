@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5dfc9">
+  <title>REO: Rare Earth Online — Gadolinium</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="world.js" defer></script>
+  <script src="equipment-items.js" defer></script>
+  <script src="avatar-layout.js" defer></script>
+  <script src="editorial-female-art.js" defer></script>
+  <script src="editorial-avatar.js" defer></script>
+  <script src="paper-doll.js" defer></script>
+  <script src="avatar.js" defer></script>
+  <script src="progression.js" defer></script>
+  <script src="profile.js" defer></script>
+  <script src="combat-effects.js" defer></script>
+  <script src="combat.js" defer></script>
+  <script src="status.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="launcher" id="launcher">
+    <section class="login-view" id="log-in" data-launch-view>
+      <div class="login-brand">
+        <picture>
+          <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="sprites/ui/reo-login-terminal.webp">
+          <img src="sprites/ui/reo-login-still.png" width="626" height="206" alt="REO:// Rare Earth Online">
+        </picture>
+      </div>
+      <div class="launch-panel login-panel">
+        <div class="login-heading">
+          <h1 data-text="logIn"></h1>
+          <label class="login-language" for="login-language">
+            <span data-text="language"></span>
+            <select id="login-language"></select>
+          </label>
+        </div>
+        <form id="login-form">
+          <label><span data-text="username"></span><input name="username" autocomplete="username" maxlength="32" required></label>
+          <label><span data-text="password"></span><input type="password" name="password" autocomplete="off" required></label>
+          <label class="remember-id"><input type="checkbox" name="remember"><span data-text="rememberId"></span></label>
+          <small data-text="mockAccount"></small>
+          <div class="login-actions">
+            <button class="primary" type="submit" data-text="logIn"></button>
+            <button type="button" data-launch="register" data-text="register"></button>
+          </div>
+          <button class="guest-entry" type="button" id="guest-entry" data-text="guestLogin"></button>
+          <p class="launch-message" data-launch-message aria-live="polite" hidden></p>
+        </form>
+        <button class="reset-save-link" id="open-save-reset" type="button" data-text="resetSaves"></button>
+        <p class="launch-message" id="save-reset-status" role="status" hidden></p>
+      </div>
+    </section>
+    <section class="launch-panel" id="register" data-launch-view hidden>
+      <h1 data-text="register"></h1>
+      <form id="register-form">
+        <label><span data-text="username"></span><input name="username" autocomplete="username" maxlength="32" required></label>
+        <label><span data-text="password"></span><input type="password" name="password" autocomplete="off" required></label>
+        <label><span data-text="confirmPassword"></span><input type="password" name="confirm" autocomplete="off" required></label>
+        <small data-text="mockAccount"></small>
+        <button class="primary" type="submit" data-text="createAccount"></button>
+        <button type="button" data-launch="log-in" data-text="backToLogin"></button>
+        <p class="launch-message" data-launch-message aria-live="polite" hidden></p>
+      </form>
+    </section>
+    <section class="launch-panel launch-wide" id="create-character" data-launch-view hidden>
+      <h1 data-text="createCharacter"></h1>
+      <div class="creator">
+        <div class="avatar-stage">
+          <canvas id="creator-preview" width="288" height="416" data-label="avatarPreview" role="img"></canvas>
+          <div class="avatar-rotation">
+            <button type="button" id="rotate-left" data-label="rotateLeft">↶</button>
+            <output id="creator-angle" aria-live="polite"></output>
+            <button type="button" id="rotate-right" data-label="rotateRight">↷</button>
+          </div>
+        </div>
+        <form id="character-form">
+          <label><span data-text="characterName"></span><input name="name" maxlength="24" required></label>
+          <fieldset class="body-switch">
+            <legend data-text="explorer"></legend>
+            <label><input type="radio" name="body" value="male" checked><span data-text="male"></span></label>
+            <label><input type="radio" name="body" value="female"><span data-text="female"></span></label>
+          </fieldset>
+          <label><span data-text="hairstyle"></span><select name="style" id="hairstyles"></select></label>
+          <label id="face-choices"><span data-text="faceLabel"></span><select name="face"></select></label>
+          <fieldset id="hair-colors"><legend data-text="hairColor"></legend><div class="swatches"></div></fieldset>
+          <fieldset id="eye-colors"><legend data-text="eyeColor"></legend><div class="swatches"></div></fieldset>
+          <button class="primary" type="submit" data-text="createCharacter"></button>
+          <button type="button" id="back-to-roster" data-launch="select-character" data-text="backToSelect"></button>
+          <p class="launch-message" data-launch-message aria-live="polite" hidden></p>
+        </form>
+      </div>
+    </section>
+    <section class="launch-panel launch-wide roster-panel" id="select-character" data-launch-view hidden>
+      <h1 data-text="selectCharacter"></h1>
+      <div id="roster" class="roster"></div>
+      <details id="legacy-roster" hidden>
+        <summary data-text="savedCharacters"></summary>
+        <div class="roster" id="legacy-cards"></div>
+      </details>
+      <div class="launch-actions">
+        <p class="roster-hint" data-text="rosterHint"></p>
+        <button type="button" data-launch="log-in" data-text="logOut"></button>
+      </div>
+    </section>
+  </main>
+  <dialog class="archetype-dialog" id="save-reset" aria-labelledby="save-reset-title">
+    <form method="dialog">
+      <h2 id="save-reset-title" data-text="resetSaves"></h2>
+      <p data-text="resetSavesDescription"></p>
+      <div class="archetype-actions">
+        <button type="submit" value="cancel" data-text="close" autofocus></button>
+        <button type="submit" value="reset" data-text="confirmResetSaves"></button>
+      </div>
+    </form>
+  </dialog>
+  <main class="game" id="game" data-layout="landscape" hidden>
+    <div class="world" id="world">
+      <canvas id="scene" data-label="world" role="img"></canvas>
+      <div class="shade"></div>
+      <button class="npc-interaction" id="iona" data-label="talkToIona" aria-haspopup="dialog" aria-controls="archetype-dialog" type="button" hidden>
+        <span class="npc-role" data-text="guide"></span>
+        <span class="npc-name">Iona</span>
+      </button>
+    </div>
+    <div class="scene-loading" id="scene-loading" role="status" hidden>
+      <span class="scene-loading-indicator" aria-hidden="true"></span>
+      <p id="scene-loading-message"></p>
+      <strong id="scene-loading-name"></strong>
+    </div>
+    <section class="location" id="location" aria-live="polite" hidden>
+      <span class="location-mark" aria-hidden="true">◆</span>
+      <p id="location-direction"></p>
+      <h1 id="location-name">Gadolinium</h1>
+      <p id="location-tag"></p>
+    </section>
+    <aside class="player-hud">
+      <canvas id="hud-portrait" width="88" height="88" aria-hidden="true"></canvas>
+      <div class="player-hud-body">
+        <strong id="hud-name"></strong>
+        <div class="vitals">
+          <div><b>HP</b><div class="meter hp" id="hp-meter"></div><span id="hp-value">100</span></div>
+          <div><b>SP</b><div class="meter sp"></div><span>50</span></div>
+        </div>
+        <small id="hud-levels"></small>
+      </div>
+    </aside>
+    <aside class="minimap">
+      <button class="map-button" data-window="map" data-label="map" aria-controls="map" aria-expanded="false" type="button">
+        <span class="map-name" id="minimap-name">Gadolinium</span><canvas id="overview" width="336" height="222" aria-hidden="true"></canvas>
+      </button>
+      <div class="map-controls">
+        <button id="zoom-out" data-label="zoomOut" type="button">−</button><span id="zoom-level" aria-live="polite"></span>
+        <button id="zoom-in" data-label="zoomIn" type="button">+</button>
+      </div>
+    </aside>
+    <div class="windows" id="windows">
+      <section class="panel" id="main-menu" aria-labelledby="main-title" hidden>
+        <header class="panel-head"><h2 id="main-title" data-text="settings"></h2><button class="close" data-label="close" type="button">×</button></header>
+        <div class="panel-body settings">
+          <label for="language" data-text="language"></label>
+          <select id="language">
+            <option value="th" lang="th">ไทย</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option>
+          </select>
+          <span data-text="appearance"></span><button id="theme" data-label="theme" type="button"></button>
+          <span data-text="layout"></span><button id="orientation" data-label="orientation" type="button"></button>
+          <span data-text="skills"></span><button id="edit-slot" data-text="editSlots" aria-pressed="false" type="button"></button>
+          <button class="settings-wide" id="return-roster" type="button" data-text="backToSelect"></button>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="skills" aria-labelledby="skills-title" hidden>
+        <header class="panel-head"><h2 id="skills-title" data-text="skills"></h2><button class="close" data-label="close" type="button"><span class="close-mark" aria-hidden="true">×</span><span class="character-back" data-text="backToCharacter"></span></button></header>
+        <div class="panel-body">
+          <ul class="skill-list" id="skill-list"></ul>
+          <div id="skill-editor" hidden>
+            <p id="editing-slot"></p>
+            <div class="skill-choices" id="skill-choices"></div>
+          </div>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="character" aria-labelledby="character-title" hidden>
+        <div class="character-frame" aria-hidden="true"></div>
+        <header class="panel-head"><h2 id="character-title" data-text="character"></h2><button class="close" data-label="close" type="button">×</button></header>
+        <div class="panel-body character-body">
+          <div class="panel-tabs" role="group" data-label="equipmentMode">
+            <button data-equipment-mode="gear" aria-pressed="true" type="button" data-text="equipmentTab"></button>
+            <button data-equipment-mode="costume" aria-pressed="false" type="button" data-text="costume"></button>
+          </div>
+          <div class="identity">
+            <div><strong id="profile-name"></strong><small id="equipment-job"></small></div><small id="profile-levels"></small>
+          </div>
+          <div class="equipment-board" role="group" data-label="equipmentSlots">
+            <ul class="equipment-row equipment-top">
+              <li class="equipment-slot" data-equipment-slot="headgear" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>⌂</span><canvas hidden></canvas></b><span data-text="headgear"></span></li>
+              <li class="equipment-slot" data-equipment-slot="aboveBody" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>◇</span><canvas hidden></canvas></b><span data-text="aboveBody"></span></li>
+              <li class="equipment-slot" data-equipment-slot="aura" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>✦</span><canvas hidden></canvas></b><span data-text="aura"></span></li>
+              <li class="equipment-slot" data-equipment-slot="facialDecor" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>♢</span><canvas hidden></canvas></b><span data-text="facialDecor"></span></li>
+            </ul>
+            <div class="equipment-middle">
+              <ul class="equipment-column">
+                <li class="equipment-slot" data-equipment-slot="necklace" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>◇</span><canvas hidden></canvas></b><span data-text="necklace"></span></li>
+                <li class="equipment-slot" data-equipment-slot="weapon" id="weapon-slot" role="button" tabindex="0" data-label="unequipWeapon"><b class="equipment-slot-art" aria-hidden="true"><span>↗</span><canvas id="equipment-icon" hidden></canvas></b><span data-text="equipmentWeapon"></span></li>
+                <li class="equipment-slot" data-equipment-slot="trouser" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>▤</span><canvas hidden></canvas></b><span data-text="trouser"></span></li>
+              </ul>
+              <div class="character-preview">
+                <canvas id="profile-portrait" width="288" height="416" role="img" data-label="avatarPreview"></canvas>
+              </div>
+              <ul class="equipment-column">
+                <li class="equipment-slot" data-equipment-slot="bodyArmor" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>▣</span><canvas hidden></canvas></b><span data-text="bodyArmor"></span></li>
+                <li class="equipment-slot" data-equipment-slot="shield" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>⬡</span><canvas hidden></canvas></b><span data-text="shieldSlot"></span></li>
+                <li class="equipment-slot" data-equipment-slot="footgear" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>∷</span><canvas hidden></canvas></b><span data-text="footgear"></span></li>
+              </ul>
+            </div>
+            <ul class="equipment-row equipment-bottom">
+              <li class="equipment-slot" data-equipment-slot="leftRing" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>◇</span><canvas hidden></canvas></b><span data-text="leftRing"></span></li>
+              <li class="equipment-slot" data-equipment-slot="rightRing" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>◇</span><canvas hidden></canvas></b><span data-text="rightRing"></span></li>
+              <li class="equipment-slot" data-equipment-slot="leftBracelet" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>◌</span><canvas hidden></canvas></b><span data-text="leftBracelet"></span></li>
+              <li class="equipment-slot" data-equipment-slot="rightBracelet" role="button" tabindex="0"><b class="equipment-slot-art" aria-hidden="true"><span>◌</span><canvas hidden></canvas></b><span data-text="rightBracelet"></span></li>
+            </ul>
+          </div>
+          <p class="costume-empty" id="costume-empty" data-text="noCostume" hidden></p>
+        </div>
+        <dl class="character-cp"><dt data-text="combatPower"></dt><dd data-label="noCombatPower">—</dd></dl>
+        <div class="character-actions" role="group" data-label="characterWindows">
+          <button data-window="status" aria-controls="status" aria-expanded="false" type="button"><b aria-hidden="true">▥</b><span data-text="status"></span></button>
+          <button data-window="inventory" aria-controls="inventory" aria-expanded="false" type="button"><b aria-hidden="true">▣</b><span data-text="inventory"></span></button>
+          <button data-window="skills" aria-controls="skills" aria-expanded="false" type="button"><b aria-hidden="true">✦</b><span data-text="skills"></span></button>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="status" aria-labelledby="status-title" hidden>
+        <header class="panel-head"><h2 id="status-title" data-text="status"></h2><button class="close" data-label="close" type="button"><span class="close-mark" aria-hidden="true">×</span><span class="character-back" data-text="backToCharacter"></span></button></header>
+        <div class="panel-body">
+          <dl class="status-values">
+            <dt data-text="equipmentJob"></dt><dd id="status-job"></dd>
+            <dt data-text="baseLevel"></dt><dd id="status-base"></dd>
+            <dt data-text="jobLevel"></dt><dd id="status-job-level"></dd>
+            <dt data-text="defense"></dt><dd id="status-defense">0</dd>
+            <dt>HP</dt><dd id="profile-hp"></dd>
+            <dt>SP</dt><dd id="profile-sp"></dd>
+            <dt data-text="skillPoints"></dt><dd id="status-skill-points"></dd>
+            <dt id="status-beginner-points-label" data-text="beginnerSkillPoints" hidden></dt><dd id="status-beginner-points" hidden></dd>
+          </dl>
+          <form id="stat-form" class="stat-form">
+            <p><span data-text="statPoints"></span> <output id="stat-points"></output></p>
+            <div id="stat-rows" class="stat-rows"></div>
+            <div id="stat-combat-preview" class="stat-preview"></div>
+            <div class="stat-actions">
+              <button type="reset" data-text="undoStats"></button>
+              <button type="submit" data-text="confirmStats"></button>
+            </div>
+          </form>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="inventory" aria-labelledby="inventory-title" hidden>
+        <header class="panel-head"><h2 id="inventory-title" data-text="inventory"></h2><button class="close" data-label="close" type="button"><span class="close-mark" aria-hidden="true">×</span><span class="character-back" data-text="backToCharacter"></span></button></header>
+        <div class="panel-body">
+          <div class="panel-tabs" role="group" data-label="inventory">
+            <button data-page="usables" aria-controls="inventory-usables" aria-pressed="false" type="button" data-text="usables"></button>
+            <button data-page="equipments" aria-controls="inventory-equipments" aria-pressed="false" type="button" data-text="equipmentTab"></button>
+            <button data-page="artifacts" aria-controls="inventory-artifacts" aria-pressed="false" type="button" data-text="artifacts"></button>
+            <button data-page="etcs" aria-controls="inventory-etcs" aria-pressed="true" type="button" data-text="etcs"></button>
+            <button data-page="quests" aria-controls="inventory-quests" aria-pressed="false" type="button" data-text="quests"></button>
+          </div>
+          <div class="wallet"><span><i class="coin silver" aria-hidden="true"></i><b id="byte-balance">0</b> Byte</span><span><i class="coin gold" aria-hidden="true"></i><b id="token-balance">0</b> Token</span></div>
+          <div id="inventory-usables" data-content="usables" hidden><p data-text="noUsables"></p></div>
+          <div id="inventory-equipments" data-content="equipments" hidden>
+            <p data-text="equipmentDragHint"></p>
+            <dl class="status-values"><dt data-text="equipmentWeapon"></dt><dd id="inventory-weapon"></dd></dl>
+            <section class="equipment-art-browser" aria-labelledby="equipment-art-title">
+              <strong id="equipment-art-title" data-text="equipmentArtTitle"></strong>
+              <p data-text="equipmentArtHint"></p>
+              <div class="equipment-art-controls">
+                <label><span data-text="equipmentArtJob"></span><select id="equipment-art-job"></select></label>
+                <label><span data-text="equipmentArtLevel"></span><select id="equipment-art-level"></select></label>
+              </div>
+              <figure><img id="equipment-art-image" alt=""><figcaption id="equipment-art-caption"></figcaption></figure>
+            </section>
+            <div class="equipment-picker">
+              <strong data-text="equipmentPicker"></strong>
+              <p data-text="equipmentPickerHint"></p>
+              <div class="equipment-picker-controls">
+                <label><span data-text="equipmentSlot"></span><select id="equipment-select-slot"></select></label>
+                <label><span data-text="equipmentItem"></span><select id="equipment-select-kind"></select></label>
+                <label><span data-text="equipmentArtLevel"></span><select id="equipment-select-level"></select></label>
+                <label><span data-text="equipmentTier"></span><select id="equipment-select-tier"></select></label>
+              </div>
+              <button id="equipment-add-item" type="button" data-text="equipmentAdd"></button>
+            </div>
+            <div class="equipment-bag" id="equipment-bag" data-equipment-bag>
+              <strong data-text="equipmentBag"></strong>
+              <p id="equipment-bag-empty" data-text="emptyEquipmentBag"></p>
+              <div class="equipment-bag-items" id="equipment-bag-items"></div>
+            </div>
+          </div>
+          <div id="inventory-artifacts" data-content="artifacts" hidden><p data-text="noArtifacts"></p></div>
+          <div id="inventory-etcs" data-content="etcs"><p id="inventory-empty" data-text="empty"></p><ul class="loot-list" id="loot-list"></ul></div>
+          <div id="inventory-quests" data-content="quests" hidden><strong data-text="arrival"></strong><p data-text="objective"></p><small id="field-kills"></small></div>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="socials" aria-labelledby="socials-title" hidden>
+        <header class="panel-head"><h2 id="socials-title" data-text="socials"></h2><button class="close" data-label="close" type="button">×</button></header>
+        <div class="panel-body">
+          <div class="panel-tabs" role="group" data-label="socials">
+            <button data-page="friends" aria-controls="socials-friends" aria-pressed="true" type="button" data-text="friends"></button>
+            <button data-page="party" aria-controls="socials-party" aria-pressed="false" type="button" data-text="party"></button>
+            <button data-page="guild" aria-controls="socials-guild" aria-pressed="false" type="button" data-text="guild"></button>
+          </div>
+          <p id="socials-friends" data-content="friends" data-text="noFriends"></p>
+          <p id="socials-party" data-content="party" data-text="noParty" hidden></p>
+          <p id="socials-guild" data-content="guild" data-text="noGuild" hidden></p>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="token-shop" aria-labelledby="shop-title" hidden>
+        <header class="panel-head"><h2 id="shop-title" data-text="shop"></h2><button class="close" data-label="close" type="button">×</button></header>
+        <div class="panel-body">
+          <div class="wallet"><span><i class="coin gold" aria-hidden="true"></i><b id="shop-balance">0</b> Token</span></div>
+          <p data-text="noProducts"></p>
+        </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="map" aria-labelledby="map-title" hidden>
+        <header class="panel-head"><h2 id="map-title" data-text="map"></h2><button class="close" data-label="close" type="button">×</button></header>
+        <div class="panel-body"><canvas id="large-map" width="320" height="220" aria-hidden="true"></canvas><small id="coords"></small></div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+    </div>
+    <nav class="game-menu" data-label="menu">
+      <button class="menu-toggle" id="sit-toggle" type="button" aria-keyshortcuts="X" aria-pressed="false" hidden></button>
+      <button class="menu-toggle" id="menu-toggle" aria-controls="menu-items" aria-expanded="false" type="button"><b aria-hidden="true">☰</b><span data-text="menuButton"></span></button>
+      <div class="menu-items" id="menu-items" hidden>
+        <div class="menu-grid" data-menu-page="home">
+          <button data-window="character" aria-controls="character" aria-expanded="false" type="button"><b aria-hidden="true">♙</b><span data-text="character"></span></button>
+          <button data-window="status" aria-controls="status" aria-expanded="false" type="button"><b aria-hidden="true">▥</b><span data-text="status"></span></button>
+          <button data-menu="inventory" aria-controls="menu-inventory" aria-expanded="false" type="button"><b aria-hidden="true">▣</b><span data-text="inventory"></span></button>
+          <button data-window="skills" aria-controls="skills" aria-expanded="false" type="button"><b aria-hidden="true">✦</b><span data-text="skills"></span></button>
+          <button data-window="inventory" data-open-page="quests" aria-controls="inventory" type="button"><b aria-hidden="true">▤</b><span data-text="quests"></span></button>
+          <button data-menu="socials" aria-controls="menu-socials" aria-expanded="false" type="button"><b aria-hidden="true">♧</b><span data-text="socials"></span></button>
+          <button data-window="token-shop" aria-controls="token-shop" aria-expanded="false" type="button"><b aria-hidden="true">⌂</b><span data-text="shop"></span></button>
+          <button data-window="main-menu" aria-controls="main-menu" aria-expanded="false" aria-keyshortcuts="Escape" type="button"><b aria-hidden="true">⚙</b><span data-text="settings"></span></button>
+        </div>
+        <div class="menu-branch" data-menu-page="inventory" id="menu-inventory" hidden>
+          <button data-menu="home" type="button" data-text="menuBack"></button>
+          <button data-window="inventory" data-open-page="usables" aria-controls="inventory" type="button" data-text="usables"></button>
+          <button data-window="inventory" data-open-page="equipments" aria-controls="inventory" type="button" data-text="equipmentTab"></button>
+          <button data-window="inventory" data-open-page="artifacts" aria-controls="inventory" type="button" data-text="artifacts"></button>
+          <button data-window="inventory" data-open-page="etcs" aria-controls="inventory" type="button" data-text="etcs"></button>
+          <button data-window="inventory" data-open-page="quests" aria-controls="inventory" type="button" data-text="quests"></button>
+        </div>
+        <div class="menu-branch" data-menu-page="socials" id="menu-socials" hidden>
+          <button data-menu="home" type="button" data-text="menuBack"></button>
+          <button data-window="socials" data-open-page="friends" aria-controls="socials" type="button" data-text="friends"></button>
+          <button data-window="socials" data-open-page="party" aria-controls="socials" type="button" data-text="party"></button>
+          <button data-window="socials" data-open-page="guild" aria-controls="socials" type="button" data-text="guild"></button>
+        </div>
+      </div>
+    </nav>
+    <footer class="bottom">
+      <p class="hint" id="action-status" aria-live="polite"></p>
+      <div class="hotbar">
+        <div class="skill-rows" id="skill-rows" data-label="skills" role="group"></div>
+        <button class="row-toggle" id="row-toggle" data-label="moreRows" aria-controls="skill-rows" aria-expanded="false" type="button">⌃</button>
+      </div>
+      <div class="experience">
+        <label for="exp">EXP</label>
+        <div class="experience-track"><progress id="exp" value="0" max="100">0%</progress><span aria-hidden="true" hidden>MAX</span></div>
+        <label for="job-exp">JOB EXP</label>
+        <div class="experience-track"><progress id="job-exp" value="0" max="100">0%</progress><span aria-hidden="true" hidden>MAX</span></div>
+      </div>
+    </footer>
+    <dialog class="archetype-dialog" id="archetype-dialog" aria-labelledby="archetype-title" aria-describedby="archetype-message">
+      <form id="archetype-form">
+        <h2 id="archetype-title">Iona</h2>
+        <p id="archetype-message"></p>
+        <select id="archetype-choice" data-label="chooseArchetype" required hidden></select>
+        <div class="archetype-actions">
+          <button id="close-archetype" data-text="close" type="button"></button>
+          <button id="confirm-archetype" data-text="confirmArchetype" type="submit" hidden></button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
