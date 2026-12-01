@@ -1,34 +1,48 @@
 "use strict";
 
 const damageColors = { melee: "#fff1ce", ranged: "#cefa98", magic: "#9addff" };
+// Critical and Overload hits are ported from hitFx, hfxDraw and the damage pop in the original reo.github.io game.
+const criticalRampGold = ["#ffffff", "#fff2a8", "#ffd84a", "#f29a1d", "#a3441a"];
 const criticalEffects = {
   critical: {
-    labels: { en: "Critical!", th: "คริคิคอล!", ja: "クリティカル！" },
-    colors: ["#fff7d9", "#fff0a2", "#ffe154", "#ee9a23", "#a65524"],
+    labels: { en: "Critical!", th: "คริติคอล!", ja: "クリティカル！" },
+    color: "#ffd84a",
+    ramp: criticalRampGold,
   },
   overload: {
     labels: { en: "Overload!", th: "เกินพิกัด!", ja: "オーバーロード！" },
-    colors: ["#fff3db", "#ffd2a6", "#ff9a42", "#ed612b", "#9e3526"],
+    color: "#ff8a3c",
+    ramp: ["#ffffff", "#ffd0a0", "#ff9a4a", "#e0501e", "#7a1e12"],
   },
 };
 const combatNumberFormat = new Intl.NumberFormat("en-US");
 const combatPixelPattern = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-const combatParticles = Array.from({ length: 49 }, (_, index) => ({
-  angle: index * 2.39996,
-  reach: .42 + (index * 17 % 23) / 32,
-  size: 2 + (index * 7 + Math.floor(index / 4)) % 5,
-  turn: index % 2 === 0 ? 1 : -1,
-}));
-const defeatScatterTime = 370;
-const defeatPullTime = 740;
-const defeatCollectTime = 1320;
+const criticalTextDuration = 1150;
+const criticalImpactDuration = 1000;
+const defeatColors = {
+  Neutral: "#ccd4df", Fire: "#ff825a", Water: "#53d3ff", Earth: "#d99a5b",
+  Wind: "#76dfb0", Poison: "#bc77ec", Dark: "#8272d9", Holy: "#ffda72", Ghost: "#a9a8f8",
+};
+// Death crumble ported from crumbleFx in the original reo.github.io game.
+const defeatDuration = 1450;
+const defeatBodyTime = 450;
+const defeatHomeTime = 550;
+const defeatFlashTime = 950;
+const defeatFlashLength = 350;
+const defeatEliteColor = "#ffd76a";
+const combatShakeTime = 300;
 let combatText = [];
 let combatStatusText = [];
 let combatImpacts = [];
 let combatDefeats = [];
 let levelUpEffects = [];
+let combatHitStopUntil = 0;
+let combatHitStopReadyAt = 0;
+let combatShakeUntil = 0;
+let combatShakeFrame = -1;
+let combatShakeOffset = [0, 0];
 
-document.fonts?.load('800 28px Kanit', "18 Critical! คริคิคอล! เกินพิกัด! ติดพิษ ไฟไหม้ เย็นจัด มึนงง โดนสาป แข็งเป็นหิน").catch(() => {});
+document.fonts?.load('800 28px "Noto Sans Thai"', "18 Critical! คริติคอล! เกินพิกัด! ติดพิษ ไฟไหม้ เย็นจัด มึนงง โดนสาป แข็งเป็นหิน").catch(() => {});
 
 const combatClamp = value => Math.min(1, Math.max(0, value));
 const combatLerp = (from, to, amount) => from + (to - from) * amount;
@@ -40,6 +54,18 @@ function clearCombatVisuals() {
   combatImpacts = [];
   combatDefeats = [];
   levelUpEffects = [];
+  combatHitStopUntil = combatHitStopReadyAt = combatShakeUntil = 0;
+}
+
+function combatCameraOffset() {
+  // Random jitter that shrinks over 0.3 s, held for the whole frame so clicks line up with what is drawn.
+  if (combatShakeFrame !== frameTime) {
+    combatShakeFrame = frameTime;
+    const remaining = Math.max(0, combatShakeUntil - frameTime) / 1000;
+    const strength = combatShakeSetting.checked && !reduceMotion?.matches ? remaining : 0;
+    combatShakeOffset = strength ? [(Math.random() - .5) * strength * 24, (Math.random() - .5) * strength * 14] : [0, 0];
+  }
+  return combatShakeOffset;
 }
 
 function updateCombatVisuals() {
@@ -107,7 +133,10 @@ function addCombatText(target, text, color, critical = "") {
   const lane = previous ? (previous.lane + 1) % 3 : 0;
   const style = criticalEffects[critical];
   if (combatText.length >= 48) combatText.shift();
-  combatText.push({ target, text, color: style?.colors[2] ?? color, style, lane, startedAt: frameTime, duration: style ? 1250 : 760 });
+  combatText.push({
+    target, text, color: style?.color ?? color, style, lane, drift: style ? (Math.random() - .5) * 18 : 0,
+    startedAt: frameTime, duration: style ? criticalTextDuration : 760,
+  });
 }
 
 function drawCombatText() {
@@ -117,41 +146,57 @@ function drawCombatText() {
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#0d0c11";
   const still = reduceMotion?.matches;
-  const labelFont = language.value === "ja" ? "Stick, Kanit, sans-serif" : "Kanit, sans-serif";
+  const labelFont = gameFont;
   for (const entry of combatText) {
     const age = combatClamp((frameTime - entry.startedAt) / entry.duration);
     const [x, y] = project(entry.target.x, entry.target.y);
     const monster = entry.target === player ? null : monsterDimensions(entry.target);
+    if (entry.style) {
+      drawCriticalNumber(entry, age, x + [0, -25, 25][entry.lane], y - (monster ? monster.height + monster.hover : 65), still);
+      continue;
+    }
     const height = monster ? monster.height + monster.hover + 28 : 93;
-    const critical = Boolean(entry.style);
-    const peak = critical ? .085 : .075;
-    const settle = critical ? .17 : .14;
-    const overshoot = critical ? 1.48 : 1.19;
-    const scale = age < peak ? combatLerp(.55, overshoot, combatEaseOut(age / peak))
-      : combatLerp(overshoot, 1, combatEaseOut(combatClamp((age - peak) / (settle - peak))));
-    const recoil = critical && age < .32 ? Math.sin(age * 72) * (1 - age / .32) * .14 : 0;
-    const lift = still ? 0 : combatEaseOut(age) * (critical ? 31 : 27);
+    const scale = age < .075 ? combatLerp(.55, 1.19, combatEaseOut(age / .075))
+      : combatLerp(1.19, 1, combatEaseOut(combatClamp((age - .075) / .065)));
+    const lift = still ? 0 : combatEaseOut(age) * 27;
     ctx.save();
     ctx.translate(x + [0, -25, 25][entry.lane], y - height - lift);
-    if (!still) {
-      ctx.rotate(recoil);
-      ctx.scale(scale, scale);
-    }
+    if (!still) ctx.scale(scale, scale);
     ctx.globalAlpha = Math.min(1, (1 - age) / .26);
     ctx.fillStyle = entry.color;
-    if (critical) {
-      const label = entry.style.labels[language.value] ?? entry.style.labels.en;
-      ctx.font = `800 15px ${labelFont}`;
-      ctx.lineWidth = 4;
-      ctx.strokeText(label, 0, -21);
-      ctx.fillText(label, 0, -21);
-    }
-    ctx.font = `800 ${critical ? 33 : 22}px ${labelFont}`;
-    ctx.lineWidth = critical ? 6 : 4.2;
+    ctx.font = `800 22px ${labelFont}`;
+    ctx.lineWidth = 4.2;
     ctx.strokeText(entry.text, 0, 0);
     ctx.fillText(entry.text, 0, 0);
     ctx.restore();
   }
+  ctx.restore();
+}
+
+// Pops from 0.1x to 1.5x and settles at 1x while tilting -12°, 8°, -5°, 3° and back to level.
+function drawCriticalNumber(entry, age, x, top, still) {
+  const eased = combatEaseOut(age);
+  const phase = (from, to) => (age - from) / (to - from);
+  const scale = still ? 1 : age < .09 ? .1 + 1.4 * phase(0, .09) : age < .16 ? 1.5 - .5 * phase(.09, .16) : 1;
+  const tilt = still ? 0 : age < .09 ? -12 + 20 * phase(0, .09) : age < .16 ? 8 - 13 * phase(.09, .16)
+    : age < .24 ? -5 + 8 * phase(.16, .24) : age < .32 ? 3 - 3 * phase(.24, .32) : 0;
+  const size = 30;
+  ctx.save();
+  ctx.globalAlpha = age < .05 && !still ? age / .05 : age > .7 ? (1 - age) / .3 : 1;
+  ctx.translate(x + (still ? 0 : entry.drift * eased), top - 16 - (still ? 0 : eased * 36));
+  ctx.rotate(tilt * Math.PI / 180);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = "rgba(13,18,48,.92)";
+  ctx.fillStyle = entry.color;
+  ctx.font = `700 ${size}px ${gameFont}`;
+  ctx.lineWidth = 5;
+  ctx.strokeText(entry.text, 0, 0);
+  ctx.fillText(entry.text, 0, 0);
+  const label = entry.style.labels[language.value] ?? entry.style.labels.en;
+  ctx.font = `700 12px ${gameFont}`;
+  ctx.lineWidth = 3.5;
+  ctx.strokeText(label, 0, -size * .78);
+  ctx.fillText(label, 0, -size * .78);
   ctx.restore();
 }
 
@@ -167,7 +212,7 @@ function addCombatStatusText(target, id, effect) {
 function drawCombatStatusText(view) {
   if (!combatStatusText.length) return;
   const locale = language.value === "th" ? 0 : language.value === "ja" ? 2 : 1;
-  const font = locale === 2 ? "Stick, Kanit, sans-serif" : "Kanit, sans-serif";
+  const font = gameFont;
   const groups = new Map();
   for (const entry of combatStatusText) {
     if (!groups.has(entry.target)) groups.set(entry.target, []);
@@ -207,19 +252,6 @@ function drawCombatStatusText(view) {
   ctx.restore();
 }
 
-function addCombatImpact(target, source, color, critical) {
-  const size = target === player ? 48 : monsterDimensions(target).height;
-  const hover = target === player ? 0 : monsterDimensions(target).hover;
-  const style = criticalEffects[critical];
-  const [x, y] = project(target.x, target.y, size * .54 + hover);
-  const [sourceX, sourceY] = project(source.x, source.y, size * .54);
-  if (combatImpacts.length >= 20) combatImpacts.shift();
-  combatImpacts.push({
-    x, y, color, style, angle: Math.atan2(y - sourceY, x - sourceX), size,
-    startedAt: frameTime, duration: style ? 650 : 260,
-  });
-}
-
 function combatPixelLine(x0, y0, x1, y1, color) {
   const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 1.6));
   ctx.fillStyle = color;
@@ -227,25 +259,6 @@ function combatPixelLine(x0, y0, x1, y1, color) {
     const x = Math.round(combatLerp(x0, x1, step / steps) / 2) * 2;
     const y = Math.round(combatLerp(y0, y1, step / steps) / 2) * 2;
     ctx.fillRect(x, y, 2, 2);
-  }
-}
-
-function drawCombatPixelRing(x, y, radius, thickness, age, colors) {
-  const maxY = Math.ceil((radius + thickness) * .55 / 2);
-  const maxX = Math.ceil((radius + thickness) / 2);
-  const centerX = Math.round(x / 2);
-  const centerY = Math.round(y / 2);
-  for (let dy = -maxY; dy <= maxY; dy++) {
-    const ellipseY = dy * 2 / .55;
-    const outerX = Math.min(maxX, Math.floor(Math.sqrt(Math.max(0, (radius + thickness) ** 2 - ellipseY ** 2)) / 2));
-    const innerX = Math.ceil(Math.sqrt(Math.max(0, (radius - thickness) ** 2 - ellipseY ** 2)) / 2);
-    for (let dx = -outerX; dx <= outerX; dx++) {
-      if (Math.abs(dx) < innerX || combatPixelPattern[(centerY + dy) & 3][(centerX + dx) & 3] / 16 > 1 - age) continue;
-      const edge = Math.abs(Math.hypot(dx * 2, ellipseY) - radius);
-      if (edge > thickness) continue;
-      ctx.fillStyle = colors[Math.min(4, Math.floor(age * 3 + edge / thickness * 1.9))];
-      ctx.fillRect((centerX + dx) * 2, (centerY + dy) * 2, 2, 2);
-    }
   }
 }
 
@@ -278,124 +291,262 @@ function drawNormalCombatImpact({ x, y, color, angle }, age) {
   }
 }
 
-function drawCriticalCombatImpact({ x, y, style, size }, age) {
-  const colors = style.colors;
-  const reach = size > 50 ? 105 : 79;
-  const spread = combatEaseOut(age);
-  const flash = Math.max(0, 1 - age / .28);
-  const halo = ctx.createRadialGradient(x, y, 2, x, y, 44 + 30 * spread);
-  halo.addColorStop(0, "#fff8e6");
-  halo.addColorStop(.31, colors[2]);
-  halo.addColorStop(1, colors[2] + "00");
-  ctx.globalAlpha = flash * .86;
-  ctx.fillStyle = halo;
-  ctx.fillRect(x - 78, y - 78, 156, 156);
-  if (age < .14) ellipse(x, y, 15 * flash, 10 * flash, "#fff8e6");
-  ctx.globalAlpha = flash;
-  combatPixelLine(x - 42 * flash, y, x + 42 * flash, y, colors[0]);
-  combatPixelLine(x, y - 34 * flash, x, y + 34 * flash, colors[0]);
-
-  ctx.globalAlpha = 1 - age;
-  const radius = 12 + reach * spread;
-  drawCombatPixelRing(x, y + 5, radius, 1.5 + 5 * (1 - spread), age, colors);
-  if (radius > 13) drawCombatRing(x, y + 5, radius - 13, .49, colors[2], 1.7);
-  if (radius > 26) {
-    ctx.setLineDash([5, 7]);
-    drawCombatRing(x, y + 5, radius - 26, .49, colors[1], 1.4);
-    ctx.setLineDash([]);
+function addCombatImpact(target, source, color, critical) {
+  const size = target === player ? 48 : monsterDimensions(target).height;
+  const hover = target === player ? 0 : monsterDimensions(target).hover;
+  const style = criticalEffects[critical];
+  if (style && target !== player && !reduceMotion?.matches) {
+    if (frameTime >= combatHitStopReadyAt) {
+      combatHitStopUntil = frameTime + 60;
+      combatHitStopReadyAt = frameTime + 400;
+    }
+    combatShakeUntil = Math.max(combatShakeUntil, frameTime + combatShakeTime);
   }
-  for (let i = 0; i < 20; i++) {
-    const angle = i * Math.PI / 10 + (style === criticalEffects.overload ? .16 : 0);
-    const distance = 14 + reach * spread * (.63 + i % 4 * .13);
-    const length = (i % 4 === 0 ? 28 : 15) - spread * 8;
-    const dx = Math.cos(angle);
-    const dy = Math.sin(angle) * .74;
-    const endX = x + dx * distance;
-    const endY = y + dy * distance;
-    combatPixelLine(endX - dx * length, endY - dy * length, endX, endY, colors[Math.min(4, Math.floor(age * 4) + i % 2)]);
-    if (i % 4 === 0 && age > .19) {
-      const arm = 3 + Math.round(Math.sin(age * 44 + i)) * 2;
-      combatPixelLine(endX - arm, endY, endX + arm, endY, colors[0]);
-      combatPixelLine(endX, endY - arm, endX, endY + arm, colors[0]);
+  const [x, y] = project(target.x, target.y, size * .54 + hover);
+  const [sourceX, sourceY] = project(source.x, source.y, size * .54);
+  if (combatImpacts.length >= 20) combatImpacts.shift();
+  combatImpacts.push({
+    x, y, color, style, angle: Math.atan2(y - sourceY, x - sourceX), size, lift: size * .54 + hover,
+    pieces: style ? criticalPieces(style, size) : null,
+    startedAt: frameTime, duration: style ? criticalImpactDuration : 260,
+  });
+}
+
+function criticalPieces(style, height) {
+  const scale = Math.max(.8, Math.min(1.8, height / 36));
+  const spread = scale * 2;
+  const ramp = style.ramp;
+  const random = Math.random;
+  const ringsShowing = combatImpacts.filter(effect => effect.pieces && frameTime - effect.startedAt < 400).length;
+  const pieces = [{ kind: "disc", duration: 50, radius: 13 }];
+  if (ringsShowing < 6) pieces.push({ kind: "ring", duration: 400, from: 5, to: 48, width: 7 });
+  for (let i = 0; i < 10; i++) {
+    pieces.push({ kind: "ray", duration: 170, angle: i / 10 * Math.PI * 2 + random() * .25, from: 12, to: 40 });
+  }
+  for (let i = 0; i < 18; i++) {
+    const angle = random() * Math.PI * 2;
+    const speed = 70 + random() * 120;
+    pieces.push({
+      kind: "spark", duration: 500 + random() * 350, size: random() < .4 ? 3 : 2, gravity: 240 * spread,
+      vx: Math.cos(angle) * speed * spread, vy: (Math.sin(angle) * speed - 40) * spread,
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    const angle = random() * Math.PI * 2;
+    const speed = 14 + random() * 26;
+    pieces.push({
+      kind: "star", duration: 700 + random() * 300, gravity: 0,
+      ox: Math.cos(angle) * 10 * spread, oy: Math.sin(angle) * 8 * spread,
+      vx: Math.cos(angle) * speed * spread, vy: (-18 - random() * 14) * spread,
+    });
+  }
+  return { scale, spread, ramp, list: pieces };
+}
+
+const criticalRampColor = (ramp, progress) => ramp[Math.min(ramp.length - 1, Math.max(0, Math.floor(progress * ramp.length)))];
+
+function drawCriticalPixelDisc(x, y, radius) {
+  const centerX = Math.round(x / 2);
+  const centerY = Math.round(y / 2);
+  ctx.fillStyle = "#ffffff";
+  for (let dy = -radius; dy <= radius; dy++) {
+    const half = Math.floor(Math.sqrt(radius * radius - dy * dy));
+    ctx.fillRect((centerX - half) * 2, (centerY + dy) * 2, (half * 2 + 1) * 2, 2);
+  }
+}
+
+// Round ring on the 2px grid that dissolves through the ordered-dither pattern as it fades.
+function drawCriticalPixelRing(x, y, radius, width, age, ramp) {
+  const inner = Math.max(0, radius - width / 2);
+  const outer = radius + width / 2;
+  const centerX = Math.round(x / 2);
+  const centerY = Math.round(y / 2);
+  const reach = Math.ceil(outer);
+  for (let dy = -reach; dy <= reach; dy++) {
+    const outerSquared = outer * outer - dy * dy;
+    if (outerSquared < 0) continue;
+    const outerX = Math.floor(Math.sqrt(outerSquared));
+    const innerSquared = inner * inner - dy * dy;
+    const innerX = innerSquared > 0 ? Math.ceil(Math.sqrt(innerSquared)) : 0;
+    for (let side = -1; side <= 1; side += 2) {
+      for (let dx = innerX; dx <= outerX; dx++) {
+        if (dx === 0 && side === 1) continue;
+        const px = side * dx;
+        if (combatPixelPattern[(centerY + dy) & 3][(centerX + px) & 3] / 16 >= 1 - age) continue;
+        const edge = Math.abs(Math.hypot(px, dy) - radius);
+        ctx.fillStyle = criticalRampColor(ramp, Math.min(.99, age * .8 + edge / (width / 2) * .3));
+        ctx.fillRect((centerX + px) * 2, (centerY + dy) * 2, 2, 2);
+      }
     }
   }
 }
 
-function addCombatDefeat(monster, color) {
+function drawCriticalCombatImpact({ x, y, lift, pieces }, elapsed) {
+  const { scale, spread, ramp, list } = pieces;
+  const ground = y + lift;
+  for (const piece of list) {
+    if (elapsed >= piece.duration) continue;
+    const age = elapsed / piece.duration;
+    const seconds = elapsed / 1000;
+    if (piece.kind === "disc") {
+      drawCriticalPixelDisc(x, y, Math.round(piece.radius * scale * (1 - age * .4)));
+    } else if (piece.kind === "ring") {
+      const radius = (piece.from + (piece.to - piece.from) * combatEaseOut(age)) * scale;
+      drawCriticalPixelRing(x, y, radius, (piece.width * (1 - age) + 1) * scale, age, ramp);
+    } else if (piece.kind === "ray") {
+      const reach = (piece.from + (piece.to - piece.from) * combatEaseOut(age)) * spread;
+      const length = (12 * (1 - age) + 2) * spread;
+      const cos = Math.cos(piece.angle);
+      const sin = Math.sin(piece.angle);
+      combatPixelLine(x + cos * (reach - length), y + sin * (reach - length) * .8, x + cos * reach, y + sin * reach * .8,
+        criticalRampColor(criticalRampGold, age * .9));
+    } else {
+      const px = x + (piece.ox ?? 0) + piece.vx * seconds;
+      let py = y + (piece.oy ?? 0) + piece.vy * seconds + .5 * piece.gravity * seconds * seconds;
+      if (piece.gravity && py > ground) py = ground - Math.min(6, (py - ground) * .3);
+      const color = criticalRampColor(ramp, age);
+      if (piece.kind === "star") {
+        const arm = (Math.floor(seconds * 18) % 2 === 0 ? 3 : 2) * spread;
+        combatPixelLine(px - arm, py, px + arm, py, color);
+        combatPixelLine(px, py - arm, px, py + arm, color);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(Math.round(px / 2) * 2, Math.round(py / 2) * 2, 2, 2);
+      } else {
+        const size = age > .7 ? 1 : piece.size;
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(px / 2) * 2, Math.round(py / 2) * 2, 2 * size, 2 * size);
+      }
+    }
+  }
+}
+
+function addCombatDefeat(monster) {
   const { width, height, hover } = monsterDimensions(monster);
   const image = sprites[monster.kind.id + (monster.elite ? "-elite" : "")];
   const ready = spriteReady(image);
   const scale = ready ? Math.min(width / image.naturalWidth, height / image.naturalHeight) : 0;
   const [x, y] = project(monster.x, monster.y, hover);
+  const color = defeatColors[monster.kind.element] ?? defeatColors.Neutral;
   if (combatDefeats.length >= 12) combatDefeats.shift();
   combatDefeats.push({
-    x, y, color, image: ready ? image : null, width: ready ? image.naturalWidth * scale : width,
-    height: ready ? image.naturalHeight * scale : height, radius: monster.elite ? 86 : 61,
-    startedAt: frameTime, duration: 1490,
+    x, y, depth: monster.x + monster.y, color, elite: monster.elite, image: ready ? image : null, width: ready ? image.naturalWidth * scale : width,
+    height: ready ? image.naturalHeight * scale : height, shards: defeatShards(monster.elite, height, color),
+    startedAt: frameTime, duration: defeatDuration,
   });
 }
 
+function defeatShards(elite, height, base) {
+  const size = height / 48;
+  const reach = Math.min(1.8, size);
+  const colors = [base, base, "#ffffff", elite ? defeatEliteColor : base];
+  return Array.from({ length: elite ? 38 : 22 }, (_, index) => ({
+    angle: Math.random() * Math.PI * 2, reach: (18 + Math.random() * 42) * reach, up: 14 + Math.random() * 34,
+    lift: height * (.15 + Math.random() * .7), offset: (Math.random() - .5) * 16 * size,
+    size: 2.6 + Math.random() * 3 * Math.min(1.6, size), rotation: Math.random() * Math.PI * 2, spin: (Math.random() - .5) * 14,
+    color: colors[index % colors.length], turnAt: 450 + Math.random() * 300, flutter: Math.random() * Math.PI * 2,
+    bend: (Math.random() - .5) * 90,
+  }));
+}
+
 function drawCombatDefeat(effect, elapsed) {
-  const { x, y, color, image, width, height, radius } = effect;
-  const [playerX, playerY] = project(player.x, player.y, 29);
-  if (elapsed >= defeatCollectTime) {
-    const arrival = 1 - combatClamp((elapsed - defeatCollectTime) / (effect.duration - defeatCollectTime));
-    ctx.globalAlpha = arrival * .75;
-    drawCombatRing(playerX, playerY + 10, 12 + (1 - arrival) * 19, .46, color, 2);
-    return;
+  const [footX, footY] = project(player.x, player.y);
+  const targetY = footY - 30;
+  const seconds = elapsed / 1000;
+  ctx.lineCap = "round";
+  if (effect.elite && elapsed < 800) {
+    const age = elapsed / 800;
+    ctx.globalAlpha = 1 - age;
+    ctx.strokeStyle = defeatEliteColor;
+    ctx.lineWidth = 4 * (1 - age) + 1;
+    ctx.beginPath();
+    ctx.ellipse(effect.x, effect.y, 90 * age, 45 * age, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
-  const scatter = combatEaseOut(combatClamp(elapsed / defeatScatterTime));
-  const held = combatClamp((elapsed - defeatScatterTime) / (defeatPullTime - defeatScatterTime));
-  const drift = (1 - Math.cos(held * Math.PI)) / 2;
-  const pull = combatClamp((elapsed - defeatPullTime) / (defeatCollectTime - defeatPullTime));
-  const inward = pull * pull;
-  for (const [index, particle] of combatParticles.entries()) {
-    const row = Math.floor(index / 7);
-    const col = index % 7;
-    const shell = radius * particle.reach * scatter + drift * 3;
-    const offsetX = (col + .5) / 7 - .5;
-    const offsetY = (row + .5) / 7 - .5;
-    const fromX = x + offsetX * width + Math.cos(particle.angle) * shell;
-    const fromY = y - height / 2 + offsetY * height + Math.sin(particle.angle) * shell * .67 - drift * (3 + index % 5);
-    const toX = combatLerp(fromX, playerX, inward);
-    const toY = combatLerp(fromY, playerY, inward) + Math.sin(pull * Math.PI) * 28 * particle.turn * particle.reach;
-    if (pull > .18 && index % 3 === 0) {
-      const tail = (1 - inward) * pull * .16;
-      ctx.globalAlpha = .53 * (1 - pull);
-      combatPixelLine(toX, toY, toX + (fromX - playerX) * tail, toY + (fromY - playerY) * tail, color);
+  for (const shard of effect.shards) {
+    const scatter = Math.min(1, elapsed / shard.turnAt);
+    const eased = combatEaseOut(scatter);
+    const flutter = Math.sin(seconds * 7 + shard.flutter) * 5 * eased;
+    const startX = effect.x + shard.offset + Math.cos(shard.angle) * shard.reach * eased + flutter;
+    const startY = effect.y - shard.lift + Math.sin(shard.angle) * shard.reach * .5 * eased - shard.up * eased;
+    if (elapsed < shard.turnAt) {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = Math.min(1, seconds * 12);
+      ctx.fillStyle = shard.color;
+      ctx.save();
+      ctx.translate(startX, startY);
+      ctx.rotate(shard.rotation + shard.spin * seconds);
+      ctx.fillRect(-shard.size, -shard.size * .7, shard.size * 2, shard.size * 1.4);
+      ctx.restore();
+      continue;
     }
-    ctx.save();
-    ctx.translate(toX, toY);
-    ctx.rotate(particle.turn * (scatter * 2.2 + drift * .36 + pull * 2.2));
-    const pieceWidth = width / 7 * (1 - .65 * inward);
-    const pieceHeight = height / 7 * (1 - .65 * inward);
-    const glow = combatClamp((pull - .24) / .46);
-    if (image && glow < 1) {
-      const sampleWidth = image.naturalWidth / 7;
-      const sampleHeight = image.naturalHeight / 7;
-      ctx.globalAlpha = 1 - glow;
-      ctx.drawImage(image, col * sampleWidth, row * sampleHeight, sampleWidth, sampleHeight,
-        -pieceWidth / 2, -pieceHeight / 2, pieceWidth, pieceHeight);
-    }
-    if (index % 2 === 0 || !image || glow > 0) {
-      ctx.globalAlpha = (1 - pull * .8) * (image && index % 2 ? glow : .75);
-      ctx.fillStyle = index % 5 ? color : "#fff4d9";
-      const size = particle.size * (1 - inward * .62);
-      ctx.fillRect(-size / 2, -size / 2, size, size);
-    }
-    ctx.restore();
+    const home = (elapsed - shard.turnAt) / defeatHomeTime;
+    if (home >= 1) continue;
+    const position = progress => {
+      const pull = progress * progress;
+      const arc = Math.sin(progress * Math.PI);
+      return [startX + (footX - startX) * pull + arc * shard.bend, startY + (targetY - startY) * pull - arc * 28];
+    };
+    const [x, y] = position(home);
+    const [tailX, tailY] = position(Math.max(0, home - .12));
+    const radius = shard.size * (1 - home * .55);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = .6;
+    ctx.strokeStyle = shard.color;
+    ctx.lineWidth = radius * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(tailX, tailY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = shard.color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(x, y, radius * .45, 0, Math.PI * 2);
+    ctx.fill();
   }
+  ctx.globalCompositeOperation = "source-over";
+  const flash = (elapsed - defeatFlashTime) / defeatFlashLength;
+  if (flash >= 0 && flash < 1) {
+    const radius = effect.elite ? 70 : 44;
+    ctx.globalAlpha = 1 - flash;
+    ctx.strokeStyle = effect.elite ? defeatEliteColor : effect.color;
+    ctx.lineWidth = 4 * (1 - flash) + 1;
+    ctx.beginPath();
+    ctx.ellipse(footX, footY, radius * flash, radius * flash * .5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function dyingMonsterVisuals(view) {
+  if (reduceMotion?.matches) return [];
+  return combatDefeats.filter(effect =>
+    effect.image && frameTime - effect.startedAt < defeatBodyTime && inView(view, effect.x, effect.y, 95)
+  ).map(effect => ({
+    depth: effect.depth,
+    draw() {
+      const age = combatClamp((frameTime - effect.startedAt) / defeatBodyTime);
+      const scale = 1 - age * .3;
+      const width = effect.width * scale;
+      const height = effect.height * scale;
+      ctx.globalAlpha = 1 - age * age;
+      ctx.drawImage(effect.image, effect.x - width / 2, effect.y - height, width, height);
+    },
+  }));
 }
 
 function drawCombatEffects(view) {
   const still = reduceMotion?.matches;
   for (const effect of combatImpacts) {
-    if (!inView(view, effect.x, effect.y, 128)) continue;
+    if (!inView(view, effect.x, effect.y, effect.style ? 230 : 128)) continue;
     const age = combatClamp((frameTime - effect.startedAt) / effect.duration);
     ctx.save();
-    ctx.globalAlpha = 1 - age;
-    if (still) drawCombatRing(effect.x, effect.y, 15, .66, effect.style?.colors[2] ?? effect.color, 2);
-    else if (effect.style) drawCriticalCombatImpact(effect, age);
+    ctx.globalAlpha = still || !effect.style ? 1 - age : 1;
+    if (still) drawCombatRing(effect.x, effect.y, 15, .66, effect.style?.color ?? effect.color, 2);
+    else if (effect.style) drawCriticalCombatImpact(effect, frameTime - effect.startedAt);
     else drawNormalCombatImpact(effect, age);
     ctx.restore();
   }

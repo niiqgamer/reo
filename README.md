@@ -10,7 +10,8 @@
 | เลเวลและอาชีพ | [EXP](docs/exp.md) · [Status](docs/status.md) · [Archetypes](docs/archetypes.md) · [Fighter](docs/fighter.md) · [Ranger](docs/ranger.md) · [Spellcaster](docs/spellcaster.md) · [Supporter](docs/supporter.md) |
 | โลกและการต่อสู้ | [Gadolinium](docs/gadolinium.md) · [Gadolinium Field 01](docs/gadolinium-field.md) · [มอนสเตอร์](docs/monster.md) · [การต่อสู้](docs/combat.md) |
 | กระเป๋าและไอเท็ม | [Inventory](docs/inventory.md) · [Usables](docs/itemdb_usable.md) · [Equipments](docs/itemdb_eq.md) · [แอตลาสภาพอุปกรณ์](docs/equipment-art.md) · [Etcs](docs/itemdb_etc.md) |
-| ภาพและการควบคุม | [ระบบแสดงผลตัวละคร](docs/avatar-rendering.md) · [สกิล](docs/skills.md) · [Settings](docs/settings.md) |
+| หน้าจอระหว่างเล่น | [Character Card แบบเต็มและ Mini](docs/status.md#character-card) · [Hotkey, TABS และ Idle](docs/skills.md) · [หลอด EXP และ Job EXP](docs/exp.md) · [แชท](docs/chat.md) |
+| ภาพและการควบคุม | [ระบบแสดงผลตัวละคร](docs/avatar-rendering.md) · [Settings](docs/settings.md) |
 | เครื่องมือจัดท่า | [เปิด PoseStudio](tools/posestudio/index.html) · [คู่มือจัดท่าและส่งออกภาพ](docs/posestudio.md) |
 
 หน้าของแต่ละระบบระบุพฤติกรรมที่มีในเกมและลิงก์ไปยังโค้ด ข้อมูล หรือภาพที่ใช้ เมื่อแก้ระบบให้อัปเดตหน้าของระบบนั้นด้วย ขั้นตอนทำงานอยู่ใน [AGENTS.md](AGENTS.md)

@@ -55,7 +55,11 @@ function paintProgress() {
   const put = (id, text) => { document.querySelector("#" + id).textContent = text; };
   const levels = strings.baseLevel + " " + progress.baseLevel + " · " + strings.jobLevel + " " + progress.jobLevel;
   put("hud-name", activeCharacter.name);
-  put("hud-levels", levels);
+  put("hud-tier", progress.job === "beginner" ? "C0" : "C1");
+  put("hud-job", strings[progress.job]);
+  put("hud-base", "Base Lv. " + progress.baseLevel);
+  put("hud-level-job", "Job Lv. " + progress.jobLevel);
+  put("hud-bytes", combatNumberFormat.format(progress.byte) + " Bytes");
   put("profile-name", activeCharacter.name);
   put("profile-levels", levels);
   put("status-job", strings[progress.job]);
@@ -69,8 +73,11 @@ function paintProgress() {
   document.querySelector("#status-beginner-points-label").hidden = progress.job === "beginner";
   document.querySelector("#status-beginner-points").hidden = progress.job === "beginner";
   if (!document.querySelector("#status").hidden) paintStatPanel();
-  put("hp-value", progress.hp);
-  document.querySelector("#hp-meter").style.setProperty("--hp-ratio", progress.hp / maximumHp());
+  for (const [key, current, max] of [["hp", progress.hp, maximumHp()], ["sp", progress.sp, maxSpFor(progress.stats)]]) {
+    const label = document.getElementById("hud-" + key);
+    label.textContent = combatNumberFormat.format(current) + " / " + combatNumberFormat.format(max);
+    label.parentElement.style.setProperty("--filled", Math.min(100, Math.max(0, current / max * 100)) + "%");
+  }
   put("byte-balance", progress.byte);
   put("token-balance", progress.token);
   put("shop-balance", progress.token);
@@ -132,7 +139,8 @@ function awardCombat(monster) {
   const byteAward = kind.byte * rewardMultiplier;
   progress.kills++;
   progress.byte += byteAward;
-  progress.items[kind.loot] = (Number(progress.items[kind.loot]) || 0) + (elite ? 2 : 1);
+  const lootCount = elite ? 2 : 1;
+  progress.items[kind.loot] = (Number(progress.items[kind.loot]) || 0) + lootCount;
   const baseGained = progress.baseLevel > oldBase;
   const jobGained = progress.jobLevel > oldJob;
   const strings = translations[language.value];
@@ -151,10 +159,10 @@ function awardCombat(monster) {
     queueLevelUp("job", progress.jobLevel, points);
     rewards.push(`${strings.jobLevel} ${progress.jobLevel} · +${points} ${strings.skillPoints}`);
   }
-  if (baseAward) rewards.push("+" + baseAward + " Base EXP");
-  if (jobAward) rewards.push("+" + jobAward + " Job EXP");
-  rewards.push("+" + byteAward + " Byte", strings[kind.loot]);
-  showAction(rewards.join(" · "));
+  postCombatRewards(byteAward, baseAward, jobAward, kind.loot, lootCount);
+  if (rewards.length) showAction(rewards.join(" · "));
+  if (baseGained) postLevelUp("baseLevel", "statPoints", progress.baseLevel, statBudget(progress.baseLevel) - statBudget(oldBase));
+  if (jobGained) postLevelUp("jobLevel", "skillPoints", progress.jobLevel, progress.jobLevel - oldJob);
   paintProgress();
   saveCurrentPosition();
 }
@@ -180,6 +188,18 @@ function monsterAt(screenX, screenY) {
   return match;
 }
 
+// White flash over a monster that was just hit, as in the original game's drawMon.
+function drawHitGlow(x, y, radius, alpha) {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, `rgba(255,255,255,${alpha})`);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ctx.restore();
+}
+
 function monsterVisual(monster) {
   return {
     depth: monster.x + monster.y,
@@ -187,7 +207,8 @@ function monsterVisual(monster) {
       const { width, height, hover } = monsterDimensions(monster);
       const [x, y] = project(monster.x, monster.y);
       const bob = reduceMotion?.matches ? 0 : Math.sin(frameTime / 430 + monster.index) * (hover ? 3 : 1.2);
-      const hit = reduceMotion?.matches || frameTime > monster.hitUntil ? 0 : Math.sin(frameTime / 22) * 3.5;
+      const hitLeft = reduceMotion?.matches ? 0 : Math.max(0, monster.hitUntil - frameTime) / 1000;
+      const hit = hitLeft ? Math.sin(frameTime * .09) * 2.2 : 0;
       ellipse(x, y + 1, width * 0.32, width * 0.11, "#614c584e");
       if (monster === attackTarget || monster.elite) {
         drawGroundRing(x, y + 2, width * 0.36, width * 0.13, monster.elite ? "#edb77b9a" : "#ece2f1a1", 1.6);
@@ -201,6 +222,7 @@ function monsterVisual(monster) {
         const w = image.naturalWidth * scale;
         const h = image.naturalHeight * scale;
         ctx.drawImage(image, x - w / 2 + hit, y - h - hover + bob, w, h);
+        if (hitLeft) drawHitGlow(x + hit, y - hover + bob - h * .55, h * .55, Math.min(.8, hitLeft * 5));
       }
     },
   };
@@ -333,7 +355,7 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   }
 
   target.hp = Math.max(0, target.hp - amount);
-  target.hitUntil = frameTime + 250;
+  target.hitUntil = frameTime + 160;
   if (target.hp) {
     if (source) engageMonster(target);
     return true;
@@ -345,7 +367,7 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   target.chaseRoute = [];
   target.statuses.clear();
   target.returnsAt = frameTime + (target.elite ? 23000 : 11000);
-  addCombatDefeat(target, criticalEffects[critical]?.colors[2] ?? color);
+  addCombatDefeat(target);
   awardCombat(target);
   return false;
 }

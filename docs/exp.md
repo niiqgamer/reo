@@ -5,7 +5,7 @@
 | Beginner | 99 | 10 |
 | Fighter, Ranger, Spellcaster, Supporter | 99 | 50 |
 
-Base EXP ใช้ตาราง Normal ของ iRO Renewal ทุกสาย Job EXP ใช้ตาราง Novice สำหรับ Beginner และ First Class สำหรับสี่อาชีพ เมื่อถึงเพดาน แถบใดแถบหนึ่งจะแสดง `MAX` ส่วนอีกแถบยังสะสมได้ แถบ EXP และ JOB EXP อยู่ใต้แถบสกิล [ตาราง Base EXP](https://irowiki.org/wiki/Base_EXP_Chart) · [ตาราง Job EXP](https://irowiki.org/wiki/Job_Experience)
+Base EXP ใช้ตาราง Normal ของ iRO Renewal ทุกสาย Job EXP ใช้ตาราง Novice สำหรับ Beginner และ First Class สำหรับสี่อาชีพ เมื่อถึงเพดาน แถบใดแถบหนึ่งจะแสดง `MAX` ส่วนอีกแถบยังสะสมได้ [ตาราง Base EXP](https://irowiki.org/wiki/Base_EXP_Chart) · [ตาราง Job EXP](https://irowiki.org/wiki/Job_Experience)
 
 ## รางวัล Field 01
 
@@ -22,5 +22,6 @@ Base EXP ใช้ตาราง Normal ของ iRO Renewal ทุกสา�
 - การจัดและยืนยันแต้มอยู่ใน [status.js](../dist/status.js) เอฟเฟกต์ขึ้นเลเวลอยู่ใน [combat-effects.js](../dist/combat-effects.js)
 - ดู [เงื่อนไขเปลี่ยนอาชีพ](archetypes.md) และ [รางวัลจากมอนสเตอร์](monster.md)
 
-แถบ Base EXP และ Job EXP แสดงเปอร์เซ็นต์ทศนิยมสามตำแหน่ง พร้อม EXP ที่สะสมและค่าที่ต้องใช้ขึ้นเลเวล เช่น `22.221% (12,345 / 55,555 EXP)` เมื่อถึงเพดานจะแสดง `100.000% (MAX EXP)` หรือ `100.000% (MAX Job EXP)`
-ตัวเลขเปอร์เซ็นต์และยอด EXP อยู่กลางหลอดทั้งสองในกรอบเดียวกับ Hotkey
+## ตัวเลขในหลอด EXP
+
+หลอดทั้งสองอยู่ใต้แถวสกิลในกรอบ Hotkey ตัวเลขกลางหลอดแสดงเปอร์เซ็นต์สามตำแหน่ง ตามด้วยยอดสะสมและยอดที่ต้องใช้ขึ้นเลเวล เช่น `22.221% (12,345 / 55,555 EXP)` และ `25.000% (250 / 1,000 Job EXP)` เมื่อถึงเพดานของหลอดนั้น ข้อความจะเป็น `100.000% (MAX EXP)` หรือ `100.000% (MAX Job EXP)`

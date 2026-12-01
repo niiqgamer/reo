@@ -1,30 +1,30 @@
 @font-face {
-  font-family: Kanit;
-  src: url("fonts/kanit/Kanit-Regular.ttf") format("truetype");
+  font-family: "Noto Sans Thai";
+  src: url("fonts/noto sans th/NotoSansThai-Regular.ttf") format("truetype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: Kanit;
-  src: url("fonts/kanit/Kanit-Medium.ttf") format("truetype");
+  font-family: "Noto Sans Thai";
+  src: url("fonts/noto sans th/NotoSansThai-Medium.ttf") format("truetype");
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
-  font-family: Kanit;
-  src: url("fonts/kanit/Kanit-SemiBold.ttf") format("truetype");
+  font-family: "Noto Sans Thai";
+  src: url("fonts/noto sans th/NotoSansThai-SemiBold.ttf") format("truetype");
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
-  font-family: Kanit;
-  src: url("fonts/kanit/Kanit-Bold.ttf") format("truetype");
+  font-family: "Noto Sans Thai";
+  src: url("fonts/noto sans th/NotoSansThai-Bold.ttf") format("truetype");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
-  font-family: Kanit;
-  src: url("fonts/kanit/Kanit-ExtraBold.ttf") format("truetype");
+  font-family: "Noto Sans Thai";
+  src: url("fonts/noto sans th/NotoSansThai-ExtraBold.ttf") format("truetype");
   font-weight: 800;
   font-display: swap;
 }
@@ -36,7 +36,7 @@
 }
 :root {
   color-scheme: dark;
-  --game-font: "Kanit", "Yu Gothic UI", sans-serif;
+  --game-font: "Noto Sans Thai", "Yu Gothic UI", sans-serif;
   font-family: var(--game-font);
   --back: #594653;
   --surface: #654f59f7;
@@ -50,9 +50,15 @@
   --interface-active: #796069;
   --paper: url("sprites/editorial/paper-grain.png");
   --lift: 0 8px 24px #60424b3e;
+  --chat-notice: #9be3a9;
+  --chat-system: #f3c48d;
+  --chat-party: #9cc4ff;
+  --chat-guild: #d3b0ff;
+  --chat-field: #4b3a43;
+  --chat-log: #00000024;
 }
 :root:lang(ja) {
-  --game-font: "Stick", "Kanit", "Yu Gothic UI", sans-serif;
+  --game-font: "Stick", "Noto Sans Thai", "Yu Gothic UI", sans-serif;
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -66,6 +72,12 @@
   --shade: #a6756330;
   --interface-frame: #b8896b;
   --interface-active: #f1c8aa;
+  --chat-notice: #3c8a55;
+  --chat-system: #8a5a2c;
+  --chat-party: #3f6fae;
+  --chat-guild: #7a4fa6;
+  --chat-field: #fffaf3;
+  --chat-log: #ffffff38;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--back); display: grid; place-items: center; min-height: 100dvh; color: var(--text); overflow: auto; }
@@ -147,21 +159,40 @@ button { background: none; border: 0; }
 .bottom { position: absolute; z-index: 1; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(calc(100% - 448px), 574px); pointer-events: none; }
 .hint { text-align: center; margin: 0 auto 7px; color: #fff5de; font-size: 12px; text-shadow: 0 1px 5px #000, 0 1px 10px #000; }
 .player-hud {
-  position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: 12px; width: 205px;
-  display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px;
-  background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 26px;
-  padding: 8px; box-shadow: var(--lift); pointer-events: none;
+  position: absolute; z-index: 1; top: max(11px, env(safe-area-inset-top)); left: max(15px, env(safe-area-inset-left));
+  box-sizing: border-box; width: 265px; height: 140px; padding: 9px 9px 7px 10px;
+  display: grid; grid-template: 98px 20px / 59px minmax(0, 1fr); gap: 6px 7px;
+  border-radius: 11px / 13px; background: var(--paper), linear-gradient(125deg, #f7ebdb, #f3e5d4 65%, #ecdcc9);
+  color: #4d4948; box-shadow: inset 0 1px 0 #ffffff69, 0 2px 6px #493b331c; pointer-events: none; transform-origin: top left;
 }
-#hud-portrait { width: 44px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--interface-frame); background: var(--interface-active); }
-.player-hud-body { min-width: 0; display: grid; gap: 4px; font-size: 12px; }
-.player-hud-body strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.player-hud-body small { color: var(--muted); font-size: 10px; }
-.vitals { display: grid; gap: 4px; }
-.vitals > div { display: grid; grid-template-columns: 17px minmax(0, 1fr) 27px; align-items: center; gap: 4px; font-size: 10px; }
-.vitals span { color: var(--muted); text-align: right; }
-.meter { height: 5px; border-radius: 3px; box-shadow: inset 0 1px 1px #ffffff50; }
-.hp { background: #d77e6e; }
-.sp { background: #8a9b7d; }
+#hud-portrait { width: 59px; height: 59px; border-radius: 10px; border: 1px solid #554d47; background: var(--paper), #599ec5; }
+.player-hud-body { min-width: 0; display: grid; grid-template-rows: 21px 18px 15px 14px 14px; align-content: space-between; }
+#hud-name { font-size: 16px; font-weight: 900; line-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-badges, .hud-levels, .hud-bar, .hud-foot, .hud-money { display: flex; align-items: center; }
+.hud-badges { gap: 5px; }
+.hud-badges span, .hud-cp { padding: 0 6px; border-radius: 6px; background: var(--paper), #477a9b; color: #fff6eb; font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; }
+#hud-job { min-width: 69px; background-color: #905c87; }
+.hud-levels, .hud-bar { justify-content: space-between; }
+.hud-levels { font-size: 11px; font-weight: 800; }
+.hud-bar { padding: 0 7px; border-radius: 7px; background: var(--paper), linear-gradient(to right, var(--ink) var(--filled, 0%), #746b65 var(--filled, 0%)); color: #fff6eb; font-size: 10px; font-weight: 800; line-height: 14px; }
+.hud-hp { --ink: #ab5354; }
+.hud-sp { --ink: #497d9e; }
+.hud-foot { grid-column: 1 / -1; gap: 6px; }
+.hud-cp { min-width: 68px; background-color: #879870; color: #f7ffeb; line-height: 20px; }
+.hud-money { gap: 3px; font-size: 10px; }
+.hud-money i { width: 8px; height: 8px; border: 1px solid #ae9069; border-radius: 50%; background: #dbc087; }
+.hud-fold { position: absolute; right: 0; bottom: 0; width: 22px; height: 20px; padding: 0; display: grid; place-items: center; pointer-events: auto; cursor: pointer; border-radius: 6px; color: #504b47; }
+.hud-fold::after { content: ""; width: 0; height: 0; border-inline: 4px solid transparent; border-bottom: 7px solid currentColor; }
+.hud-fold:focus-visible { outline: 2px solid #366b88; outline-offset: -2px; }
+.player-hud.is-mini { width: 230px; height: 80px; grid-template-rows: 59px; border-radius: 9px; }
+.is-mini .player-hud-body { grid-template-rows: 21px 16px 18px; }
+.is-mini .hud-levels { grid-row: 2; }
+.is-mini .hud-badges { grid-row: 3; }
+.is-mini #hud-tier, .is-mini .hud-bar, .is-mini .hud-money { display: none; }
+.is-mini .hud-foot { position: absolute; top: 50px; left: 152px; }
+.is-mini .hud-cp { min-width: 61px; line-height: 18px; }
+.is-mini .hud-fold { width: 18px; height: 16px; }
+.is-mini .hud-fold::after { transform: rotate(180deg); }
 .game-menu {
   position: absolute; z-index: 3; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right));
   display: grid; justify-items: end; gap: 5px;
@@ -463,8 +494,7 @@ dd { margin: 0; }
   .map-controls button { height: 24px; }
   .bottom { bottom: max(8px, env(safe-area-inset-bottom)); }
   .game-menu { bottom: max(8px, env(safe-area-inset-bottom)); right: max(8px, env(safe-area-inset-right)); }
-  .player-hud { top: max(9px, env(safe-area-inset-top)); left: 10px; width: min(176px, calc(100% - 144px)); grid-template-columns: 34px minmax(0, 1fr); gap: 6px; padding: 6px; }
-  #hud-portrait { width: 34px; }
+  .player-hud { left: 8px; }
   .hotbar { --hotkey-gap: 2px; }
   .skill-slot kbd { font-size: 8px; left: 2px; }
   .skill-slot span { font-size: 13px; }
@@ -657,7 +687,8 @@ dd { margin: 0; }
 .loot-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .loot-list li { display: flex; align-items: center; gap: 7px; }
 .loot-list img { object-fit: contain; }
-#hp-meter { width: calc(100% * var(--hp-ratio, 1)); }
+@container (max-width: 408px) { .player-hud { scale: .8; } }
+@container (max-width: 350px) { .player-hud { scale: .68; } }
 
 .game .location {
   z-index: 1;
@@ -705,4 +736,61 @@ dd { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .location.is-fading { transition-duration: 0.01ms; }
+}
+
+/* Chat dock (docs/chat.md) */
+.chat-dock {
+  position: absolute; z-index: 1; left: max(12px, env(safe-area-inset-left));
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--chat-lift, 0px));
+  display: grid; justify-items: start; gap: 8px; max-width: calc(100% - 24px); pointer-events: none;
+}
+.chat-feed { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.chat-feed[hidden], .chat-pill[hidden], .chat-badge[hidden] { display: none; }
+.chat-feed li {
+  color: #fff8ef; font-size: 15px; line-height: 1.45; white-space: nowrap;
+  text-shadow: 0 1px 2px #000c, 0 0 6px #0008; animation: chat-feed 3.3s linear forwards;
+}
+@keyframes chat-feed { 0% { opacity: 0; } 4% { opacity: 1; } 91% { opacity: 1; } 100% { opacity: 0; } }
+.chat-pill {
+  pointer-events: auto; position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 12px;
+  font: 600 14px var(--game-font); color: var(--text); background: var(--paper), var(--surface);
+  border: 1px solid var(--interface-frame); border-radius: 999px; box-shadow: var(--lift);
+}
+.chat-pill svg, .chat-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chat-pill svg { width: 18px; height: 18px; }
+.chat-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e5484d; color: #fff; font: 700 11px/20px var(--game-font); text-align: center; }
+.chat-panel {
+  pointer-events: auto; width: min(340px, calc(100cqw - 24px)); height: 232px; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 14px; box-shadow: var(--lift);
+}
+.chat-panel[hidden] { display: none; }
+.chat-dock[data-mode="full"] .chat-panel { width: min(520px, calc(100cqw - 24px)); height: min(440px, calc(100cqh - 160px)); }
+.chat-head { display: flex; align-items: center; gap: 4px; padding: 6px 6px 0 8px; }
+.chat-tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.chat-tabs button { flex: 0 0 auto; padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: 500 13px var(--game-font); }
+.chat-tabs button[aria-selected="true"] { color: var(--text); font-weight: 700; background: var(--interface-active); }
+.chat-icon { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 7px; }
+.chat-icon:hover { color: var(--text); border-color: var(--line); }
+.chat-icon svg { width: 16px; height: 16px; }
+.chat-log { flex: 1; min-height: 0; margin: 6px 8px 0; padding: 4px 6px; overflow-y: auto; font-size: 14px; line-height: 1.5; border-radius: 8px; background: var(--chat-log); }
+.chat-log p { margin: 0; overflow-wrap: anywhere; }
+.chat-log .chat-notice { color: var(--chat-notice); font-weight: 500; }
+.chat-log .chat-system { color: var(--chat-system); }
+.chat-log .chat-party { color: var(--chat-party); }
+.chat-log .chat-guild { color: var(--chat-guild); }
+.chat-log .chat-empty { color: var(--muted); font-style: italic; }
+.chat-input { display: flex; gap: 6px; padding: 8px; }
+.chat-input input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 10px; font: 14px var(--game-font); color: var(--text);
+  background: var(--chat-field); border: 1px solid var(--line); border-radius: 9px; outline: none;
+}
+.chat-input input:focus { border-color: var(--interface-frame); box-shadow: 0 0 0 2px #b8896b44; }
+.chat-input button { height: 36px; padding: 0 14px; font: 700 14px var(--game-font); color: var(--back); background: var(--accent); border: 0; border-radius: 9px; }
+@container (max-width: 530px) {
+  .chat-dock { left: max(8px, env(safe-area-inset-left)); }
+  .chat-feed li { font-size: 13px; }
+}
+@media (pointer: coarse) {
+  .chat-pill, .chat-input input, .chat-input button { min-height: 44px; }
+  .chat-icon { width: 36px; height: 36px; }
 }

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ดราฟท์ ระบบแชท</title>
+<style>
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-Medium.ttf"); font-weight: 500; }
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-SemiBold.ttf"); font-weight: 600; }
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-Bold.ttf"); font-weight: 700; }
+  /* โทเคนธีมสว่างของ REO (dist/style.css) */
+  :root {
+    --game-font: "Noto Sans Thai", "Yu Gothic UI", sans-serif;
+    --surface: #fff1def7; --solid: #f5dfc8; --line: #996a5238; --text: #48352f; --muted: #6e5147;
+    --accent: #854a36; --interface-frame: #b8896b; --interface-active: #f1c8aa; --lift: 0 8px 24px #60424b3e;
+    --paper: url("../dist/sprites/editorial/paper-grain.png");
+    --notice: #3c8a55; --system: #8a5a2c; --party: #3f6fae; --guild: #7a4fa6; --badge: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: var(--game-font); color: var(--text); background: #2a2026; display: grid; grid-template-rows: auto 1fr; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 16px; background: #1b1418; color: #f3e6ee; font-size: 14px; }
+  .bar b { font-size: 15px; margin-right: 6px; }
+  .bar button, .bar select { font: inherit; background: #2f2530; color: inherit; border: 1px solid #574655; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .stage { position: relative; overflow: hidden; background:
+      radial-gradient(circle at 30% 40%, #8a6e5a55, transparent 45%),
+      repeating-linear-gradient(60deg, #4a3c3a 0 34px, #54443f 34px 68px),
+      #3c302f; }
+  .stage::after { content: "พื้นหลังจำลองฉากเกม"; position: absolute; right: 16px; top: 12px; color: #ffffff55; font-size: 12px; }
+
+  /* ===== แชท ===== */
+  .chat-dock { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 8px; }
+  .chat-feed { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+  .chat-feed li { color: #fff8ef; font-size: 15px; line-height: 1.45; text-shadow: 0 1px 2px #000c, 0 0 6px #0008; white-space: nowrap; animation: feed 3.3s linear forwards; }
+  @keyframes feed { 0% { opacity: 0; } 4% { opacity: 1; } 91% { opacity: 1; } 100% { opacity: 0; } }
+  .chat-pill { position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 12px; font: 600 14px var(--game-font); color: var(--text);
+    background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 999px; box-shadow: var(--lift); cursor: pointer; }
+  .chat-pill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .chat-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--badge); color: #fff; font: 700 11px/20px var(--game-font); text-align: center; }
+  .chat-badge[hidden], .chat-pill[hidden], .chat-feed[hidden] { display: none; }
+
+  .chat-panel { width: min(340px, calc(100vw - 24px)); height: 232px; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 14px; box-shadow: var(--lift); }
+  .chat-panel[hidden] { display: none; }
+  .chat-dock.is-full .chat-panel { width: min(520px, calc(100vw - 24px)); height: min(440px, calc(100vh - 140px)); }
+  .chat-head { display: flex; align-items: center; gap: 6px; padding: 6px 6px 0 8px; }
+  .chat-tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .chat-tabs button { flex: 0 0 auto; padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: 500 13px var(--game-font); cursor: pointer; }
+  .chat-tabs button[aria-selected="true"] { color: var(--text); font-weight: 700; background: var(--interface-active); }
+  .chat-icon { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+  .chat-icon:hover { border-color: var(--line); color: var(--text); }
+  .chat-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .chat-log { flex: 1; min-height: 0; margin: 6px 8px 0; padding: 4px 6px; overflow-y: auto; font-size: 14px; line-height: 1.5; border-radius: 8px; background: #ffffff38; }
+  .chat-log p { margin: 0; overflow-wrap: anywhere; }
+  .chat-log .notice { color: var(--notice); font-weight: 500; }
+  .chat-log .system { color: var(--system); }
+  .chat-log .party { color: var(--party); }
+  .chat-log .guild { color: var(--guild); }
+  .chat-log .name { font-weight: 700; }
+  .chat-log .empty { color: var(--muted); font-style: italic; }
+  .chat-input { display: flex; gap: 6px; padding: 8px; }
+  .chat-input input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; font: 14px var(--game-font); color: var(--text); background: #fffaf3; border: 1px solid var(--line); border-radius: 9px; outline: none; }
+  .chat-input input:focus { border-color: var(--interface-frame); box-shadow: 0 0 0 2px #b8896b44; }
+  .chat-input button { height: 36px; padding: 0 14px; font: 700 14px var(--game-font); color: #fff7ec; background: var(--accent); border: 0; border-radius: 9px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>ดราฟท์ระบบแชท</b>
+  <button id="demo-kill" type="button">ฆ่ามอน (รางวัล → แจ้งเตือน)</button>
+  <button id="demo-system" type="button">ข้อความระบบ</button>
+  <button id="demo-party" type="button">ปาร์ตี้คุย</button>
+  <button id="demo-guild" type="button">กิลด์คุย</button>
+  <label>ภาษา <select id="lang"><option value="th">ไทย</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+</div>
+<div class="stage">
+  <div class="chat-dock" id="chat-dock">
+    <ul class="chat-feed" id="chat-feed" aria-live="polite"></ul>
+    <section class="chat-panel" id="chat-panel" aria-label="แชท" hidden>
+      <div class="chat-head">
+        <div class="chat-tabs" id="chat-tabs" role="tablist"></div>
+        <button class="chat-icon" id="chat-full" type="button"></button>
+        <button class="chat-icon" id="chat-min" type="button"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="chat-log" id="chat-log" role="log"></div>
+      <form class="chat-input" id="chat-form">
+        <input id="chat-text" maxlength="80" autocomplete="off">
+        <button type="submit" id="chat-send"></button>
+      </form>
+    </section>
+    <button class="chat-pill" id="chat-pill" type="button" aria-controls="chat-panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="chat-label"></span><b class="chat-badge" id="chat-badge" hidden>0</b>
+    </button>
+  </div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const text = {
+  th: { chat: "แชท", send: "ส่ง", placeholder: "กด Enter เพื่อพิมพ์แชท...", all: "ทั้งหมด", party: "ปาร์ตี้", guild: "กิลด์", system: "ระบบ", notice: "แจ้งเตือน",
+    full: "ขยายเต็ม", restore: "ย่อกลับ", minimize: "ย่อแชท", empty: "ยังไม่มีข้อความ",
+    bytes: n => `ได้รับ ${n} Bytes.`, item: (name, n) => `ได้รับ ${name} x${n}`, systemMsg: "เข้าสู่ Gadolinium Field 01", items: ["เส้นใยวุ้น", "หมวกสปอร์", "เศษเกราะวงแหวน"] },
+  en: { chat: "Chat", send: "Send", placeholder: "Press Enter to chat...", all: "All", party: "Party", guild: "Guild", system: "System", notice: "Notices",
+    full: "Expand", restore: "Restore", minimize: "Minimize", empty: "No messages yet",
+    bytes: n => `Received ${n} Bytes.`, item: (name, n) => `Received ${name} x${n}`, systemMsg: "Entered Gadolinium Field 01", items: ["Jelly Thread", "Spore Cap", "Ring Fragment"] },
+  ja: { chat: "チャット", send: "送信", placeholder: "Enterでチャット入力...", all: "全体", party: "パーティー", guild: "ギルド", system: "システム", notice: "お知らせ",
+    full: "拡大", restore: "元に戻す", minimize: "最小化", empty: "メッセージはありません",
+    bytes: n => `${n} Bytesを獲得しました。`, item: (name, n) => `${name} x${n}を獲得しました。`, systemMsg: "Gadolinium Field 01に入りました", items: ["ゼリーの糸", "胞子のかさ", "リングのかけら"] },
+};
+const tabs = ["all", "party", "guild", "system", "notice"];
+const icons = {
+  expand: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+  shrink: '<svg viewBox="0 0 24 24"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg>',
+};
+const FEED_LIMIT = 12;
+const FEED_TIME = 3300;
+let mode = "min", tab = "notice", unread = 0, log = [];
+const t = () => text[$("lang").value];
+
+// ข้อความหนึ่งรายการ: { channel, body: () => string, name? }
+function post(channel, body, name) {
+  const message = { channel, body, name };
+  log.push(message);
+  if (log.length > 200) log.shift();
+  if (mode === "min") {
+    if (channel === "notice") showFeed(message);
+    else { unread++; renderBadge(); }
+  } else renderLog();
+}
+function showFeed(message) {
+  const feed = $("chat-feed");
+  const line = document.createElement("li");
+  line.textContent = message.body();
+  feed.append(line);
+  while (feed.children.length > FEED_LIMIT) feed.firstElementChild.remove();
+  setTimeout(() => line.remove(), FEED_TIME);
+}
+function renderBadge() {
+  $("chat-badge").hidden = !unread;
+  $("chat-badge").textContent = unread > 99 ? "99+" : unread;
+}
+function renderTabs() {
+  $("chat-tabs").innerHTML = tabs.map(id => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === tab}">${t()[id]}</button>`).join("");
+}
+function renderLog() {
+  const box = $("chat-log");
+  const shown = log.filter(m => tab === "all" || m.channel === tab).slice(-120);
+  box.replaceChildren(...shown.map(m => {
+    const p = document.createElement("p");
+    p.className = m.channel;
+    if (m.name) { const n = document.createElement("span"); n.className = "name"; n.textContent = m.name + ": "; p.append(n); }
+    p.append(m.body());
+    return p;
+  }));
+  if (!shown.length) box.innerHTML = `<p class="empty">${t().empty}</p>`;
+  box.scrollTop = box.scrollHeight;
+}
+function setMode(next) {
+  mode = next;
+  $("chat-panel").hidden = mode === "min";
+  $("chat-pill").hidden = mode !== "min";
+  $("chat-feed").hidden = mode !== "min";
+  $("chat-dock").classList.toggle("is-full", mode === "full");
+  $("chat-pill").setAttribute("aria-expanded", String(mode !== "min"));
+  if (mode !== "min") { $("chat-feed").replaceChildren(); unread = 0; renderBadge(); renderLog(); }
+  renderChrome();
+}
+function renderChrome() {
+  const s = t();
+  $("chat-label").textContent = s.chat;
+  $("chat-send").textContent = s.send;
+  $("chat-text").placeholder = s.placeholder;
+  $("chat-full").innerHTML = icons[mode === "full" ? "shrink" : "expand"];
+  $("chat-full").setAttribute("aria-label", mode === "full" ? s.restore : s.full);
+  $("chat-min").setAttribute("aria-label", s.minimize);
+  renderTabs();
+}
+
+let killIndex = 0;
+function rewardMessages() {
+  const i = killIndex++ % 3;
+  const bytes = 60 + Math.floor(Math.random() * 50), exp = 70 + Math.floor(Math.random() * 40), job = 90 + Math.floor(Math.random() * 45), qty = 1 + Math.floor(Math.random() * 4);
+  post("notice", () => t().bytes(bytes));
+  post("notice", () => `EXP +${exp}`);
+  post("notice", () => `Job EXP +${job}`);
+  post("notice", () => t().item(t().items[i], qty));
+}
+$("demo-kill").addEventListener("click", rewardMessages);
+$("demo-system").addEventListener("click", () => post("system", () => t().systemMsg));
+$("demo-party").addEventListener("click", () => post("party", () => "ไปทุ่ง 02 กันไหม", "Mira"));
+$("demo-guild").addEventListener("click", () => post("guild", () => "คืนนี้ลงบอสสามทุ่มนะ", "Kade"));
+$("chat-pill").addEventListener("click", () => setMode("normal"));
+$("chat-min").addEventListener("click", () => setMode("min"));
+$("chat-full").addEventListener("click", () => setMode(mode === "full" ? "normal" : "full"));
+$("chat-tabs").addEventListener("click", event => {
+  const button = event.target.closest("button[data-tab]");
+  if (!button) return;
+  tab = button.dataset.tab;
+  renderTabs(); renderLog();
+});
+$("chat-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const value = $("chat-text").value.trim();
+  if (!value) return;
+  $("chat-text").value = "";
+  post("all", () => value, "Tester");
+  $("chat-text").blur();
+});
+$("chat-text").addEventListener("keydown", event => { event.stopPropagation(); if (event.key === "Escape") $("chat-text").blur(); });
+$("lang").addEventListener("change", () => { document.documentElement.lang = $("lang").value; renderChrome(); if (mode !== "min") renderLog(); });
+setMode("min");
+// ตัวอย่างตั้งต้น: ฆ่ามอน 3 ตัว + ข้อความผู้เล่นค้างอยู่
+setTimeout(rewardMessages, 300); setTimeout(rewardMessages, 900); setTimeout(rewardMessages, 1500);
+post("party", () => "ไปทุ่ง 02 กันไหม", "Mira");
+</script>
+</body>
+</html>

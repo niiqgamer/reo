@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ดราฟท์ คริติคอล</title>
+<style>
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-ExtraBold.ttf"); font-weight: 800; }
+  :root { --bg:#14111b; --panel:#1f1a2a; --line:#3a3150; --text:#efe8ff; --muted:#a99cc4; --accent:#ffd76a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Noto Sans Thai", system-ui, sans-serif; padding:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p { margin:0 0 12px; color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:12px; }
+  .controls label { display:flex; gap:6px; align-items:center; }
+  select, button { font:inherit; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  button.primary { background:var(--accent); color:#241a06; border-color:var(--accent); font-weight:700; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px; }
+  figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  figcaption { padding:8px 12px; border-bottom:1px solid var(--line); }
+  figcaption b { display:block; }
+  figcaption small { color:var(--muted); }
+  canvas { display:block; width:100%; height:auto; background:#33452f; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>ดราฟท์: Critical! / Overload!</h1>
+<p>ซ้าย = ที่ REO ใช้ตอนนี้ · ขวา = แบบ <code>hitFx</code> + เลขเด้งจากเกมเดิม (reo.github.io) คลิกที่ภาพหรือกดปุ่มเพื่อตีซ้ำ</p>
+<div class="controls">
+  <label>ชนิด <select id="kind"><option value="critical">Critical! (กายภาพ)</option><option value="overload">Overload! (เวท)</option><option value="normal">ตีปกติ (เทียบ)</option></select></label>
+  <label>ภาษา <select id="lang"><option value="th">ไทย</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+  <label><input type="checkbox" id="auto" checked> ตีวนอัตโนมัติ</label>
+  <label>ความเร็ว <select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select></label>
+  <button class="primary" id="replay" type="button">ตีอีกครั้ง</button>
+</div>
+<div class="grid">
+  <figure><figcaption><b>ปัจจุบัน (REO)</b><small>เลข 37–41px ไล่สี + วงกระแทกกว้าง 150–200px + ประกายรอบเลข · หยุดภาพ 60/85ms · สั่น 5/8px</small></figcaption><canvas id="current" width="520" height="340"></canvas></figure>
+  <figure><figcaption><b>แบบเกมเดิม (เสนอ)</b><small>แฟลชจานขาว + วงพิกเซลกลมรัศมีราว 130px + รังสี 10 เส้น + สะเก็ดตกกระเด้งพื้น + ดาววิบวับ · เลข 30px เด้งเอียงส่าย · มอนสั่นและเรืองขาว · หยุดภาพ 60ms · สั่นสุ่ม 0.3 วินาที</small></figcaption><canvas id="proposed" width="520" height="340"></canvas></figure>
+</div>
+<script>
+"use strict";
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const clamp = v => Math.min(1, Math.max(0, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = v => 1 - (1 - v) ** 3;
+const font = '"Noto Sans Thai", sans-serif';
+const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const monster = new Image(); monster.src = "../dist/sprites/editorial/web-jelly.png";
+const MON = { x: 300, ground: 230, h: 48 };
+const labels = {
+  critical: { th: "คริติคอล!", en: "Critical!", ja: "クリティカル！" },
+  overload: { th: "เกินพิกัด!", en: "Overload!", ja: "オーバーロード！" },
+};
+let clock = 0, last = performance.now(), damage = 18, hits = [];
+
+/* ================= ซ้าย: REO ปัจจุบัน (คัดจาก dist/combat-effects.js) ================= */
+const reoStyles = {
+  critical: ["#fff7d9", "#fff0a2", "#ffe154", "#ee9a23", "#a65524"],
+  overload: ["#fff3db", "#ffd2a6", "#ff9a42", "#ed612b", "#9e3526"],
+};
+const reoParticles = Array.from({ length: 49 }, (_, i) => ({ angle: i * 2.39996, reach: .42 + (i * 17 % 23) / 32, size: 2 + (i * 7 + Math.floor(i / 4)) % 5 }));
+function pixelLine(ctx, x0, y0, x1, y1, color) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 1.6));
+  ctx.fillStyle = color;
+  for (let s = 0; s <= steps; s++) ctx.fillRect(Math.round(lerp(x0, x1, s / steps) / 2) * 2, Math.round(lerp(y0, y1, s / steps) / 2) * 2, 2, 2);
+}
+function reoPixelRing(ctx, x, y, radius, thickness, age, colors) {
+  const ratio = .92, maxY = Math.ceil((radius + thickness) * ratio / 2), maxX = Math.ceil((radius + thickness) / 2);
+  const cx = Math.round(x / 2), cy = Math.round(y / 2);
+  for (let dy = -maxY; dy <= maxY; dy++) {
+    const ey = dy * 2 / ratio;
+    const outer = Math.min(maxX, Math.floor(Math.sqrt(Math.max(0, (radius + thickness) ** 2 - ey ** 2)) / 2));
+    const inner = Math.ceil(Math.sqrt(Math.max(0, (radius - thickness) ** 2 - ey ** 2)) / 2);
+    if (inner > outer) continue;
+    for (let dx = -outer; dx <= outer; dx++) {
+      if (inner > 0 && dx === -inner + 1) dx = inner;
+      if (bayer[(cy + dy) & 3][(cx + dx) & 3] / 16 > 1 - age) continue;
+      const edge = Math.abs(Math.hypot(dx * 2, ey) - radius);
+      if (edge > thickness) continue;
+      ctx.fillStyle = colors[Math.min(4, Math.floor(age * 3 + edge / thickness * 1.9))];
+      ctx.fillRect((cx + dx) * 2, (cy + dy) * 2, 2, 2);
+    }
+  }
+}
+function ring(ctx, x, y, r, ratio, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(x, y, r, r * ratio, 0, 0, TAU); ctx.stroke(); }
+function reoImpact(ctx, x, y, colors, overload, age) {
+  const reach = 148 + (overload ? 24 : 0), spread = easeOut(age), flash = Math.max(0, 1 - age / .28);
+  ctx.globalAlpha = flash;
+  pixelLine(ctx, x - 42 * flash, y, x + 42 * flash, y, colors[0]);
+  pixelLine(ctx, x, y - 34 * flash, x, y + 34 * flash, colors[0]);
+  ctx.globalAlpha = 1 - age;
+  const radius = 12 + reach * spread;
+  reoPixelRing(ctx, x, y + 5, radius, 1.5 + 5 * (1 - spread), age, colors);
+  if (radius > 13) ring(ctx, x, y + 5, radius - 13, .49, colors[2], 1.7);
+  if (radius > 26) { ctx.setLineDash([5, 7]); ring(ctx, x, y + 5, radius - 26, .49, colors[1], 1.4); ctx.setLineDash([]); }
+  for (let i = 0; i < 20; i++) {
+    const a = i * Math.PI / 10 + (overload ? .16 : 0), d = 14 + reach * spread * (.63 + i % 4 * .13), len = (i % 4 === 0 ? 28 : 15) - spread * 8;
+    const dx = Math.cos(a), dy = Math.sin(a) * .74, ex = x + dx * d, ey = y + dy * d;
+    pixelLine(ctx, ex - dx * len, ey - dy * len, ex, ey, colors[Math.min(4, Math.floor(age * 4) + i % 2)]);
+    if (i % 4 === 0 && age > .19) { const arm = 3 + Math.round(Math.sin(age * 44 + i)) * 2; pixelLine(ctx, ex - arm, ey, ex + arm, ey, colors[0]); pixelLine(ctx, ex, ey - arm, ex, ey + arm, colors[0]); }
+  }
+}
+function reoNumberBurst(ctx, colors, progress, overload) {
+  const travel = easeOut(progress), hit = 1 - clamp(progress / .24), radius = 25 + travel * (overload ? 99 : 78);
+  ctx.save(); ctx.globalAlpha = (1 - progress) ** 1.4; ctx.strokeStyle = colors[1]; ctx.lineWidth = 1 + hit * 4;
+  ctx.beginPath(); ctx.arc(0, -7, radius, 0, TAU); ctx.stroke();
+  if (overload) {
+    ctx.strokeStyle = colors[2]; ctx.lineWidth = 4 * (1 - progress) + 1; const r2 = 21 + travel * 63;
+    for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + .12; ctx.beginPath(); ctx.ellipse(0, 0, r2, r2 * .62, -.12, a, a + .82); ctx.stroke(); }
+  }
+  for (let i = 0; i < (overload ? 42 : 32); i++) {
+    const { angle, reach, size } = reoParticles[i], d = (13 + travel * (overload ? 88 : 70)) * reach;
+    const edge = Math.max(1, Math.round(size * (1 - progress * .72)));
+    ctx.fillStyle = colors[i % 4]; ctx.fillRect(Math.round(Math.cos(angle) * d), Math.round(Math.sin(angle) * d * .74), edge, overload ? Math.max(2, edge * 2) : edge);
+  }
+  ctx.restore();
+}
+function reoNumber(ctx, hit, t) {
+  const kind = hit.kind, colors = reoStyles[kind], critical = !!colors, overload = kind === "overload";
+  const duration = critical ? 1250 : 760, age = clamp(t / duration);
+  if (age >= 1) return;
+  const peak = critical ? .085 : .075, settle = critical ? .17 : .14, over = overload ? 1.82 : critical ? 1.65 : 1.19;
+  const scale = age < peak ? lerp(.55, over, easeOut(age / peak)) : lerp(over, 1, easeOut(clamp((age - peak) / (settle - peak))));
+  const recoil = critical && age < .32 ? Math.sin(age * 72) * (1 - age / .32) * .14 : 0;
+  const lift = easeOut(age) * (critical ? 31 : 27);
+  ctx.save(); ctx.translate(MON.x, MON.ground - (MON.h + 28) - lift);
+  if (critical && age < .78) reoNumberBurst(ctx, colors, age / .78, overload);
+  ctx.rotate(recoil); ctx.scale(scale, scale);
+  ctx.globalAlpha = Math.min(1, (1 - age) / .26); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0d0c11";
+  if (critical) { ctx.font = `800 16px ${font}`; ctx.fillStyle = colors[2]; ctx.lineWidth = 4; const l = labels[kind][$("lang").value]; ctx.strokeText(l, 0, -31); ctx.fillText(l, 0, -31); }
+  ctx.font = `800 ${overload ? 41 : critical ? 37 : 22}px ${font}`; ctx.lineWidth = critical ? 6 : 4.2; ctx.strokeText(hit.text, 0, 0);
+  if (critical) { const g = ctx.createLinearGradient(0, -18, 0, 17); g.addColorStop(0, colors[0]); g.addColorStop(.55, colors[2]); g.addColorStop(1, colors[3]); ctx.fillStyle = g; } else ctx.fillStyle = "#fff1ce";
+  ctx.fillText(hit.text, 0, 0); ctx.restore();
+}
+const reoScene = {
+  stop: k => k === "overload" ? 85 : k === "critical" ? 60 : 0,
+  shake(hit, t) { if (!reoStyles[hit.kind]) return [0, 0]; const s = clamp((270 - t) / 270) * (hit.kind === "overload" ? 8 : 5); return [Math.sin(t * .093) * s, Math.cos(t * .13) * s * .55]; },
+  wobble: () => [0, 0],
+  under(ctx, hit, t) {
+    const colors = reoStyles[hit.kind], y = MON.ground - MON.h * .54;
+    if (colors) { const d = 650; if (t < d) { ctx.save(); ctx.globalAlpha = 1 - t / d; reoImpact(ctx, MON.x, y, colors, hit.kind === "overload", t / d); ctx.restore(); } }
+    else if (t < 260) { const age = t / 260; ctx.save(); ctx.globalAlpha = 1 - age; ctx.fillStyle = "#fff1ce"; for (let i = 0; i < 7; i++) { const r = (13 + i * 3) * easeOut(age); ctx.fillRect(MON.x + Math.cos(i * 2.4) * r, y - r * .65 + i % 3 * 6, 2 + i % 2 * 2, 2); } ctx.restore(); }
+  },
+  over(ctx, hit, t) { reoNumber(ctx, hit, t); },
+};
+
+/* ================= ขวา: เกมเดิม (hitFx + hfxDraw + dmg pop) ================= */
+const FXN = ["#ffffff", "#ffe9a0", "#ffb347", "#d6562b", "#5a2340"];
+const FXG = ["#ffffff", "#fff2a8", "#ffd84a", "#f29a1d", "#a3441a"];
+const FXO = ["#ffffff", "#ffd0a0", "#ff9a4a", "#e0501e", "#7a1e12"];
+const fxQ = v => Math.round(v / 2) * 2;
+const fxCol = (r, p) => r[Math.min(r.length - 1, Math.max(0, (p * r.length) | 0))];
+function fxLine(ctx, x0, y0, x1, y1, c) {
+  x0 = Math.round(x0 / 2); y0 = Math.round(y0 / 2); x1 = Math.round(x1 / 2); y1 = Math.round(y1 / 2);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; ctx.fillStyle = c;
+  for (let i = 0; i < 200; i++) { ctx.fillRect(x0 * 2, y0 * 2, 2, 2); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+function makeOldFx(kind) {
+  const crit = kind !== "normal", RG = kind === "overload" ? FXO : FXG, k = Math.max(.8, Math.min(1.8, MON.h / 36)), Wf = 2 * k, z = MON.h * .5, list = [];
+  const add = (sub, d, e) => list.push(Object.assign({ sub, d: d * 1000, Wf, kk: k, z }, e));
+  const r = Math.random;
+  if (crit) {
+    add("disc", .05, { r: 13 });
+    add("ring", .4, { r0: 5, r1: 48, w: 7, ramp: RG });
+    for (let i = 0; i < 10; i++) add("ray", .17, { a: i / 10 * TAU + r() * .25, r0: 12, r1: 40 });
+    for (let i = 0; i < 18; i++) { const a = r() * TAU, sp = 70 + r() * 120; add("pp", .5 + r() * .35, { vx: Math.cos(a) * sp * Wf, vy: (Math.sin(a) * sp - 40) * Wf, g: 240 * Wf, s: r() < .4 ? 3 : 2, ramp: RG }); }
+    for (let i = 0; i < 5; i++) { const a = r() * TAU, sp = 14 + r() * 26; add("pp", .7 + r() * .3, { star: 1, ox: Math.cos(a) * 10 * Wf, oy: Math.sin(a) * 8 * Wf, vx: Math.cos(a) * sp * Wf, vy: (-18 - r() * 14) * Wf, g: 0, ramp: RG }); }
+  } else {
+    const aa = Math.atan2(MON.ground - 270, MON.x - 110), fw = Math.cos(aa) >= 0 ? 1 : -1, sl = aa + Math.PI / 2 + (r() < .5 ? -.6 : .6);
+    add("slash", .14, { dx: Math.cos(sl), dy: Math.sin(sl), ramp: FXN });
+    add("cross", .09, { ramp: FXN });
+    for (let i = 0; i < 7; i++) { const a = -Math.PI * .15 - r() * Math.PI * .9, sp = 50 + r() * 70, sg = r() < .75 ? fw : -fw; add("pp", .3 + r() * .25, { vx: Math.abs(Math.cos(a)) * sp * Wf * sg, vy: Math.sin(a) * sp * Wf, g: 260 * Wf, s: r() < .3 ? 2 : 1, ramp: FXN }); }
+  }
+  return list;
+}
+function hfxDraw(ctx, f, cx, cy, tms) {
+  const p = tms / f.d, t = tms / 1000, Wf = f.Wf, k = f.kk;
+  if (f.sub === "disc") { const R = Math.round(f.r * k * (1 - p * .4)), bx = Math.round(cx / 2), by = Math.round(cy / 2); ctx.fillStyle = "#ffffff"; for (let yy = -R; yy <= R; yy++) { const hw = Math.floor(Math.sqrt(R * R - yy * yy)); ctx.fillRect((bx - hw) * 2, (by + yy) * 2, (hw * 2 + 1) * 2, 2); } }
+  else if (f.sub === "cross") { const sW = (Math.round(6 * (1 - p)) + 2) * Wf, c = p < .5 ? "#ffffff" : f.ramp[1]; fxLine(ctx, cx - sW, cy, cx + sW, cy, c); fxLine(ctx, cx, cy - sW, cx, cy + sW, c); }
+  else if (f.sub === "slash") { const L = 21 * Wf, sx = cx - f.dx * L, sy = cy - f.dy * L, ex = cx + f.dx * L, ey = cy + f.dy * L, q = Math.min(1, p * 2.4), tp = Math.max(0, (p - .3) * 1.6);
+    const hx = sx + (ex - sx) * q, hy = sy + (ey - sy) * q, tx = sx + (ex - sx) * tp, ty = sy + (ey - sy) * tp;
+    fxLine(ctx, tx, ty, hx, hy, "#ffffff"); fxLine(ctx, tx + 2, ty, hx + 2, hy, f.ramp[1]); fxLine(ctx, tx, ty + 2, hx, hy + 2, f.ramp[2]); }
+  else if (f.sub === "ray") { const hr = (f.r0 + (f.r1 - f.r0) * easeOut(p)) * Wf, len = (12 * (1 - p) + 2) * Wf, c = fxCol(FXG, p * .9), ca = Math.cos(f.a), sa = Math.sin(f.a);
+    fxLine(ctx, cx + ca * (hr - len), cy + sa * (hr - len) * .8, cx + ca * hr, cy + sa * hr * .8, c); }
+  else if (f.sub === "ring") { const r = (f.r0 + (f.r1 - f.r0) * easeOut(p)) * k, wd = (f.w * (1 - p) + 1) * k, al = 1 - p, ri = Math.max(0, r - wd / 2), ro = r + wd / 2, bx = Math.round(cx / 2), by = Math.round(cy / 2), RO = Math.ceil(ro);
+    for (let yy = -RO; yy <= RO; yy++) { const o2 = ro * ro - yy * yy; if (o2 < 0) continue; const xo = Math.floor(Math.sqrt(o2)), i2 = ri * ri - yy * yy, xi = i2 > 0 ? Math.ceil(Math.sqrt(i2)) : 0;
+      for (let sg = -1; sg <= 1; sg += 2) for (let xx = xi; xx <= xo; xx++) { if (xx === 0 && sg === 1) continue; const X = sg * xx, de = Math.abs(Math.hypot(X, yy) - r);
+        if (bayer[(by + yy) & 3][(bx + X) & 3] / 16 < al) { ctx.fillStyle = fxCol(f.ramp, Math.min(.99, p * .8 + de / (wd / 2) * .3)); ctx.fillRect((bx + X) * 2, (by + yy) * 2, 2, 2); } } } }
+  else if (f.sub === "pp") { const X = cx + (f.ox || 0) + f.vx * t; let Y = cy + (f.oy || 0) + f.vy * t + .5 * f.g * t * t; const gnd = cy + f.z; if (f.g && Y > gnd) Y = gnd - Math.min(6, (Y - gnd) * .3);
+    if (f.star) { const on = Math.floor(t * 18) % 2 === 0, c = fxCol(f.ramp, p), s = (on ? 3 : 2) * Wf; fxLine(ctx, X - s, Y, X + s, Y, c); fxLine(ctx, X, Y - s, X, Y + s, c); ctx.fillStyle = "#ffffff"; ctx.fillRect(fxQ(X), fxQ(Y), 2, 2); }
+    else { ctx.fillStyle = fxCol(f.ramp, p); const s = p > .7 ? 1 : f.s; ctx.fillRect(fxQ(X), fxQ(Y), 2 * s, 2 * s); } }
+}
+function oldNumber(ctx, hit, t) {
+  const crit = hit.kind !== "normal", d = crit ? 1150 : 950, p = t / d;
+  if (p >= 1) return;
+  const e = 1 - (1 - p) ** 3, ph = (a, b) => (p - a) / (b - a); let sc, rot = 0;
+  if (crit) { sc = p < .09 ? .1 + 1.4 * ph(0, .09) : p < .16 ? 1.5 - .5 * ph(.09, .16) : 1;
+    rot = (p < .09 ? -12 + 20 * ph(0, .09) : p < .16 ? 8 - 13 * ph(.09, .16) : p < .24 ? -5 + 8 * ph(.16, .24) : p < .32 ? 3 - 3 * ph(.24, .32) : 0) * Math.PI / 180; }
+  else sc = p < .1 ? .3 + .95 * ph(0, .1) : p < .2 ? 1.25 - .25 * ph(.1, .2) : 1;
+  const color = hit.kind === "overload" ? "#ff8a3c" : crit ? "#ffd84a" : "#ffffff";
+  const sz = crit ? 30 : 18, x = MON.x + hit.ox * e, y = MON.ground - MON.h - (crit ? 16 : 8) - e * (crit ? 36 : 30);
+  ctx.save(); ctx.globalAlpha = p < .05 ? p / .05 : p > .7 ? (1 - p) / .3 : 1;
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  ctx.font = `700 ${sz}px ${font}`; ctx.lineWidth = crit ? 5 : 4; ctx.strokeStyle = "rgba(13,18,48,.92)"; ctx.strokeText(hit.text, 0, 0); ctx.fillStyle = color; ctx.fillText(hit.text, 0, 0);
+  if (crit) { ctx.font = `700 12px ${font}`; ctx.lineWidth = 3.5; const l = labels[hit.kind][$("lang").value]; ctx.strokeText(l, 0, -sz * .78); ctx.fillText(l, 0, -sz * .78); }
+  ctx.restore();
+}
+const oldScene = {
+  stop: k => k === "normal" ? 0 : 60,
+  shake(hit, t) { if (hit.kind === "normal") return [0, 0]; const s = Math.max(0, .3 - t / 1000); return [(Math.random() - .5) * s * 24, (Math.random() - .5) * s * 14]; },
+  wobble: (hit, t) => t < 160 ? [Math.sin(performance.now() / 1000 * 90) * 2.2, Math.min(.8, (160 - t) / 1000 * 5)] : [0, 0],
+  under() {},
+  over(ctx, hit, t) {
+    const cy = MON.ground - MON.h * .5;
+    for (const f of hit.fx) if (t < f.d) hfxDraw(ctx, f, MON.x, cy, t);
+    oldNumber(ctx, hit, t);
+  },
+};
+
+/* ================= ฉาก ================= */
+function drawPlayer(ctx, x, y) {
+  ctx.globalAlpha = .35; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, 16, 6, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1; ctx.fillStyle = "#3d4f8a"; ctx.fillRect(x - 9, y - 44, 18, 30);
+  ctx.fillStyle = "#2b2f45"; ctx.fillRect(x - 8, y - 16, 6, 16); ctx.fillRect(x + 2, y - 16, 6, 16);
+  ctx.fillStyle = "#f3d2b3"; ctx.beginPath(); ctx.arc(x, y - 52, 9, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#5b3a2a"; ctx.beginPath(); ctx.arc(x, y - 55, 9, Math.PI, TAU); ctx.fill();
+}
+function render(canvas, scene, hitClock) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+  const hit = hits[hits.length - 1];
+  const t = hit ? hitClock - hit.at : 9999;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = "#33452f"; ctx.fillRect(0, 0, W, H);
+  const [sx, sy] = hit ? scene.shake(hit, t) : [0, 0];
+  ctx.setTransform(1, 0, 0, 1, sx, sy);
+  ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = 1;
+  for (let i = -H; i < W; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i + H, 0); ctx.lineTo(i, H); ctx.stroke(); }
+  drawPlayer(ctx, 110, 270);
+  if (hit) scene.under(ctx, hit, t);
+  const [wx, glow] = hit ? scene.wobble(hit, t) : [0, 0];
+  ctx.globalAlpha = .35; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(MON.x, MON.ground, 22, 7, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (monster.complete && monster.naturalWidth) { const w = monster.naturalWidth / monster.naturalHeight * MON.h * 1.25; ctx.drawImage(monster, MON.x - w / 2 + wx, MON.ground - MON.h * 1.25, w, MON.h * 1.25); }
+  if (glow > 0) { const g = ctx.createRadialGradient(MON.x, MON.ground - MON.h * .55, 0, MON.x, MON.ground - MON.h * .55, MON.h * .55); g.addColorStop(0, `rgba(255,255,255,${glow})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(MON.x - MON.h, MON.ground - MON.h * 1.2, MON.h * 2, MON.h * 1.3); }
+  if (hit) scene.over(ctx, hit, t);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = "12px system-ui"; ctx.fillText(hit ? (t / 1000).toFixed(2) + " s" : "", 10, H - 10);
+}
+/* hit-stop: เวลาของเอฟเฟกต์ในแต่ละฝั่งหยุดตามค่าของฝั่งนั้น */
+const clocks = { current: 0, proposed: 0 };
+function strike() {
+  const kind = $("kind").value;
+  damage = kind === "normal" ? 12 + Math.floor(Math.random() * 6) : 27 + Math.floor(Math.random() * 9);
+  hits = [{ kind, text: String(damage), at: 0, ox: (Math.random() - .5) * (kind === "normal" ? 30 : 18), fx: makeOldFx(kind) }];
+  clocks.current = clocks.proposed = 0; clock = 0;
+}
+function frame(now) {
+  const dt = (now - last) * Number($("speed").value); last = now; clock += dt;
+  const hit = hits[0];
+  if (hit) {
+    for (const [id, scene] of [["current", reoScene], ["proposed", oldScene]]) {
+      const stop = scene.stop(hit.kind);
+      clocks[id] = clock < stop ? 0 : clock - stop;
+    }
+  }
+  if ($("auto").checked && clock > 1700) strike();
+  render($("current"), reoScene, clocks.current);
+  render($("proposed"), oldScene, clocks.proposed);
+  requestAnimationFrame(frame);
+}
+for (const el of [$("replay"), $("current"), $("proposed")]) el.addEventListener("click", strike);
+$("kind").addEventListener("change", strike);
+strike();
+requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>

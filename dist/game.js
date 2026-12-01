@@ -11,7 +11,7 @@ const translations = {
     market: "ตลาดโมดูลขนส่ง", landing: "ลานจอดยาน",
     provisions: "ผู้ขายเสบียง", equipment: "ผู้ขายอุปกรณ์สำรวจ", ores: "ผู้รับซื้อแร่", mechanic: "ช่างซ่อม",
     dispatcher: "เจ้าหน้าที่ลานจอด", attendant: "ยามประตูสำรวจ", guide: "เจ้าหน้าที่แนะนำเมือง", resident: "ชาวเมือง",
-    homes: "เขตที่พัก", main: "เมนูหลัก", appearance: "แสงหน้าจอ", layout: "แนวจอ", skills: "สกิล",
+    homes: "เขตที่พัก", main: "เมนูหลัก", appearance: "แสงหน้าจอ", combatShake: "สั่นกล้องตอนโจมตี", layout: "แนวจอ", skills: "สกิล",
     showLight: "สว่าง", showDim: "สลัว", landscape: "แนวนอน", portrait: "แนวตั้ง",
     entering: "เข้าสู่", leaving: "ออกจาก", zoomIn: "ซูมเข้าแผนที่", zoomOut: "ซูมออกแผนที่",
     zoomLevels: ["ใกล้มาก", "ใกล้", "ปกติ", "ไกล", "ไกลมาก", "World Map"],
@@ -44,7 +44,7 @@ const translations = {
     market: "Cargo Market", landing: "Landing Pad",
     provisions: "Provisions Vendor", equipment: "Equipment Merchant", ores: "Ore Buyer", mechanic: "Mechanic",
     dispatcher: "Landing Dispatcher", attendant: "Gate Attendant", guide: "City Guide", resident: "Resident",
-    homes: "Residential District", main: "Main Menu", appearance: "Appearance", layout: "Layout", skills: "Skills",
+    homes: "Residential District", main: "Main Menu", appearance: "Appearance", combatShake: "Combat Camera Shake", layout: "Layout", skills: "Skills",
     showLight: "Light", showDim: "Dim", landscape: "Landscape", portrait: "Portrait",
     entering: "Entering", leaving: "Leaving", zoomIn: "Zoom in on map", zoomOut: "Zoom out on map",
     zoomLevels: ["Very Near", "Near", "Normal", "Far", "Very Far", "World Map"],
@@ -77,7 +77,7 @@ const translations = {
     market: "貨物市場", landing: "着陸場",
     provisions: "補給品商人", equipment: "探索装備商人", ores: "鉱石買取商", mechanic: "整備士",
     dispatcher: "着陸場管制員", attendant: "遠征門の警備員", guide: "街の案内人", resident: "住民",
-    homes: "居住区", main: "メインメニュー", appearance: "明るさ", layout: "画面向き", skills: "スキル",
+    homes: "居住区", main: "メインメニュー", appearance: "明るさ", combatShake: "戦闘時の画面揺れ", layout: "画面向き", skills: "スキル",
     showLight: "ライト", showDim: "薄暗い", landscape: "横画面", portrait: "縦画面",
     entering: "到着", leaving: "出発", zoomIn: "マップを拡大", zoomOut: "マップを縮小",
     zoomLevels: ["最接近", "近く", "標準", "遠く", "最遠", "World Map"],
@@ -102,6 +102,7 @@ const translations = {
   },
 };
 for (const [locale, messages] of Object.entries(draftText)) Object.assign(translations[locale], messages);
+for (const [locale, messages] of Object.entries(chatText)) Object.assign(translations[locale], messages);
 let gameFont;
 
 const game = document.querySelector("#game");
@@ -176,6 +177,21 @@ let cameraZoomNoticeUntil = 0;
 let warpFlashUntil = 0;
 let nextWheel = 0;
 const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+const hudFold = document.querySelector(".hud-fold");
+function setHudMini(mini) {
+  hudFold.closest(".player-hud").classList.toggle("is-mini", mini);
+  hudFold.setAttribute("aria-expanded", String(!mini));
+}
+setHudMini(readSave("character-card-mini") === true);
+hudFold.addEventListener("click", () => {
+  const mini = hudFold.getAttribute("aria-expanded") === "true";
+  setHudMini(mini);
+  writeSave("character-card-mini", mini);
+});
+
+const combatShakeSetting = document.querySelector("#combat-shake");
+combatShakeSetting.checked = readSave("combat-shake") !== false;
+combatShakeSetting.addEventListener("change", () => writeSave("combat-shake", combatShakeSetting.checked));
 const zoneLabel = document.querySelector("#location-name");
 const zoneTag = document.querySelector("#location-tag");
 const minimapName = document.querySelector("#minimap-name");
@@ -827,6 +843,7 @@ function drawAmbient(view) {
 
 function drawScene() {
   const { width, height, zoom, pixelRatio } = viewport;
+  const [shakeX, shakeY] = combatCameraOffset();
   const [px, py] = project(player.x, player.y);
   const scene = areaScenes.get(zone);
   const view = {
@@ -838,7 +855,7 @@ function drawScene() {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.fillStyle = groundColor;
   ctx.fillRect(0, 0, width, height);
-  ctx.translate(width / 2 - px * zoom, height / 2 - py * zoom);
+  ctx.translate(width / 2 - px * zoom + shakeX, height / 2 - py * zoom + shakeY);
   ctx.scale(zoom, zoom);
   drawGround(scene?.ground, view);
   if (marker) {
@@ -855,6 +872,7 @@ function drawScene() {
   const objects = [
     ...scenery,
     ...alive.map(monsterVisual),
+    ...(zone === field ? dyingMonsterVisuals(view) : []),
     { depth: player.x + player.y, draw: drawPlayer },
   ];
   const playerDepth = player.x + player.y;
@@ -889,11 +907,11 @@ function drawScene() {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const monster of alive) {
     const [x, y] = project(monster.x, monster.y);
-    drawMonsterStatus(monster, width / 2 + (x - px) * zoom, height / 2 + (y - py) * zoom + 8);
+    drawMonsterStatus(monster, width / 2 + (x - px) * zoom + shakeX, height / 2 + (y - py) * zoom + shakeY + 8);
   }
   if (activeCharacter) {
-    const x = width / 2;
-    const y = height / 2 + 8;
+    const x = width / 2 + shakeX;
+    const y = height / 2 + shakeY + 8;
     drawUnitMeter(x, y, progress.hp, maximumHp(), "#78dc91");
     drawUnitMeter(x, y + 7, progress.sp, maxSpFor(progress.stats), "#79caff");
     drawWorldLabel(activeCharacter.name, x, y + 24);
@@ -1059,8 +1077,9 @@ canvas.addEventListener("pointerdown", event => {
   approachingIona = false;
   setSitting(false,true);
   const rect = canvas.getBoundingClientRect();
-  const offsetX = (event.clientX - rect.left - viewport.width / 2) / viewport.zoom;
-  const offsetY = (event.clientY - rect.top - viewport.height / 2) / viewport.zoom;
+  const [shakeX, shakeY] = combatCameraOffset();
+  const offsetX = (event.clientX - rect.left - viewport.width / 2 - shakeX) / viewport.zoom;
+  const offsetY = (event.clientY - rect.top - viewport.height / 2 - shakeY) / viewport.zoom;
   const [centerX, centerY] = project(player.x, player.y);
   if (zone === field) {
     const monster = monsterAt(centerX + offsetX, centerY + offsetY);
@@ -1252,6 +1271,9 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   drawMap(overview, overviewMaps.get(zone));
   setSceneLoading(null);
   if (changedMap) showLocation();
+  const mapName = zone.name;
+  postChat("system", () => chatFormat(translations[language.value].chatEnter, { map: mapName }));
+  placeChat();
   saveCurrentPosition();
   return true;
 }
@@ -1290,6 +1312,7 @@ function returnToRoster() {
   warpFlashUntil = 0;
   setSceneLoading(null);
   activeCharacter = null;
+  clearChat();
   setSitting(false,true);
   labelSitButton();
   route = [];
@@ -1431,8 +1454,10 @@ function frame(now) {
   previousTime = now;
   frameTime = now;
   if (activeCharacter && !game.hidden && !sceneLoading) {
-    movePlayer(delta);
-    if (!sceneLoading) updateCombat(delta);
+    if (reduceMotion?.matches || now >= combatHitStopUntil) {
+      movePlayer(delta);
+      if (!sceneLoading) updateCombat(delta);
+    }
     if (!sceneLoading) {
       drawScene();
       drawMap(overview, overviewMaps.get(zone));
@@ -1672,6 +1697,7 @@ function translate() {
   archetypeChoice.value = selectedArchetype;
   if (archetypeDialog.open) updateArchetypeDialog();
   paintProgress();
+  labelChat();
   if (activeCharacter) clearActionStatus();
   for (const slot of slotsByCode.values()) updateSkillSlot(slot);
   if (editingSlot) slotHint.textContent = `${strings.chooseSkill} ${editingSlot.key}`;

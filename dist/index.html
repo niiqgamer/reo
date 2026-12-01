@@ -18,6 +18,7 @@
   <script src="combat-effects.js" defer></script>
   <script src="combat.js" defer></script>
   <script src="status.js" defer></script>
+  <script src="chat.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -137,15 +138,16 @@
       <p id="location-tag"></p>
     </section>
     <aside class="player-hud">
-      <canvas id="hud-portrait" width="88" height="88" aria-hidden="true"></canvas>
-      <div class="player-hud-body">
+      <canvas id="hud-portrait" width="148" height="148" aria-hidden="true"></canvas>
+      <div class="player-hud-body" id="hud-details">
         <strong id="hud-name"></strong>
-        <div class="vitals">
-          <div><b>HP</b><div class="meter hp" id="hp-meter"></div><span id="hp-value">100</span></div>
-          <div><b>SP</b><div class="meter sp"></div><span>50</span></div>
-        </div>
-        <small id="hud-levels"></small>
+        <div class="hud-badges"><span id="hud-tier"></span><span id="hud-job"></span></div>
+        <div class="hud-levels"><span id="hud-base"></span><span id="hud-level-job"></span></div>
+        <div class="hud-bar hud-hp"><b>HP</b><span id="hud-hp"></span></div>
+        <div class="hud-bar hud-sp"><b>SP</b><span id="hud-sp"></span></div>
       </div>
+      <button type="button" class="hud-fold" data-label="character" aria-expanded="true" aria-controls="hud-details"></button>
+      <div class="hud-foot"><b class="hud-cp" data-label="noCombatPower">CP &mdash;</b><b class="hud-money"><i aria-hidden="true"></i><span id="hud-bytes"></span></b></div>
     </aside>
     <aside class="minimap">
       <button class="map-button" data-window="map" data-label="map" aria-controls="map" aria-expanded="false" type="button">
@@ -165,6 +167,7 @@
             <option value="th" lang="th">ไทย</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option>
           </select>
           <span data-text="appearance"></span><button id="theme" data-label="theme" type="button"></button>
+          <label for="combat-shake" data-text="combatShake">Camera Shake</label><input id="combat-shake" type="checkbox" checked>
           <span data-text="layout"></span><button id="orientation" data-label="orientation" type="button"></button>
           <span data-text="skills"></span><button id="edit-slot" data-text="editSlots" aria-pressed="false" type="button"></button>
           <button class="settings-wide" id="return-roster" type="button" data-text="backToSelect"></button>
@@ -362,6 +365,30 @@
         </div>
       </div>
     </nav>
+    <div class="chat-dock" id="chat-dock" data-mode="min">
+      <ul class="chat-feed" id="chat-feed" aria-live="polite"></ul>
+      <section class="chat-panel" id="chat-panel" data-label="chat" hidden>
+        <div class="chat-head">
+          <div class="chat-tabs" id="chat-tabs" role="tablist" data-label="chatTabs">
+            <button type="button" role="tab" data-chat-tab="all" aria-controls="chat-log" data-text="chatAll"></button>
+            <button type="button" role="tab" data-chat-tab="party" aria-controls="chat-log" data-text="chatParty"></button>
+            <button type="button" role="tab" data-chat-tab="guild" aria-controls="chat-log" data-text="chatGuild"></button>
+            <button type="button" role="tab" data-chat-tab="system" aria-controls="chat-log" data-text="chatSystem"></button>
+            <button type="button" role="tab" data-chat-tab="notice" aria-controls="chat-log" data-text="chatNotice"></button>
+          </div>
+          <button class="chat-icon" id="chat-full" type="button"></button>
+          <button class="chat-icon" id="chat-min" type="button" data-label="chatMinimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        </div>
+        <div class="chat-log" id="chat-log" role="log" tabindex="0"></div>
+        <form class="chat-input" id="chat-form">
+          <input id="chat-text" maxlength="80" autocomplete="off" enterkeyhint="send" data-label="chat">
+          <button type="submit" data-text="chatSend"></button>
+        </form>
+      </section>
+      <button class="chat-pill" id="chat-pill" type="button" aria-controls="chat-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-text="chat"></span><b class="chat-badge" id="chat-badge" hidden>0</b>
+      </button>
+    </div>
     <footer class="bottom">
       <p class="hint" id="action-status" aria-live="polite"></p>
       <div class="hotbar-tray">
