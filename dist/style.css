@@ -794,3 +794,41 @@ dd { margin: 0; }
   .chat-pill, .chat-input input, .chat-input button { min-height: 44px; }
   .chat-icon { width: 36px; height: 36px; }
 }
+
+/* Monster HP panel (docs/monster-panel.md): layout from the original game's #mobBar, REO paper colours, fixed 300x50 */
+.monster-panel {
+  position: absolute; z-index: 1; left: 50%; transform: translateX(-50%);
+  top: var(--mob-top, 72px); width: 300px; height: 50px; padding: 5px 9px 6px;
+  display: grid; grid-template-rows: 18px 16px; gap: 3px; pointer-events: none;
+  color: var(--text); background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 12px; box-shadow: var(--lift);
+}
+.monster-panel[hidden] { display: none; }
+.game[data-layout="portrait"] .monster-panel { top: auto; bottom: var(--mob-bottom, 110px); }
+.mob-head { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.mob-tag { font-size: 11px; font-weight: 800; color: #c4862a; }
+.mob-tag:empty { display: none; }
+.mob-name { min-width: 0; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.mob-level { padding: 0 6px; border-radius: 8px; background: var(--interface-active); color: var(--accent); font-size: 10.5px; font-weight: 700; line-height: 16px; }
+.mob-element { --tint: #8b8f9c; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px 0 4px; border: 1px solid var(--tint); border-radius: 8px; color: var(--tint); font-size: 10.5px; font-weight: 700; line-height: 14px; }
+.mob-element img { width: 12px; height: 12px; object-fit: contain; }
+.mob-statuses { display: flex; gap: 4px; margin-left: auto; }
+.mob-statuses span { padding: 0 5px; border-radius: 7px; background: var(--tint); color: #3b2b26; font-size: 10px; font-weight: 700; line-height: 15px; }
+.mob-hp { position: relative; height: 16px; border-radius: 8px; background: #8c6f6247; box-shadow: inset 0 1px 2px #5b40382e; }
+.mob-hp i { position: absolute; inset-block: 0; left: 0; border-radius: 8px; }
+.mob-trail { background: linear-gradient(#fff, #ffd9d2); opacity: .95; }
+.mob-fill { background: linear-gradient(#f59aa2, #d2525e); transition: width .08s linear; }
+.monster-panel.is-elite .mob-fill { background: linear-gradient(#ffd98a, #d4952b); }
+.mob-value { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #4a2b28, 0 0 3px #4a2b28; }
+.mob-damage { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.mob-hit { position: absolute; top: -5px; color: #ffe08a; font-size: 15px; font-weight: 800; text-shadow: 0 0 3px #4a2b28, 0 1px 0 #4a2b28; animation: mob-hit .95s ease-out forwards; }
+@keyframes mob-hit {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--shift, 0px)), 6px) scale(.7); }
+  15% { opacity: 1; transform: translate(calc(-50% + var(--shift, 0px)), -6px) scale(1.2); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--shift, 0px)), -30px) scale(1); }
+}
+.monster-panel.is-hit .mob-hp { animation: mob-flash .22s; }
+@keyframes mob-flash { 35% { box-shadow: 0 0 0 2px #fff; } }
+@media (prefers-reduced-motion: reduce) {
+  .mob-hit { animation-duration: .01ms; }
+  .monster-panel.is-hit .mob-hp { animation: none; }
+}

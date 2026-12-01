@@ -19,6 +19,7 @@
   <script src="combat.js" defer></script>
   <script src="status.js" defer></script>
   <script src="chat.js" defer></script>
+  <script src="monster-panel.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -365,6 +366,14 @@
         </div>
       </div>
     </nav>
+    <section class="monster-panel" id="monster-panel" data-label="monsterPanel" aria-live="off" hidden>
+      <div class="mob-head">
+        <span class="mob-tag"></span><b class="mob-name"></b><span class="mob-level"></span>
+        <span class="mob-element"><img alt="" width="12" height="12"><span></span></span>
+        <span class="mob-statuses"></span>
+      </div>
+      <div class="mob-hp"><i class="mob-trail"></i><i class="mob-fill"></i><span class="mob-value"></span><div class="mob-damage" aria-hidden="true"></div></div>
+    </section>
     <div class="chat-dock" id="chat-dock" data-mode="min">
       <ul class="chat-feed" id="chat-feed" aria-live="polite"></ul>
       <section class="chat-panel" id="chat-panel" data-label="chat" hidden>

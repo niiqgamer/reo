@@ -103,6 +103,7 @@ const translations = {
 };
 for (const [locale, messages] of Object.entries(draftText)) Object.assign(translations[locale], messages);
 for (const [locale, messages] of Object.entries(chatText)) Object.assign(translations[locale], messages);
+for (const [locale, messages] of Object.entries(monsterPanelText)) Object.assign(translations[locale], messages);
 let gameFont;
 
 const game = document.querySelector("#game");
@@ -593,6 +594,20 @@ function drawUnitMeter(x, y, current, maximum, color) {
   ctx.fillRect(left + 1, y + 1, (width - 2) * clamp(current / maximum, 0, 1), 3);
 }
 
+// HP and SP share one frame with a 1px divider; colours step down at 50% and 25%.
+const playerMeterColors = { hp: ["#78dc91", "#f2c94c", "#ef5a5a"], sp: ["#79caff", "#b79cff", "#9a95a8"] };
+const meterStep = (colors, percent) => colors[percent > .5 ? 0 : percent > .25 ? 1 : 2];
+function drawPlayerMeters(x, y, hp, sp) {
+  const width = 56;
+  const left = x - width / 2;
+  ctx.fillStyle = "#302430ee";
+  ctx.fillRect(left, y, width, 9);
+  ctx.fillStyle = meterStep(playerMeterColors.hp, hp);
+  ctx.fillRect(left + 1, y + 1, (width - 2) * clamp(hp, 0, 1), 3);
+  ctx.fillStyle = meterStep(playerMeterColors.sp, sp);
+  ctx.fillRect(left + 1, y + 5, (width - 2) * clamp(sp, 0, 1), 3);
+}
+
 function drawNpcName(npc) {
   const [x, y] = project(npc.x, npc.y, 79);
   const role = translations[language.value][npc.role];
@@ -912,8 +927,7 @@ function drawScene() {
   if (activeCharacter) {
     const x = width / 2 + shakeX;
     const y = height / 2 + shakeY + 8;
-    drawUnitMeter(x, y, progress.hp, maximumHp(), "#78dc91");
-    drawUnitMeter(x, y + 7, progress.sp, maxSpFor(progress.stats), "#79caff");
+    drawPlayerMeters(x, y, progress.hp / maximumHp(), progress.sp / maxSpFor(progress.stats));
     drawWorldLabel(activeCharacter.name, x, y + 24);
   }
   if (frameTime < cameraZoomNoticeUntil) {
@@ -1087,6 +1101,7 @@ canvas.addEventListener("pointerdown", event => {
   }
 
   clearCombatTarget();
+  unlockTarget();
   const [warpX, warpY] = project(zone.portal.x, zone.portal.y);
   const touchingPortal = Math.abs(centerX + offsetX - warpX) < 53 && centerY + offsetY > warpY - 97 && centerY + offsetY < warpY + 16;
   const ax = offsetX / halfWidth;
@@ -1223,6 +1238,7 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   marker = null;
   approachingIona = false;
   clearCombatTarget();
+  unlockTarget(true);
   clearCombatEffects();
   setSitting(false,true);
   clearTimeout(actionTimer);
@@ -1320,6 +1336,7 @@ function returnToRoster() {
   approachingIona = false;
   ionaButton.hidden = true;
   clearCombatTarget();
+  unlockTarget(true);
   editMode = false;
   editButton.setAttribute("aria-pressed", "false");
   setGameMenu(false);
@@ -1460,6 +1477,7 @@ function frame(now) {
     }
     if (!sceneLoading) {
       drawScene();
+      updateMonsterPanel(delta);
       drawMap(overview, overviewMaps.get(zone));
       if (!document.querySelector("#map").hidden) {
         drawMap(largeMap, expandedMaps.get(zone));
@@ -1643,6 +1661,19 @@ editButton.addEventListener("click", () => {
 
 window.addEventListener("keydown", event => {
   if (!activeCharacter || sceneLoading || archetypeDialog.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "Tab" && zone === field
+    && !event.target.closest?.("input, select, textarea, [contenteditable], .panel, .menu-items, .chat-panel")) {
+    event.preventDefault();
+    cycleTarget(event.shiftKey);
+    return;
+  }
+  if (event.key === "Escape" && !event.defaultPrevented && (lockedTarget || attackTarget)
+    && !event.target.closest?.("input, select, textarea, .panel, .menu-items")) {
+    event.preventDefault();
+    clearCombatTarget();
+    unlockTarget();
+    return;
+  }
   if (event.key === "Escape" && !event.defaultPrevented) {
     event.preventDefault();
     setGameMenu(false);
@@ -1698,6 +1729,7 @@ function translate() {
   if (archetypeDialog.open) updateArchetypeDialog();
   paintProgress();
   labelChat();
+  if (panelMonster) labelMonsterPanel(panelMonster);
   if (activeCharacter) clearActionStatus();
   for (const slot of slotsByCode.values()) updateSkillSlot(slot);
   if (editingSlot) slotHint.textContent = `${strings.chooseSkill} ${editingSlot.key}`;

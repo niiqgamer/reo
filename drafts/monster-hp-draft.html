@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ดราฟท์ เลือดมอน</title>
+<style>
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-Medium.ttf"); font-weight: 500; }
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-ExtraBold.ttf"); font-weight: 800; }
+  :root { --surface: #fff1def7; --solid: #f5dfc8; --line: #996a5238; --text: #48352f; --muted: #6e5147; --accent: #854a36;
+    --interface-frame: #b8896b; --interface-active: #f1c8aa; --lift: 0 8px 24px #60424b3e; --paper: url("../dist/sprites/editorial/paper-grain.png"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #14111b; color: #efe8ff; font: 14px/1.5 "Noto Sans Thai", system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: #a99cc4; }
+  kbd { padding: 0 6px; border: 1px solid #574655; border-radius: 5px; background: #2f2530; font: inherit; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .controls button { font: inherit; background: #1f1a2a; color: inherit; border: 1px solid #3a3150; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  .views { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .view { margin: 0; }
+  .view figcaption { margin-bottom: 6px; color: #a99cc4; }
+  .screen { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid #3a3150; }
+  .screen.wide { width: 760px; max-width: calc(100vw - 32px); aspect-ratio: 16 / 9; }
+  .screen.tall { width: 320px; aspect-ratio: 9 / 16; }
+  .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .fake { position: absolute; background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 12px; color: var(--muted); font-size: 11px; display: grid; place-items: center; }
+  .wide .fake.hud { left: 12px; top: 10px; width: 190px; height: 92px; }
+  .wide .fake.map { right: 12px; top: 10px; width: 140px; height: 110px; }
+  .wide .fake.bar { left: 50%; bottom: 10px; transform: translateX(-50%); width: 300px; height: 70px; }
+  .tall .fake.hud { left: 8px; top: 8px; width: 150px; height: 70px; }
+  .tall .fake.map { right: 8px; top: 8px; width: 92px; height: 80px; }
+  .tall .fake.bar { left: 8px; bottom: 8px; width: calc(100% - 70px); height: 92px; }
+
+  /* ===== แผงเลือดมอน: โครงจาก #mobBar ของเกมเดิม สีกระดาษครีมของ REO ขนาด 300×50 ===== */
+  .mob { position: absolute; z-index: 2; top: 72px; left: 50%; transform: translateX(-50%); width: 300px; height: 50px; padding: 5px 9px 6px; display: grid; grid-template-rows: 18px 16px; gap: 3px;
+    background: var(--paper), var(--surface); border: 1px solid var(--interface-frame); border-radius: 12px; box-shadow: var(--lift); color: var(--text); pointer-events: none; }
+  .mob[hidden] { display: none; }
+  .tall .mob { top: auto; bottom: 110px; }
+  .mo-l1 { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+  .mo-tag { font-size: 11px; font-weight: 800; color: #b9771c; }
+  .mo-tag:empty { display: none; }
+  .mo-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  .mo-lv { font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 8px; background: var(--interface-active); color: var(--accent); line-height: 16px; }
+  .mo-el { --ec: #ccc; font-size: 10.5px; font-weight: 700; color: var(--ec); padding: 0 6px; border-radius: 8px; border: 1px solid var(--ec); line-height: 14px; filter: brightness(.82); }
+  .mo-st { display: flex; gap: 4px; margin-left: auto; }
+  .mo-st span { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 7px; color: #3b2b26; background: var(--c); line-height: 15px; }
+  .mo-hp { position: relative; height: 16px; border-radius: 8px; background: #8c6f6247; box-shadow: inset 0 1px 2px #5b40382e; }
+  .mo-hp i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
+  .mo-trail { background: linear-gradient(#fff, #ffd9d2); opacity: .95; }
+  .mo-fill { background: linear-gradient(#f59aa2, #d2525e); transition: width .08s linear; }
+  .mob.elite .mo-fill { background: linear-gradient(#ffd98a, #d4952b); }
+  .mo-t { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; font-size: 11px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #4a2b28, 0 0 3px #4a2b28; }
+  .mo-dmg { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .mo-d { position: absolute; top: -5px; font-size: 15px; font-weight: 800; color: #ffe08a; text-shadow: 0 0 3px #4a2b28, 0 1px 0 #4a2b28; animation: mo-dmg .95s ease-out forwards; }
+  @keyframes mo-dmg { 0% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), 6px) scale(.7); } 15% { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), -6px) scale(1.2); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -30px) scale(1); } }
+  .mob.hit .mo-hp { animation: mo-hit .22s; }
+  @keyframes mo-hit { 35% { box-shadow: 0 0 0 2px #fff; } }
+</style>
+</head>
+<body>
+<h1>ดราฟท์: แผงเลือดมอน 300×50 + Tab Lock เป้า + หลอด HP/SP ผู้เล่น</h1>
+<p>คลิกที่ฉากก่อนแล้วกด <kbd>Tab</kbd> เพื่อ Lock มอนที่ใกล้สุด กดซ้ำเพื่อวนไปตัวถัดไปตามระยะ <kbd>Shift</kbd>+<kbd>Tab</kbd> ย้อนกลับ และ <kbd>Esc</kbd> ปลด Lock ส่วนการคลิกมอนเท่ากับตี กล่องสีครีมในฉากเป็นตัวแทน HUD ของจริง</p>
+<div class="controls">
+  <button id="hit" type="button">ตีเป้าที่ Lock</button>
+  <button id="status" type="button">ใส่สถานะพิษ</button>
+  <button id="hurt" type="button">ผู้เล่นโดนตี −20%</button>
+  <button id="cast" type="button">ใช้ SP −20%</button>
+  <button id="heal" type="button">ฟื้น HP/SP เต็ม</button>
+</div>
+<div class="views">
+  <figure class="view"><figcaption>แนวนอน: แผงกลางด้านบน ห่างขอบบน 72px</figcaption>
+    <div class="screen wide" data-screen tabindex="0"><canvas></canvas><div class="fake hud">Character Card</div><div class="fake map">มินิแมพ</div><div class="fake bar">Hotkey / EXP</div></div></figure>
+  <figure class="view"><figcaption>แนวตั้ง: แผงย้ายมาอยู่เหนือแถบ Hotkey</figcaption>
+    <div class="screen tall" data-screen tabindex="0"><canvas></canvas><div class="fake hud">Card</div><div class="fake map">แมพ</div><div class="fake bar">Hotkey / EXP</div></div></figure>
+</div>
+<template id="mob-template">
+  <div class="mob" hidden><div class="mo-l1"><span class="mo-tag"></span><b class="mo-name"></b><span class="mo-lv"></span><span class="mo-el"></span><span class="mo-st"></span></div>
+    <div class="mo-hp"><i class="mo-trail"></i><i class="mo-fill"></i><span class="mo-t"></span><div class="mo-dmg"></div></div></div>
+</template>
+<script>
+"use strict";
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat("en-US");
+const elementInfo = { Fire: ["ไฟ", "#ff825a"], Poison: ["พิษ", "#bc77ec"], Earth: ["ดิน", "#d99a5b"], Water: ["น้ำ", "#53d3ff"] };
+const sprite = src => Object.assign(new Image(), { src: "../dist/sprites/editorial/" + src + ".png" });
+const monsters = [
+  { name: "วุ้นใยตาเดียว", level: 5, element: "Fire", elite: true, maxHp: 54, hp: 54, fx: .64, fy: .46, img: sprite("web-jelly-elite"), statuses: new Map() },
+  { name: "เห็ดเดินได้", level: 6, element: "Poison", elite: false, maxHp: 26, hp: 26, fx: .30, fy: .66, img: sprite("sporecap"), statuses: new Map() },
+  { name: "ตัวคลานเกราะวงแหวน", level: 7, element: "Earth", elite: false, maxHp: 31, hp: 31, fx: .80, fy: .70, img: sprite("ring-crawler"), statuses: new Map() },
+];
+const player = { fx: .48, fy: .6, hp: 1, sp: 1 };
+let locked = null, lastLocked = null, lastLockedAt = -1e9;
+
+/* ---- Tab Lock: เลือกเป้าตามระยะจากผู้เล่น ไม่เดินไปตี ---- */
+function lockNext(back) {
+  const alive = monsters.filter(m => m.hp > 0).sort((a, b) => Math.hypot(a.fx - player.fx, a.fy - player.fy) - Math.hypot(b.fx - player.fx, b.fy - player.fy));
+  if (!alive.length) return;
+  const i = alive.indexOf(locked);
+  locked = i < 0 ? alive[0] : alive[(i + (back ? alive.length - 1 : 1)) % alive.length];
+  lastLocked = locked; lastLockedAt = performance.now();
+}
+function unlock() { if (locked) { lastLocked = locked; lastLockedAt = performance.now(); } locked = null; }
+function shown() {
+  if (locked && locked.hp > 0) return locked;
+  if (lastLocked && lastLocked.hp > 0 && performance.now() - lastLockedAt < 5000) return lastLocked;
+  return null;
+}
+function hit(m, amount) {
+  if (!m || !m.hp) return;
+  locked = m; lastLocked = m; lastLockedAt = performance.now();
+  m.hp = Math.max(0, m.hp - amount); m.hitAt = performance.now();
+  if (!m.hp) { unlock(); lastLocked = null; setTimeout(() => { m.hp = m.maxHp; m.statuses.clear(); }, 1600); }
+}
+
+const screens = [...document.querySelectorAll("[data-screen]")].map(el => {
+  const panel = $("mob-template").content.firstElementChild.cloneNode(true);
+  el.append(panel);
+  const q = s => panel.querySelector(s);
+  const view = { el, canvas: el.querySelector("canvas"), panel, fill: q(".mo-fill"), trail: q(".mo-trail"), text: q(".mo-t"), dmg: q(".mo-dmg"), st: q(".mo-st"),
+    name: q(".mo-name"), lv: q(".mo-lv"), tag: q(".mo-tag"), elem: q(".mo-el"), current: null, prev: 0, trailPct: 1, hold: 0, n: 0 };
+  view.canvas.addEventListener("click", event => {
+    el.focus();
+    const r = view.canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
+    const m = monsters.find(m => m.hp && Math.abs(x - m.fx * r.width) < 34 && y < m.fy * r.height + 6 && y > m.fy * r.height - 70);
+    if (m) hit(m, 3 + Math.floor(Math.random() * 4)); else unlock();
+  });
+  el.addEventListener("keydown", event => {
+    if (event.key === "Tab") { event.preventDefault(); lockNext(event.shiftKey); }
+    if (event.key === "Escape") unlock();
+  });
+  return view;
+});
+
+function head(view, m) {
+  view.name.textContent = m.name;
+  view.lv.textContent = "Lv " + m.level;
+  view.tag.textContent = m.elite ? "★ Elite" : "";
+  const [label, color] = elementInfo[m.element];
+  view.elem.textContent = label;
+  view.elem.style.setProperty("--ec", color);
+  view.panel.classList.toggle("elite", m.elite);
+}
+function updatePanel(view, dt) {
+  const m = shown();
+  if (!m) { if (view.current) { view.current = null; view.panel.hidden = true; } return; }
+  if (m !== view.current) { view.current = m; view.prev = m.hp; view.trailPct = m.hp / m.maxHp; view.hold = 0; view.dmg.replaceChildren(); head(view, m); view.panel.hidden = false; }
+  const pct = Math.max(0, Math.min(1, m.hp / m.maxHp));
+  if (m.hp < view.prev - .4) {
+    const s = document.createElement("span");
+    s.className = "mo-d"; s.textContent = "-" + fmt.format(Math.round(view.prev - m.hp));
+    s.style.left = Math.max(6, Math.min(94, pct * 100)) + "%"; s.style.setProperty("--dx", ((view.n++ % 3) - 1) * 14 + "px");
+    view.dmg.append(s); setTimeout(() => s.remove(), 950);
+    while (view.dmg.children.length > 5) view.dmg.firstChild.remove();
+    view.hold = .4; view.panel.classList.remove("hit"); void view.panel.offsetWidth; view.panel.classList.add("hit");
+  }
+  if (m.hp > view.prev) view.trailPct = pct;
+  view.prev = m.hp;
+  if (view.hold > 0) view.hold -= dt; else view.trailPct = Math.max(pct, view.trailPct - dt * .7);
+  view.fill.style.width = (pct * 100).toFixed(1) + "%";
+  view.trail.style.width = (view.trailPct * 100).toFixed(1) + "%";
+  view.text.textContent = `${fmt.format(Math.ceil(m.hp))} / ${fmt.format(m.maxHp)}`;
+  const now = performance.now();
+  view.st.innerHTML = [...m.statuses].filter(([, s]) => s.until > now).map(([, s]) => `<span style="--c:${s.color}">${s.name} ${Math.ceil((s.until - now) / 1000)}s</span>`).join("");
+}
+
+/* ---- หลอด HP/SP ผู้เล่น: ติดกัน สีตาม % 3 ระดับ ---- */
+const hpColor = p => p > .5 ? "#78dc91" : p > .25 ? "#f2c94c" : "#ef5a5a";
+const spColor = p => p > .5 ? "#79caff" : p > .25 ? "#b79cff" : "#9a95a8";
+function meter(ctx, x, y, pct, color) {
+  const w = 56, left = x - w / 2;
+  ctx.fillStyle = color; ctx.fillRect(left + 1, y + 1, (w - 2) * Math.max(0, Math.min(1, pct)), 3);
+}
+function playerMeters(ctx, x, y) {
+  // กรอบเดียวสูง 9px: HP 3px, เส้นคั่น 1px, SP 3px
+  ctx.fillStyle = "#302430ee"; ctx.fillRect(x - 28, y, 56, 9);
+  meter(ctx, x, y, player.hp, hpColor(player.hp));
+  meter(ctx, x, y + 4, player.sp, spColor(player.sp));
+}
+function monsterMeter(ctx, x, y, m) {
+  ctx.fillStyle = "#302430ee"; ctx.fillRect(x - 28, y, 56, 5);
+  meter(ctx, x, y, m.hp / m.maxHp, "#ef7f88");
+}
+function label(ctx, text, x, y, color) {
+  ctx.font = `700 11px "Noto Sans Thai"`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(40,24,30,.85)"; ctx.lineWidth = 3; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function drawScene(view) {
+  const c = view.canvas, r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height, now = performance.now();
+  ctx.fillStyle = "#b08e7c"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1;
+  for (let i = -H; i < W; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i + H, 0); ctx.lineTo(i, H); ctx.stroke(); }
+  for (const m of monsters) {
+    const x = W * m.fx, y = H * m.fy, h = m.elite ? 58 : 44;
+    const wobble = m.hitAt && now - m.hitAt < 160 ? Math.sin(now * .09) * 2.2 : 0;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(x, y, 20, 6, 0, 0, TAU); ctx.fill();
+    if (m === locked) {   // วงเป้าที่ Lock ไว้ หมุนช้า ๆ
+      ctx.save(); ctx.strokeStyle = "#ffdf8a"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -now / 50;
+      ctx.beginPath(); ctx.ellipse(x, y + 2, 24, 9, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (m.img.complete && m.img.naturalWidth) { const w = m.img.naturalWidth / m.img.naturalHeight * h; ctx.globalAlpha = m.hp ? 1 : .25; ctx.drawImage(m.img, x - w / 2 + wobble, y - h, w, h); ctx.globalAlpha = 1; }
+    if (m.hp) { monsterMeter(ctx, x, y + 8, m); label(ctx, `${m.elite ? "Elite " : ""}${m.name} [LV.${m.level}]`, x, y + 25, m.elite ? "#ffd76a" : "#fff"); }
+  }
+  const px = W * player.fx, py = H * player.fy;
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(px, py, 15, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#e08a3c"; ctx.fillRect(px - 8, py - 40, 16, 28); ctx.fillStyle = "#f3d2b3"; ctx.beginPath(); ctx.arc(px, py - 48, 8, 0, TAU); ctx.fill();
+  playerMeters(ctx, px, py + 8);
+  label(ctx, "Tester", px, py + 26, "#fff");
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  for (const view of screens) { drawScene(view); updatePanel(view, dt); }
+  requestAnimationFrame(frame);
+}
+$("hit").addEventListener("click", () => hit(locked ?? monsters[0], 3 + Math.floor(Math.random() * 4)));
+$("status").addEventListener("click", () => { const m = locked ?? monsters[0]; locked = m; lastLocked = m; m.statuses.set("poison", { name: "ติดพิษ", color: "#b5ef82", until: performance.now() + 3000 }); });
+$("hurt").addEventListener("click", () => { player.hp = Math.max(0, player.hp - .2); });
+$("cast").addEventListener("click", () => { player.sp = Math.max(0, player.sp - .2); });
+$("heal").addEventListener("click", () => { player.hp = player.sp = 1; });
+requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>

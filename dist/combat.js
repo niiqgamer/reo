@@ -213,6 +213,7 @@ function monsterVisual(monster) {
       if (monster === attackTarget || monster.elite) {
         drawGroundRing(x, y + 2, width * 0.36, width * 0.13, monster.elite ? "#edb77b9a" : "#ece2f1a1", 1.6);
       }
+      if (monster === lockedTarget) drawLockRing(monster, x, y, width);
       if (monster.strikeAt) {
         drawGroundRing(x, y + 1, width * 0.43, width * 0.16, "#ff987d", 2.2);
       }
@@ -243,6 +244,7 @@ function chooseMonster(monster) {
   if (attackTarget === monster) return;
   clearCombatTarget();
   attackTarget = monster;
+  lockTarget(monster);
   nextChase = 0;
   route = [];
   marker = null;
@@ -362,6 +364,7 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   }
 
   if (attackTarget === target) attackTarget = null;
+  if (lockedTarget === target || rememberedTarget === target) unlockTarget(true);
   target.engaged = false;
   target.strikeAt = 0;
   target.chaseRoute = [];

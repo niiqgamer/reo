@@ -152,13 +152,19 @@ function labelChat() {
 // Lift the dock above the hotkey bar whenever the two would overlap.
 function placeChat() {
   if (chatGame.hidden) return;
-  const bar = document.querySelector(".bottom").getBoundingClientRect();
   const area = chatGame.getBoundingClientRect();
   chatDock.style.removeProperty("--chat-lift");
   const dock = chatDock.getBoundingClientRect();
-  if (dock.left < bar.right && dock.right > bar.left) {
-    chatDock.style.setProperty("--chat-lift", Math.ceil(area.bottom - bar.top + 6) + "px");
+  // In portrait the monster HP panel also sits above the hotkey bar, so the chat stacks above it.
+  const panel = document.querySelector("#monster-panel");
+  const blockers = [document.querySelector(".bottom")];
+  if (chatGame.dataset.layout === "portrait" && !panel.hidden) blockers.push(panel);
+  let lift = 0;
+  for (const blocker of blockers) {
+    const box = blocker.getBoundingClientRect();
+    if (dock.left < box.right && dock.right > box.left) lift = Math.max(lift, Math.ceil(area.bottom - box.top + 6));
   }
+  if (lift) chatDock.style.setProperty("--chat-lift", lift + "px");
 }
 
 function clearChat() {

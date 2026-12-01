@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "reo-static",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\nique\\AppData\\Local\\Temp\\claude\\4edeb782f6edc48f\\f35e4d29-0caf-4f1f-a497-ed4f5e211c26\\scratchpad\\serve.ps1"],
+      "port": 8765
+    }
+  ]
+}
