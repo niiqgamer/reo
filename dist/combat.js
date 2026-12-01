@@ -346,7 +346,7 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
     const mitigation = Math.min(.65, defense / (defense + 40));
     amount = Math.max(1, Math.round(amount * (1 - mitigation)));
   }
-  addCombatText(target, combatNumberFormat.format(amount), target === player ? "#ff545c" : color, critical);
+  addCombatText(target, amount, color, critical);
   if (target === player) {
     progress.hp = Math.max(0, progress.hp - amount);
     if (!progress.hp) {

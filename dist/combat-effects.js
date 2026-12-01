@@ -16,6 +16,12 @@ const criticalEffects = {
   },
 };
 const combatNumberFormat = new Intl.NumberFormat("en-US");
+const damageDigitColors = ["#edd088", "#ed9b81", "#b1c795", "#ec9caf", "#f0b47d", "#a5c7db", "#f4dea0", "#de8e81", "#91bfc0", "#c0afd6"];
+const incomingDamageColor = "#ed525b";
+const damageTextStroke = 3;
+const damageTextStrokeColor = "#402a31";
+const damageNumberRasterScale = 2;
+let damagePaperGrain;
 const combatPixelPattern = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const criticalTextDuration = 1150;
 const criticalImpactDuration = 1000;
@@ -42,7 +48,7 @@ let combatShakeUntil = 0;
 let combatShakeFrame = -1;
 let combatShakeOffset = [0, 0];
 
-document.fonts?.load('800 28px "Noto Sans Thai"', "18 Critical! คริติคอล! เกินพิกัด! ติดพิษ ไฟไหม้ เย็นจัด มึนงง โดนสาป แข็งเป็นหิน").catch(() => {});
+document.fonts?.load('800 28px "Noto Sans Thai"', "0123456789, Critical! คริติคอล! เกินพิกัด! ติดพิษ ไฟไหม้ เย็นจัด มึนงง โดนสาป แข็งเป็นหิน").catch(() => {});
 
 const combatClamp = value => Math.min(1, Math.max(0, value));
 const combatLerp = (from, to, amount) => from + (to - from) * amount;
@@ -128,15 +134,135 @@ function drawLevelUps() {
   }
 }
 
-function addCombatText(target, text, color, critical = "") {
-  const previous = combatText.findLast(entry => entry.target === target && frameTime - entry.startedAt < 360);
-  const lane = previous ? (previous.lane + 1) % 3 : 0;
+function addCombatText(target, value, color, critical = "") {
+  const damage = typeof value === "number";
+  const previous = combatText.findLast(entry =>
+    entry.target === target && Boolean(entry.stack) === damage && frameTime - entry.startedAt < 360
+  );
+  const lane = previous ? (previous.lane + 1) % (damage ? 4 : 3) : 0;
   const style = criticalEffects[critical];
+  const duration = style ? criticalTextDuration : 760;
+  let stack;
+  if (damage) {
+    const prior = lane ? previous.stack : null;
+    let x = Math.round(Math.random() * 28 - 14);
+    if (prior && Math.abs(x - prior.x) < 6) x = prior.x + (prior.x < 0 ? 8 : -8);
+    stack = {
+      x,
+      y: prior ? prior.y + 11 + Math.floor(Math.random() * 6) : 0,
+      startedAt: prior?.startedAt ?? frameTime,
+      duration: prior?.duration ?? duration,
+      lift: prior?.lift ?? (style ? 36 : 27),
+    };
+  }
   if (combatText.length >= 48) combatText.shift();
   combatText.push({
-    target, text, color: style?.color ?? color, style, lane, drift: style ? (Math.random() - .5) * 18 : 0,
-    startedAt: frameTime, duration: style ? criticalTextDuration : 760,
+    target, text: damage ? combatNumberFormat.format(value) : value, color: style?.color ?? color,
+    style, lane, stack, drift: style ? (Math.random() - .5) * 18 : 0, startedAt: frameTime, duration,
   });
+}
+
+function makeDamagePaperGrain() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const brush = canvas.getContext("2d");
+  const image = brush.createImageData(canvas.width, canvas.height);
+  let seed = 1;
+  for (let index = 0; index < image.data.length; index += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const tone = seed >>> 31 ? 255 : 0;
+    image.data.set([tone, tone, tone, seed >>> 26 & 31], index);
+  }
+  brush.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function paintDamageText(text, size, solidColor, splitDigits = false) {
+  const scale = damageNumberRasterScale;
+  const font = `800 ${size}px ${gameFont}`;
+  const canvas = document.createElement("canvas");
+  const brush = canvas.getContext("2d");
+  brush.font = font;
+  const padding = damageTextStroke + 1;
+  let advance = 0;
+  let previousDigit = false;
+  let previousColor = -1;
+  const glyphs = Array.from(splitDigits ? text : [text], (character, column) => {
+    const digit = splitDigits && character >= "0" && character <= "9";
+    const metrics = brush.measureText(character);
+    if (digit && previousDigit) advance -= size * .09;
+    const x = padding + advance + metrics.actualBoundingBoxLeft;
+    advance += metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+    if (splitDigits && !digit) advance += size * .08;
+    previousDigit = digit;
+    let color = solidColor ?? "#f4dea0";
+    if (digit && !solidColor) {
+      const choices = damageDigitColors.length - (previousColor >= 0 ? 1 : 0);
+      let index = Math.floor(Math.random() * choices);
+      if (previousColor >= 0 && index >= previousColor) index++;
+      previousColor = index;
+      color = damageDigitColors[index];
+    }
+    const y = size + (digit ? (column % 2 ? 1 : -1) * size * .04 : 0);
+    return { character, x, y, color };
+  });
+  canvas.width = Math.ceil((advance + padding * 2) * scale);
+  canvas.height = size * 2 * scale;
+  const layer = document.createElement("canvas");
+  layer.width = canvas.width;
+  layer.height = canvas.height;
+  const ink = layer.getContext("2d");
+  ink.font = `800 ${size * scale}px ${gameFont}`;
+  ink.textBaseline = "middle";
+  ink.lineWidth = damageTextStroke * scale;
+  ink.lineJoin = "round";
+  ink.strokeStyle = damageTextStrokeColor;
+  damagePaperGrain ??= makeDamagePaperGrain();
+  const paper = ink.createPattern(damagePaperGrain, "repeat");
+
+  for (const [index, { character, x, y, color }] of glyphs.entries()) {
+    const drawGlyph = () => ink.fillText(character, x * scale, y * scale);
+    if (index > 0) {
+      ink.fillStyle = "#000";
+      ink.save();
+      ink.shadowColor = "rgba(47, 27, 18, .47)";
+      ink.shadowBlur = size * .085 * scale;
+      ink.shadowOffsetX = -size * .045 * scale;
+      ink.shadowOffsetY = size * .055 * scale;
+      drawGlyph();
+      ink.restore();
+      ink.globalCompositeOperation = "destination-out";
+      drawGlyph();
+      brush.globalCompositeOperation = "source-atop";
+      brush.drawImage(layer, 0, 0);
+      brush.globalCompositeOperation = "source-over";
+      ink.clearRect(0, 0, layer.width, layer.height);
+      ink.globalCompositeOperation = "source-over";
+    }
+    ink.fillStyle = color;
+    drawGlyph();
+    ink.globalCompositeOperation = "source-atop";
+    ink.fillStyle = paper;
+    ink.fillRect(0, 0, layer.width, layer.height);
+    ink.globalCompositeOperation = "destination-over";
+    ink.strokeText(character, x * scale, y * scale);
+    brush.drawImage(layer, 0, 0);
+    ink.clearRect(0, 0, layer.width, layer.height);
+    ink.globalCompositeOperation = "source-over";
+  }
+  return canvas;
+}
+
+function drawDamageNumber(entry, size) {
+  const solidColor = entry.target === player ? incomingDamageColor : entry.style?.color;
+  const image = entry.number ??= paintDamageText(entry.text, size, solidColor, true);
+  drawDamageTextImage(image);
+}
+
+function drawDamageTextImage(image, y = 0) {
+  const width = image.width / damageNumberRasterScale;
+  const height = image.height / damageNumberRasterScale;
+  ctx.drawImage(image, -width / 2, y - height / 2, width, height);
 }
 
 function drawCombatText() {
@@ -146,35 +272,42 @@ function drawCombatText() {
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#0d0c11";
   const still = reduceMotion?.matches;
-  const labelFont = gameFont;
   for (const entry of combatText) {
     const age = combatClamp((frameTime - entry.startedAt) / entry.duration);
     const [x, y] = project(entry.target.x, entry.target.y);
     const monster = entry.target === player ? null : monsterDimensions(entry.target);
+    const height = monster ? monster.height + monster.hover + 28 : 93;
+    const stack = entry.stack;
+    const textX = x + (stack?.x ?? [0, -25, 25][entry.lane]);
+    const rise = stack ? stack.lift * combatEaseOut(combatClamp((frameTime - stack.startedAt) / stack.duration))
+      : combatEaseOut(age) * 27;
+    const textY = y - height - (stack?.y ?? 0) - (still ? 0 : rise);
     if (entry.style) {
-      drawCriticalNumber(entry, age, x + [0, -25, 25][entry.lane], y - (monster ? monster.height + monster.hover : 65), still);
+      drawCriticalNumber(entry, age, textX, textY, still);
       continue;
     }
-    const height = monster ? monster.height + monster.hover + 28 : 93;
     const scale = age < .075 ? combatLerp(.55, 1.19, combatEaseOut(age / .075))
       : combatLerp(1.19, 1, combatEaseOut(combatClamp((age - .075) / .065)));
-    const lift = still ? 0 : combatEaseOut(age) * 27;
     ctx.save();
-    ctx.translate(x + [0, -25, 25][entry.lane], y - height - lift);
+    ctx.translate(textX, textY);
     if (!still) ctx.scale(scale, scale);
     ctx.globalAlpha = Math.min(1, (1 - age) / .26);
-    ctx.fillStyle = entry.color;
-    ctx.font = `800 22px ${labelFont}`;
-    ctx.lineWidth = 4.2;
-    ctx.strokeText(entry.text, 0, 0);
-    ctx.fillText(entry.text, 0, 0);
+    if (stack) {
+      drawDamageNumber(entry, 22);
+    } else {
+      ctx.fillStyle = entry.color;
+      ctx.font = `800 22px ${gameFont}`;
+      ctx.lineWidth = 4.2;
+      ctx.strokeText(entry.text, 0, 0);
+      ctx.fillText(entry.text, 0, 0);
+    }
     ctx.restore();
   }
   ctx.restore();
 }
 
 // Pops from 0.1x to 1.5x and settles at 1x while tilting -12°, 8°, -5°, 3° and back to level.
-function drawCriticalNumber(entry, age, x, top, still) {
+function drawCriticalNumber(entry, age, x, y, still) {
   const eased = combatEaseOut(age);
   const phase = (from, to) => (age - from) / (to - from);
   const scale = still ? 1 : age < .09 ? .1 + 1.4 * phase(0, .09) : age < .16 ? 1.5 - .5 * phase(.09, .16) : 1;
@@ -183,20 +316,16 @@ function drawCriticalNumber(entry, age, x, top, still) {
   const size = 30;
   ctx.save();
   ctx.globalAlpha = age < .05 && !still ? age / .05 : age > .7 ? (1 - age) / .3 : 1;
-  ctx.translate(x + (still ? 0 : entry.drift * eased), top - 16 - (still ? 0 : eased * 36));
+  ctx.translate(x + (still ? 0 : entry.drift * eased), y);
   ctx.rotate(tilt * Math.PI / 180);
   ctx.scale(scale, scale);
-  ctx.strokeStyle = "rgba(13,18,48,.92)";
-  ctx.fillStyle = entry.color;
-  ctx.font = `700 ${size}px ${gameFont}`;
-  ctx.lineWidth = 5;
-  ctx.strokeText(entry.text, 0, 0);
-  ctx.fillText(entry.text, 0, 0);
+  drawDamageNumber(entry, size);
   const label = entry.style.labels[language.value] ?? entry.style.labels.en;
-  ctx.font = `700 12px ${gameFont}`;
-  ctx.lineWidth = 3.5;
-  ctx.strokeText(label, 0, -size * .78);
-  ctx.fillText(label, 0, -size * .78);
+  if (entry.labelText !== label) {
+    entry.labelImage = paintDamageText(label, 12, entry.style.color);
+    entry.labelText = label;
+  }
+  drawDamageTextImage(entry.labelImage, -size * .78);
   ctx.restore();
 }
 
@@ -234,7 +363,13 @@ function drawCombatStatusText(view) {
     const monster = target === player ? null : monsterDimensions(target);
     const combatTextHeight = monster ? monster.height + monster.hover + 28 : 93;
     const extraRoom = target === player && levelTextVisible ? 62 : 0;
-    const above = groundY - combatTextHeight - 63 - extraRoom;
+    let damageClearance = 63;
+    for (const hit of combatText) {
+      if (hit.target === target && hit.stack) {
+        damageClearance = Math.max(damageClearance, hit.stack.y + hit.stack.lift + (hit.style ? 34 : 14));
+      }
+    }
+    const above = groundY - combatTextHeight - damageClearance - extraRoom;
     const fitsAbove = above - (entries.length - 1) * rowHeight >= view.top + 24;
     const below = Math.min(groundY + 28, view.bottom - 14 - (entries.length - 1) * rowHeight);
     for (const [index, entry] of entries.entries()) {

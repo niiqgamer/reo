@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- saved from url=(0070)file:///C:/Users/nique/AppData/Local/Temp/reo-damage-font-preview.html -->
+<html lang="th"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวอย่างเลขดาเมจ REO</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background: #f7f2e8; color: #30372c; font-family: "Noto Sans Thai", Tahoma, sans-serif; margin: 0; }
+  main { width: min(100% - 32px, 1050px); margin: auto; padding: clamp(28px, 7vw, 78px) 0; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.25rem); }
+  button { min-height: 44px; border: 0; border-radius: 12px; background: #39483a; color: #fffdf5; padding: 10px 18px; font: inherit; font-weight: bold; cursor: pointer; }
+  button:hover { background: #526350; }
+  button:focus-visible { outline: 3px solid #846025; outline-offset: 4px; }
+  .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  section { background: #fffaf0; border: 1px solid #d9d0bf; border-radius: 18px; overflow: hidden; }
+  h2 { margin: 0; padding: 16px; font-size: 1rem; }
+  canvas { display: block; width: 100%; aspect-ratio: 440 / 270; height: auto; background: #212c28; }
+  @media (max-width: 640px) { .examples { grid-template-columns: 1fr; } }
+</style>
+</head><body><main>
+  <header>
+    <h1>ตัวอย่างเลขดาเมจ REO</h1>
+    <button id="shuffle" type="button">สุ่มตำแหน่งใหม่</button>
+  </header>
+  <div class="examples">
+    <section>
+      <h2>1. ตัวเลขในฮิตเดียวกันคนละสี</h2>
+      <canvas id="by-digit" role="img" aria-label="ดาเมจ 12,680, 8,042 และ 3,915 แต่ละหลักคนละสี" width="440" height="270"></canvas>
+    </section>
+    <section>
+      <h2>2. ฮิตละสี</h2>
+      <canvas id="by-hit" role="img" aria-label="ดาเมจ 12,680, 8,042 และ 3,915 แต่ละฮิตใช้สีเดียวกัน" width="440" height="270"></canvas>
+    </section>
+  </div>
+</main>
+<script>
+  const width = 440;
+  const height = 270;
+  const density = Math.min(window.devicePixelRatio || 1, 3);
+  const font = '900 78px "Arial Black", "DejaVu Sans", system-ui, sans-serif';
+  const hits = ["3915", "8042", "12680"];
+  const digitColors = ["#edd088", "#ed9b81", "#b1c795", "#ec9caf", "#f0b47d", "#a5c7db", "#f4dea0", "#de8e81", "#91bfc0", "#c0afd6"];
+  const hitColors = ["#eac66e", "#ecaa7b", "#e992a5"];
+  const integer = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+  function setup(canvas = document.createElement("canvas")) {
+    canvas.width = Math.round(width * density);
+    canvas.height = Math.round(height * density);
+    const context = canvas.getContext("2d");
+    context.scale(canvas.width / width, canvas.height / height);
+    context.font = font;
+    return context;
+  }
+
+  const byDigit = setup(document.getElementById("by-digit"));
+  const byHit = setup(document.getElementById("by-hit"));
+  const glyph = setup();
+  const shadow = setup();
+  const grain = document.createElement("canvas");
+  grain.width = grain.height = 96;
+  const grainContext = grain.getContext("2d");
+  const pixels = grainContext.createImageData(grain.width, grain.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const tone = Math.random() < .5 ? 0 : 255;
+    pixels.data.set([tone, tone, tone, integer(0, 23)], i);
+  }
+  grainContext.putImageData(pixels, 0, 0);
+  const paper = glyph.createPattern(grain, "repeat");
+  const overlap = 6;
+
+  function getLayout() {
+    let baseline = 223;
+    return hits.map((value, row) => {
+      let cursor = 0;
+      const digits = Array.from(value, (digit, column) => {
+        const metrics = glyph.measureText(digit);
+        const left = metrics.actualBoundingBoxLeft;
+        const right = metrics.actualBoundingBoxRight;
+        const x = cursor + left;
+        cursor += left + right - overlap;
+        return { digit, x, y: baseline + (column % 2 === 0 ? -3 : 3) + integer(-2, 2) };
+      });
+      const origin = width / 2 + integer(-39, 39) - (cursor + overlap) / 2;
+      baseline -= integer(45, 52);
+      return { row, origin, digits };
+    });
+  }
+
+  function drawDigit(target, digit, x, y, color) {
+    glyph.clearRect(0, 0, width, height);
+    glyph.fillStyle = color;
+    glyph.fillText(digit, x, y);
+    glyph.globalCompositeOperation = "source-atop";
+    glyph.fillStyle = paper;
+    glyph.fillRect(0, 0, width, height);
+    glyph.globalCompositeOperation = "source-over";
+
+    shadow.clearRect(0, 0, width, height);
+    shadow.save();
+    shadow.shadowColor = "rgba(42, 25, 16, .45)";
+    shadow.shadowBlur = 5 * density;
+    shadow.shadowOffsetX = -1.2 * density;
+    shadow.shadowOffsetY = 2 * density;
+    shadow.fillText(digit, x, y);
+    shadow.restore();
+    shadow.globalCompositeOperation = "destination-out";
+    shadow.fillText(digit, x, y);
+    shadow.globalCompositeOperation = "source-over";
+
+    // Cast the shadow only over digits that have already been painted.
+    target.globalCompositeOperation = "source-atop";
+    target.drawImage(shadow.canvas, 0, 0, width, height);
+    target.globalCompositeOperation = "source-over";
+    target.drawImage(glyph.canvas, 0, 0, width, height);
+  }
+
+  function render() {
+    const layout = getLayout();
+    byDigit.clearRect(0, 0, width, height);
+    byHit.clearRect(0, 0, width, height);
+    for (const { row, origin, digits } of layout) {
+      for (const { digit, x, y } of digits) {
+        drawDigit(byDigit, digit, origin + x, y, digitColors[Number(digit)]);
+        drawDigit(byHit, digit, origin + x, y, hitColors[row]);
+      }
+    }
+  }
+
+  document.getElementById("shuffle").addEventListener("click", render);
+  render();
+</script>
+</body></html>

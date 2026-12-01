@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REO · ทดลองเส้นขอบเลขดาเมจ</title>
+  <style>
+    @font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto%20sans%20th/NotoSansThai-ExtraBold.ttf"); font-weight: 800; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4eee3; color: #302e29; font: 16px/1.5 "Noto Sans Thai", Tahoma, sans-serif; }
+    main { width: min(100% - 32px, 1100px); margin: 0 auto; padding: clamp(24px, 6vw, 72px) 0; }
+    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: clamp(23px, 4vw, 32px); }
+    button { min-height: 44px; border: 0; border-radius: 10px; padding: 10px 16px; background: #39483a; color: #fffaf0; font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #825822; outline-offset: 4px; }
+    .examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    figure { margin: 0; overflow: hidden; border: 1px solid #d5c9b6; border-radius: 14px; background: #fffbf2; }
+    figcaption { padding: 10px 14px; font-weight: 800; }
+    canvas { display: block; width: 100%; height: auto; background: #808a6b url("reo-loading/field-a.webp") center / cover; }
+    @media (max-width: 960px) { .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .examples { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>ทดลองเส้นขอบเลขดาเมจ</h1>
+      <button type="button" id="shuffle">สุ่มสีและตำแหน่งฮิต</button>
+    </header>
+    <div class="examples">
+      <figure>
+        <figcaption>Stroke 0px</figcaption>
+        <canvas data-stroke="0" role="img" aria-label="ตัวอย่างดาเมจและป้ายโจมตีพิเศษ ไม่มีเส้นขอบ"></canvas>
+      </figure>
+      <figure>
+        <figcaption>Stroke 1px</figcaption>
+        <canvas data-stroke="1" role="img" aria-label="ตัวอย่างดาเมจและป้ายโจมตีพิเศษ เส้นขอบ 1 พิกเซล"></canvas>
+      </figure>
+      <figure>
+        <figcaption>Stroke 2px</figcaption>
+        <canvas data-stroke="2" role="img" aria-label="ตัวอย่างดาเมจและป้ายโจมตีพิเศษ เส้นขอบ 2 พิกเซล"></canvas>
+      </figure>
+      <figure>
+        <figcaption>Stroke 3px</figcaption>
+        <canvas data-stroke="3" role="img" aria-label="ตัวอย่างดาเมจและป้ายโจมตีพิเศษ เส้นขอบ 3 พิกเซล"></canvas>
+      </figure>
+      <figure>
+        <figcaption>Stroke 4px</figcaption>
+        <canvas data-stroke="4" role="img" aria-label="ตัวอย่างดาเมจและป้ายโจมตีพิเศษ เส้นขอบ 4 พิกเซล"></canvas>
+      </figure>
+    </div>
+  </main>
+  <script src="../dist/combat-effects.js"></script>
+  <script>
+    const width = 408;
+    const height = 246;
+    const density = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+    const incomingRed = "#ed525b";
+    const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+    const font = size => `800 ${size}px "Noto Sans Thai", sans-serif`;
+    const canvases = Array.from(document.querySelectorAll("canvas[data-stroke]"));
+
+    function makeBrush(canvas = document.createElement("canvas")) {
+      canvas.width = width * density;
+      canvas.height = height * density;
+      const brush = canvas.getContext("2d");
+      brush.scale(density, density);
+      brush.textBaseline = "middle";
+      return brush;
+    }
+
+    const displays = canvases.map(makeBrush);
+    const ink = makeBrush();
+    const paper = ink.createPattern(makeDamagePaperGrain(), "repeat");
+    paper.setTransform(new DOMMatrix().scale(.5));
+
+    function numberGlyphs(value, x, y, size, solidColor) {
+      ink.font = font(size);
+      let cursor = 0;
+      let previousColor;
+      const glyphs = Array.from(value, (text, index) => {
+        const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right } = ink.measureText(text);
+        const choices = damageDigitColors.filter(color => color !== previousColor);
+        const color = solidColor ?? choices[randomInt(0, choices.length - 1)];
+        const glyph = { text, x: cursor + left, y: y + (index % 2 ? 1 : -1), size, color };
+        cursor += left + right - size * .09;
+        previousColor = color;
+        return glyph;
+      });
+      return glyphs.map(glyph => ({ ...glyph, x: glyph.x + x - (cursor + size * .09) / 2 }));
+    }
+
+    function label(text, x, y, color) {
+      const size = 19;
+      ink.font = font(size);
+      return { text, x: x - ink.measureText(text).width / 2, y, size, color };
+    }
+
+    function drawGlyph(display, glyph, stroke) {
+      const { text, x, y, size, color } = glyph;
+      const fill = () => ink.fillText(text, x, y);
+      const stamp = () => display.drawImage(ink.canvas, 0, 0, width, height);
+      ink.font = font(size);
+      ink.fillStyle = "#000";
+      ink.save();
+      ink.shadowColor = "rgba(47, 27, 18, .42)";
+      ink.shadowBlur = 2.5 * density;
+      ink.shadowOffsetX = -1 * density;
+      ink.shadowOffsetY = 1.5 * density;
+      fill();
+      ink.restore();
+      ink.globalCompositeOperation = "destination-out";
+      fill();
+      display.globalCompositeOperation = "source-atop";
+      stamp();
+      display.globalCompositeOperation = "source-over";
+      ink.clearRect(0, 0, width, height);
+      ink.globalCompositeOperation = "source-over";
+      ink.fillStyle = color;
+      fill();
+      ink.globalCompositeOperation = "source-atop";
+      ink.fillStyle = paper;
+      ink.fillRect(0, 0, width, height);
+      if (stroke) {
+        ink.globalCompositeOperation = "destination-over";
+        ink.lineWidth = stroke;
+        ink.lineJoin = "round";
+        ink.strokeStyle = "#402a31";
+        ink.strokeText(text, x, y);
+      }
+      stamp();
+      ink.clearRect(0, 0, width, height);
+      ink.globalCompositeOperation = "source-over";
+    }
+
+    function render() {
+      let rowY = 101;
+      const stack = ["3915", "8042", "12680"].flatMap(value => {
+        const row = numberGlyphs(value, 102 + randomInt(-16, 16), rowY, 31);
+        rowY -= randomInt(16, 21);
+        return row;
+      });
+      const glyphs = [
+        ...stack,
+        ...numberGlyphs("182", 306, 69, 31, incomingRed),
+        label("Critical!", 102, 155, "#f6ce79"),
+        ...numberGlyphs("18420", 102, 189, 38),
+        label("Overload!", 306, 155, "#f3a879"),
+        ...numberGlyphs("26880", 306, 189, 38),
+      ];
+      displays.forEach(display => {
+        const stroke = Number(display.canvas.dataset.stroke);
+        display.clearRect(0, 0, width, height);
+        glyphs.forEach(glyph => drawGlyph(display, glyph, stroke));
+      });
+    }
+
+    document.getElementById("shuffle").addEventListener("click", render);
+    document.fonts.load(font(31), "0123456789 Critical! Overload!").then(render, render);
+  </script>
+</body>
+</html>
