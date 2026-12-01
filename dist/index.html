@@ -128,9 +128,12 @@
       </button>
     </div>
     <div class="scene-loading" id="scene-loading" role="status" hidden>
-      <span class="scene-loading-indicator" aria-hidden="true"></span>
       <p id="scene-loading-message"></p>
       <strong id="scene-loading-name"></strong>
+      <div class="scene-loading-bar">
+        <div class="scene-loading-track" id="scene-loading-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="scene-loading-fill"></span></div>
+        <div class="scene-loading-detail"><span id="scene-loading-step"></span><span id="scene-loading-percent">0%</span></div>
+      </div>
     </div>
     <section class="location" id="location" aria-live="polite" hidden>
       <span class="location-mark" aria-hidden="true">◆</span>

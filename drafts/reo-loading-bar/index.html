@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REO · ดราฟท์แถบโหลด</title>
+  <link rel="stylesheet" href="../../dist/style.css">
+  <style>
+    :root { --paper: url("../../dist/sprites/editorial/paper-grain.png"); }
+    body.bar-draft {
+      margin: 0; min-height: 100dvh; padding: 18px clamp(12px, 3vw, 32px) 32px; box-sizing: border-box;
+      background: #e7bda8; color: #56372f; font-family: var(--game-font);
+      display: block; overflow: auto;
+    }
+    .bar-draft *, .bar-draft *::before, .bar-draft *::after { box-sizing: border-box; }
+    .draft-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+    .draft-head h1 { margin: 0; font-size: 1.25rem; }
+    .draft-head p { margin: 0; font-size: .9rem; color: #6e5147; }
+    .draft-head button {
+      margin-inline-start: auto; min-height: 36px; padding: 4px 14px; border: 1px solid #ad7a6566; border-radius: 10px;
+      background: #fff9ef; color: #56372f; font: inherit; cursor: pointer;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+    .option { display: grid; gap: 8px; }
+    .option h2 { margin: 0; font-size: 1rem; }
+    .option h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-inline-end: 6px; border-radius: 8px; background: #6a443e; color: #fff1e0; font-size: .85rem; }
+    .option > p { margin: 0; font-size: .85rem; color: #6e5147; }
+
+    /* Same backdrop as the in-game #scene-loading */
+    .stage {
+      position: relative; height: 290px; border-radius: 18px; overflow: hidden;
+      display: grid; place-content: center; justify-items: center; gap: 8px;
+      background: var(--paper), radial-gradient(ellipse at 50% 42%, #fff1da, #e6b5a5);
+      color: #6a443e; text-align: center; box-shadow: 0 8px 24px #60424b3e;
+    }
+    .stage .msg { margin: 0; color: #79564e; font-size: .875rem; }
+    .stage .name { font-size: 1.75rem; font-weight: 800; }
+    .stage .step { margin: 0; min-height: 1.2em; color: #8a6a60; font-size: .8rem; }
+    .pct { font-variant-numeric: tabular-nums; }
+
+    /* A — thin line */
+    .bar-a { width: min(320px, 70vw); margin-top: 6px; }
+    .bar-a .track { height: 6px; border-radius: 999px; background: #c69b8855; overflow: hidden; }
+    .bar-a .fill { height: 100%; width: calc(var(--p) * 1%); border-radius: inherit; background: #748e6c; transition: width 160ms linear; }
+    .bar-a .row { display: flex; justify-content: space-between; margin-top: 5px; font-size: .78rem; color: #79564e; }
+
+    /* B — rounded-square pips */
+    .bar-b { display: flex; gap: 6px; margin-top: 8px; }
+    .bar-b i {
+      width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #c69b88; background: #fff6ea80;
+      transition: background-color 160ms, border-color 160ms, transform 160ms;
+    }
+    .bar-b i.on { background: #748e6c; border-color: #5f7758; }
+    .bar-b i.head { transform: scale(1.12); background: #a9bf9c; border-color: #748e6c; }
+
+    /* C — warp ring */
+    .bar-c { position: relative; width: 96px; height: 96px; margin-bottom: 2px; }
+    .bar-c svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .bar-c .ring-track { fill: none; stroke: #c69b8855; stroke-width: 6; }
+    .bar-c .ring-fill { fill: none; stroke: #4fa6d8; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 160ms linear; filter: drop-shadow(0 0 4px #7fd0ff99); }
+    .bar-c .pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.15rem; font-weight: 800; color: #3f6f8d; }
+
+    /* D — thick paper pill with step text inside */
+    .bar-d {
+      position: relative; width: min(380px, 78vw); height: 26px; margin-top: 8px; border-radius: 999px; overflow: hidden;
+      background: var(--paper), #f3dcc8; border: 1px solid #b8896b; box-shadow: inset 0 1px 3px #6a443e33;
+    }
+    .bar-d .fill {
+      position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); transition: width 160ms linear;
+      background: var(--paper), linear-gradient(180deg, #9cb48f, #748e6c);
+    }
+    .bar-d .fill::after {
+      content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, #ffffff55 50%, transparent 70%);
+      background-size: 200% 100%; animation: sheen 1.4s linear infinite;
+    }
+    .bar-d .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: .78rem; font-weight: 700; color: #4d3a35; }
+    @keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+    /* E — crystal marker riding the bar */
+    .bar-e { position: relative; width: min(340px, 72vw); margin-top: 22px; }
+    .bar-e .track { height: 8px; border-radius: 999px; background: #c69b8855; }
+    .bar-e .fill { height: 100%; width: calc(var(--p) * 1%); border-radius: inherit; background: linear-gradient(90deg, #8f7bb5, #6fb2c9); transition: width 160ms linear; }
+    .bar-e .gem {
+      position: absolute; top: -17px; left: calc(var(--p) * 1%); width: 16px; height: 22px; translate: -50% 0;
+      background: linear-gradient(160deg, #e9fbff, #7fd0e6 45%, #6a7fc4); clip-path: polygon(50% 0, 100% 35%, 72% 100%, 28% 100%, 0 35%);
+      transition: left 160ms linear; filter: drop-shadow(0 2px 2px #4a2e3255);
+    }
+    .bar-e .row { display: flex; justify-content: space-between; margin-top: 6px; font-size: .78rem; color: #79564e; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bar-d .fill::after { animation: none; }
+      .bar-a .fill, .bar-b i, .bar-c .ring-fill, .bar-d .fill, .bar-e .fill, .bar-e .gem { transition: none; }
+    }
+  </style>
+</head>
+<body class="bar-draft">
+  <header class="draft-head">
+    <h1>ดราฟท์แถบโหลดตอนเปลี่ยนแมพ</h1>
+    <p>พื้นหลังเหมือนหน้าโหลดในเกมตอนนี้ · ความเร็วจำลองจากขั้นตอนจริง (โหลดภาพ → วาดพื้น → จัดวางฉาก)</p>
+    <button id="replay" type="button">เล่นใหม่</button>
+  </header>
+
+  <main class="grid">
+    <section class="option">
+      <h2><b>A</b>เส้นบางเรียบ</h2>
+      <p>เส้นสีเขียวเสจบาง ๆ ใต้ชื่อแมพ พร้อมเปอร์เซ็นต์และขั้นตอน เรียบที่สุด</p>
+      <div class="stage">
+        <p class="msg">กำลังโหลดฉาก</p>
+        <strong class="name">Gadolinium</strong>
+        <div class="bar-a"><div class="track"><div class="fill"></div></div><div class="row"><span class="step"></span><span class="pct"></span></div></div>
+      </div>
+    </section>
+
+    <section class="option">
+      <h2><b>B</b>ช่องสี่เหลี่ยมจัตุรัส 10 ช่อง</h2>
+      <p>ช่องจัตุรัสขอบมนติดทีละช่อง เข้ากับช่อง Hotkey และไอเทมในเกม</p>
+      <div class="stage">
+        <p class="msg">กำลังโหลดฉาก</p>
+        <strong class="name">Gadolinium</strong>
+        <div class="bar-b"></div>
+        <p class="step"></p>
+      </div>
+    </section>
+
+    <section class="option">
+      <h2><b>C</b>วงแหวน Warp</h2>
+      <p>วงแหวนสีฟ้าแบบเดียวกับจุด Warp วิ่งรอบเปอร์เซ็นต์ แทนตัวหมุนเดิม</p>
+      <div class="stage">
+        <div class="bar-c">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="42"/><circle class="ring-fill" cx="50" cy="50" r="42"/></svg>
+          <span class="pct"></span>
+        </div>
+        <p class="msg">กำลังโหลดฉาก</p>
+        <strong class="name">Gadolinium</strong>
+        <p class="step"></p>
+      </div>
+    </section>
+
+    <section class="option">
+      <h2><b>D</b>หลอดกระดาษหนา</h2>
+      <p>หลอดกว้างลายกระดาษแบบเดียวกับหลอด HP/SP มีแสงวิ่ง ขั้นตอนอยู่ในหลอด</p>
+      <div class="stage">
+        <p class="msg">กำลังโหลดฉาก</p>
+        <strong class="name">Gadolinium</strong>
+        <div class="bar-d"><div class="fill"></div><div class="label"><span class="step"></span><span class="pct"></span></div></div>
+      </div>
+    </section>
+
+    <section class="option">
+      <h2><b>E</b>คริสตัลนำทาง</h2>
+      <p>หลอดไล่สีม่วงหม่นไปฟ้า มีคริสตัลธาตุหายากเลื่อนตามปลายหลอด</p>
+      <div class="stage">
+        <p class="msg">กำลังโหลดฉาก</p>
+        <strong class="name">Gadolinium</strong>
+        <div class="bar-e"><span class="gem"></span><div class="track"><div class="fill"></div></div><div class="row"><span class="step"></span><span class="pct"></span></div></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+    const pips = document.querySelector(".bar-b");
+    for (let i = 0; i < 10; i++) pips.append(document.createElement("i"));
+    const ring = document.querySelector(".ring-fill");
+    const circumference = 2 * Math.PI * 42;
+    ring.style.strokeDasharray = circumference;
+
+    // Weighted like the real work: images 0–60%, ground paint 60–90%, objects + first frame 90–100%.
+    const steps = [
+      { until: 60, label: "กำลังโหลดภาพ", ms: 900 },
+      { until: 90, label: "กำลังวาดพื้นแผนที่", ms: 700 },
+      { until: 100, label: "กำลังจัดวางฉาก", ms: 350 },
+    ];
+    let timer;
+    function render(p, label) {
+      document.documentElement.style.setProperty("--p", p.toFixed(1));
+      for (const el of document.querySelectorAll(".pct")) el.textContent = Math.round(p) + "%";
+      for (const el of document.querySelectorAll(".step")) el.textContent = label;
+      [...pips.children].forEach((pip, i) => {
+        const filled = p >= (i + 1) * 10;
+        pip.classList.toggle("on", filled);
+        pip.classList.toggle("head", !filled && p > i * 10);
+      });
+      ring.style.strokeDashoffset = circumference * (1 - p / 100);
+    }
+    function play() {
+      clearTimeout(timer);
+      let p = 0, index = 0, from = 0;
+      render(0, steps[0].label);
+      const tick = () => {
+        const step = steps[index];
+        const chunk = (step.until - from) / (step.ms / 160) * (0.6 + Math.random() * 0.8);
+        p = Math.min(step.until, p + chunk);
+        if (p >= step.until) { from = step.until; index++; }
+        if (index >= steps.length) { render(100, "พร้อมแล้ว"); timer = setTimeout(play, 1600); return; }
+        render(p, steps[index].label);
+        timer = setTimeout(tick, 160);
+      };
+      timer = setTimeout(tick, 160);
+    }
+    document.querySelector("#replay").addEventListener("click", play);
+    play();
+  </script>
+</body>
+</html>

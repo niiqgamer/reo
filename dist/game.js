@@ -2,7 +2,7 @@
 
 const translations = {
   th: {
-    world: "เมือง Gadolinium คลิกหรือแตะพื้นเพื่อเดิน", region: "เขตตั้งถิ่นฐาน", town: "เมืองตลาดท่าอวกาศ", loadingScene: "กำลังโหลดฉาก",
+    world: "เมือง Gadolinium คลิกหรือแตะพื้นเพื่อเดิน", region: "เขตตั้งถิ่นฐาน", town: "เมืองตลาดท่าอวกาศ", loadingScene: "กำลังโหลดฉาก", loadingImages: "กำลังโหลดภาพ", loadingGround: "กำลังวาดพื้นแผนที่", loadingObjects: "กำลังจัดวางฉาก", loadingReady: "พร้อมแล้ว",
     hint: "คลิกหรือแตะพื้นเพื่อเดิน", character: "ตัวละคร", inventory: "กระเป๋า", quests: "ภารกิจ", map: "แผนที่",
     language: "ภาษา", orientation: "สลับแนวนอนและแนวตั้ง", theme: "สลับโหมดสว่างและสลัว", close: "ปิดหน้าต่าง",
     menu: "เมนูเกม", recruit: "นักสำรวจฝึกหัด", level: "เลเวล 1", empty: "กระเป๋ายังว่าง",
@@ -35,7 +35,7 @@ const translations = {
     combatPower: "พลังต่อสู้ (CP)", noCombatPower: "ยังไม่มีค่าพลังต่อสู้", backToCharacter: "‹ ตัวละคร",
   },
   en: {
-    world: "Gadolinium town. Click or tap the ground to walk.", region: "Settlement", town: "Spaceport market town", loadingScene: "Loading area",
+    world: "Gadolinium town. Click or tap the ground to walk.", region: "Settlement", town: "Spaceport market town", loadingScene: "Loading area", loadingImages: "Loading images", loadingGround: "Painting ground", loadingObjects: "Placing scenery", loadingReady: "Ready",
     hint: "Click or tap the ground to walk", character: "Character", inventory: "Inventory", quests: "Quests", map: "Map",
     language: "Language", orientation: "Switch landscape or portrait layout", theme: "Switch light or dim mode", close: "Close window",
     menu: "Game menu", recruit: "Explorer recruit", level: "Level 1", empty: "Your inventory is empty",
@@ -68,7 +68,7 @@ const translations = {
     combatPower: "Combat Power (CP)", noCombatPower: "Combat Power unavailable", backToCharacter: "‹ Character",
   },
   ja: {
-    world: "ガドリニウムの街。地面をクリックまたはタップして移動。", region: "居住区", town: "宇宙港の市場街", loadingScene: "エリアを読み込み中",
+    world: "ガドリニウムの街。地面をクリックまたはタップして移動。", region: "居住区", town: "宇宙港の市場街", loadingScene: "エリアを読み込み中", loadingImages: "画像を読み込み中", loadingGround: "地面を描画中", loadingObjects: "風景を配置中", loadingReady: "準備完了",
     hint: "地面をクリックまたはタップして移動", character: "キャラクター", inventory: "持ち物", quests: "クエスト", map: "マップ",
     language: "言語", orientation: "横画面と縦画面を切り替える", theme: "ライトと薄暗いモードを切り替える", close: "ウィンドウを閉じる",
     menu: "ゲームメニュー", recruit: "見習い探索者", level: "レベル 1", empty: "持ち物はまだありません",
@@ -135,6 +135,11 @@ const locationDirection = document.querySelector("#location-direction");
 const loadingScreen = document.querySelector("#scene-loading");
 const loadingMessage = document.querySelector("#scene-loading-message");
 const loadingName = document.querySelector("#scene-loading-name");
+const loadingTrack = document.querySelector("#scene-loading-track");
+const loadingStep = document.querySelector("#scene-loading-step");
+const loadingPercent = document.querySelector("#scene-loading-percent");
+// Keep the bar on screen long enough to read, even when the area is already prepared.
+const minimumLoadingMs = 450;
 const iona = npcs.find(npc => npc.role === "guide");
 const ionaButton = document.querySelector("#iona");
 const archetypeDialog = document.querySelector("#archetype-dialog");
@@ -412,11 +417,17 @@ function paintLandingDeck(brush) {
   }
 }
 
-function paintGround(brush, map) {
-  paintBasalt(brush, map, Math.ceil(Math.max(map.width, map.height) / 2) + 20);
-  if (map === town) paintLandingDeck(brush);
-  paintStreets(brush, map);
+// Ground layers paint one at a time so loading can yield to the browser between them.
+function groundLayers(map) {
+  return [
+    brush => paintBasalt(brush, map, Math.ceil(Math.max(map.width, map.height) / 2) + 20),
+    ...(map === town ? [paintLandingDeck] : []),
+    brush => paintStreets(brush, map),
+    brush => paintGroundMarks(brush, map),
+  ];
+}
 
+function paintGroundMarks(brush, map) {
   const [portalX, portalY] = project(map.portal.x, map.portal.y);
   ellipse(portalX, portalY, 54, 24, "#90749170", brush);
   drawGroundRing(portalX, portalY, 50, 21, "#ffe3c5c7", 1.6, brush);
@@ -449,7 +460,7 @@ function paintGround(brush, map) {
   flat(brush, x + 0.14, y + 0.14, w - 0.28, d - 0.28, "#8f67701d", "#e6b176a0");
 }
 
-async function bakeGround(map) {
+async function bakeGround(map, step = async () => {}) {
   // Keep map art independent of the viewport and display pixel ratio.
   const bleedX = 320;
   const bleedY = 256;
@@ -462,10 +473,15 @@ async function bakeGround(map) {
   const brush = surface.getContext("2d");
   brush.fillStyle = groundColor;
   brush.fillRect(0, 0, width, height);
-  brush.save();
-  brush.translate(-left, -top);
-  paintGround(brush, map);
-  brush.restore();
+  const layers = groundLayers(map);
+  await step(0);
+  for (const [index, paint] of layers.entries()) {
+    brush.save();
+    brush.translate(-left, -top);
+    paint(brush);
+    brush.restore();
+    await step((index + 1) / (layers.length + 1));
+  }
 
   // Fade the off-map overscan into the backdrop at extreme zoom or aspect ratios.
   const fade = 128;
@@ -1185,15 +1201,35 @@ function saveCurrentPosition() {
 
 function updateLoadingText() {
   if (!sceneLoading) return;
-  loadingMessage.textContent = translations[language.value].loadingScene;
+  const strings = translations[language.value];
+  const percent = Math.round(sceneLoading.progress * 100);
+  loadingMessage.textContent = strings.loadingScene;
   loadingName.textContent = sceneLoading.map.name;
+  loadingStep.textContent = strings[sceneLoading.step];
+  loadingPercent.textContent = percent + "%";
+  loadingTrack.style.setProperty("--progress", percent);
+  loadingTrack.setAttribute("aria-valuenow", percent);
 }
 
 function setSceneLoading(transition) {
   sceneLoading = transition;
   game.dataset.loading = String(Boolean(transition));
   loadingScreen.hidden = !transition;
+  // Reset while hidden so the next load starts from an empty bar without animating back.
+  if (!transition) loadingTrack.style.setProperty("--progress", 0);
   updateLoadingText();
+}
+
+function setLoadingProgress(transition, fraction, step) {
+  if (sceneLoading !== transition) return;
+  transition.progress = Math.max(transition.progress, Math.min(fraction, 1));
+  transition.step = step;
+  updateLoadingText();
+}
+
+// Resolve after the browser has painted a frame, so loading work never blocks a whole update.
+function nextPaint() {
+  return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
 function waitForSprite(image) {
@@ -1205,7 +1241,9 @@ function waitForSprite(image) {
   });
 }
 
-async function prepareArea(map) {
+// Progress shares: images 0–60%, ground 60–90%, scenery 90–95%, first frame 95–100%.
+async function prepareArea(map, report = () => {}) {
+  report(0, "loadingImages");
   if (map === town) await editorialAvatar.ready;
   const names = [
     "terrain-surface-1", "terrain-surface-3", ...avatarSpriteNames,
@@ -1214,11 +1252,21 @@ async function prepareArea(map) {
       ? [...townArt, "autumn-tree", "town-seam-rock", "terrain-surface-0", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
       : ["terrain-surface-2", "terrain-trail", ...species.flatMap(({ id }) => [id, id + "-elite"])]),
   ];
-  await Promise.all(names.map(name => waitForSprite(sprites[name])));
-  const ground = await bakeGround(map).catch(error => {
+  let loaded = 0;
+  await Promise.all(names.map(async name => {
+    await waitForSprite(sprites[name]);
+    report(0.6 * ++loaded / names.length, "loadingImages");
+  }));
+  await nextPaint();
+  const ground = await bakeGround(map, async fraction => {
+    report(0.6 + 0.3 * fraction, "loadingGround");
+    await nextPaint();
+  }).catch(error => {
     console.error("Unable to rasterize area ground", map.id, error);
     return null;
   });
+  report(0.9, "loadingObjects");
+  await nextPaint();
   const [warpX, warpY] = project(map.portal.x, map.portal.y);
   const objects = [
     ...terrainSprites(map),
@@ -1230,7 +1278,8 @@ async function prepareArea(map) {
 
 async function changeZone(next, destination, { viaWarp = false, initial = false } = {}) {
   if (!activeCharacter || sceneLoading) return false;
-  const transition = { map: next };
+  const transition = { map: next, progress: 0, step: "loadingImages" };
+  const report = (fraction, step) => setLoadingProgress(transition, fraction, step);
   const changedMap = !initial && next !== zone;
   sceneLoading = transition;
   locationNotice.hidden = true;
@@ -1258,13 +1307,14 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
     warpFlashUntil = 0;
   }
   setSceneLoading(transition);
+  const shownAt = performance.now();
   // Give the loading overlay a paint before preparing the map on the main thread.
-  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await nextPaint();
   if (sceneLoading !== transition) return false;
   if (!areaScenes.get(next)?.ground) {
     let scene;
     try {
-      scene = await prepareArea(next);
+      scene = await prepareArea(next, report);
     } catch (error) {
       console.error("Unable to prepare area", next.id, error);
       scene = { ground: null, objects: [] };
@@ -1282,9 +1332,23 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   minimapName.textContent = zone.name;
   clearActionStatus();
   paintProgress();
-  // Paint the destination behind the loading overlay before revealing it.
+  // Paint the destination behind the opaque overlay for two frames, so first-use image
+  // uploads stall here instead of on the first visible frame.
+  report(0.95, "loadingObjects");
+  game.dataset.loading = "reveal";
+  for (let pass = 0; pass < 2; pass++) {
+    drawScene();
+    drawMap(overview, overviewMaps.get(zone));
+    await nextPaint();
+    if (sceneLoading !== transition) return false;
+  }
+  report(1, "loadingReady");
+  // Let the bar reach 100% and stay readable on quick loads.
+  const settle = reduceMotion?.matches ? 0 : 180;
+  await new Promise(resolve => setTimeout(resolve, Math.max(settle, shownAt + minimumLoadingMs - performance.now())));
+  if (sceneLoading !== transition) return false;
+  frameTime = performance.now();
   drawScene();
-  drawMap(overview, overviewMaps.get(zone));
   setSceneLoading(null);
   if (changedMap) showLocation();
   const mapName = zone.name;

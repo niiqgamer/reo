@@ -134,16 +134,12 @@ button { background: none; border: 0; }
 .game[data-loading="true"] > :not(.scene-loading) { visibility: hidden; }
 .scene-loading p { margin: 0; color: #79564e; font-size: 0.875rem; }
 .scene-loading strong { font-size: clamp(1.25rem, 5cqw, 2rem); }
-.scene-loading-indicator {
-  width: 26px;
-  height: 26px;
-  border: 2px solid #c69b88;
-  border-top-color: #8a6358;
-  border-radius: 50%;
-  animation: scene-load-spin 800ms linear infinite;
-}
-@keyframes scene-load-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .scene-loading-indicator { animation: none; } }
+.scene-loading-bar { width: min(320px, 70cqw); margin-top: 6px; }
+.scene-loading-track { height: 6px; border-radius: 999px; background: #c69b8855; overflow: hidden; }
+.scene-loading-track span { display: block; height: 100%; width: calc(var(--progress, 0) * 1%); border-radius: inherit; background: #748e6c; transition: width 160ms linear; }
+.scene-loading-detail { display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; color: #79564e; font-size: 0.78rem; }
+#scene-loading-percent { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .scene-loading-track span { transition: none; } }
 .location { position: absolute; z-index: 1; top: 12%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; color: #5b4038; text-align: center; pointer-events: none; }
 .location.is-fading { opacity: 0; transition: opacity 650ms ease-out; }
 .location h1 { margin: 3px 0; font: 800 clamp(29px, 5cqw, 51px)/1.25 var(--game-font); }
