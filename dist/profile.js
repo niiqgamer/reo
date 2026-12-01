@@ -8,7 +8,7 @@ const draftText = {
     rosterHint: "ดับเบิลคลิก แตะสองครั้ง หรือกด Enter ที่การ์ดเพื่อเข้าเกม", savedCharacters: "ตัวละครจากเซฟเดิม", rosterFull: "สร้างตัวละครครบ 3 ช่องแล้ว",
     createCharacter: "สร้างตัวละคร", selectCharacter: "เลือกตัวละคร", characterName: "ชื่อตัวละคร", explorer: "นักสำรวจ", male: "ชาย", female: "หญิง",
     hairstyle: "ทรงผม", hairColor: "สีผม", eyeColor: "สีตา", avatarPreview: "ตัวอย่างตัวละคร", enterWorld: "เข้าเกม",
-    faceLabel: "หน้าตา", sitDown: "นั่ง", standUp: "ลุกขึ้น",
+    faceLabel: "หน้าตา", sitDown: "นั่ง", standUp: "ยืน",
     femaleWaveLayered: "ลอนประบ่า (ค่าเริ่มต้น)", femaleRoundedBob: "บ๊อบงุ้ม", femaleHighPony: "หางม้าสูง",
     femaleDoubleBun: "มวยคู่", femaleSideBraid: "เปียเฉียง",
     resetSaves: "ลบเซฟเกม", confirmResetSaves: "ยืนยันลบเซฟ",

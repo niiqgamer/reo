@@ -1,0 +1,345 @@
+{
+  "name": "sit1",
+  "id": null,
+  "pose": {
+    "model": "explorer",
+    "facing": 0,
+    "offsets": {},
+    "angles": {
+      "hips": [
+        0,
+        0,
+        0
+      ],
+      "chest": [
+        0,
+        0,
+        0
+      ],
+      "head": [
+        0,
+        0,
+        0
+      ],
+      "armR": [
+        0,
+        0,
+        0
+      ],
+      "elbowR": [
+        0,
+        0,
+        0
+      ],
+      "handR": [
+        0,
+        0,
+        0
+      ],
+      "legR": [
+        0,
+        0,
+        0
+      ],
+      "kneeR": [
+        0,
+        0,
+        0
+      ],
+      "footR": [
+        0,
+        0,
+        0
+      ],
+      "armL": [
+        0,
+        0,
+        0
+      ],
+      "elbowL": [
+        0,
+        0,
+        0
+      ],
+      "handL": [
+        0,
+        0,
+        0
+      ],
+      "legL": [
+        0,
+        0,
+        0
+      ],
+      "kneeL": [
+        0,
+        0,
+        0
+      ],
+      "footL": [
+        0,
+        0,
+        0
+      ]
+    },
+    "yaw": 24,
+    "pitch": 7,
+    "pieceTransforms": {
+      "1": {
+        "x": 3,
+        "y": 4,
+        "angle": 13,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "2": {
+        "x": -15,
+        "y": 118,
+        "angle": -9,
+        "size": 100,
+        "orbitX": -0.3056347156345076,
+        "orbitY": 4.1165427286654515
+      },
+      "3": {
+        "x": -4,
+        "y": 6,
+        "angle": 13,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "4": {
+        "x": 10,
+        "y": -3,
+        "angle": -20,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "5": {
+        "x": -5,
+        "y": -20,
+        "angle": -83.27089503117284,
+        "size": 86,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "6": {
+        "x": 7,
+        "y": -12,
+        "angle": -137.03015677288704,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "7": {
+        "x": 3,
+        "y": 0,
+        "angle": 41,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "8": {
+        "x": 0,
+        "y": 0,
+        "angle": 116.72022429886684,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "9": {
+        "x": 0,
+        "y": 0,
+        "angle": -5,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "10": {
+        "x": 0,
+        "y": 0,
+        "angle": -20,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "11": {
+        "x": 0,
+        "y": 0,
+        "angle": 7,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "12": {
+        "x": 0,
+        "y": 0,
+        "angle": 19.3099324740202,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "13": {
+        "x": 0,
+        "y": 0,
+        "angle": 48.95224035210212,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      },
+      "14": {
+        "x": 0,
+        "y": 0,
+        "angle": 13.318654679070718,
+        "size": 100,
+        "orbitX": 0,
+        "orbitY": 0
+      }
+    },
+    "bridgeOverrides": {
+      "7": {
+        "width": 143,
+        "thickness": 125,
+        "reach": 34
+      },
+      "8": {
+        "width": 151,
+        "thickness": 151,
+        "reach": 48
+      },
+      "12": {
+        "width": 131,
+        "thickness": 129,
+        "reach": 34
+      },
+      "13": {
+        "width": 132,
+        "thickness": 126,
+        "reach": 34
+      }
+    },
+    "duration": 1.5,
+    "keys": [
+      {
+        "time": 0,
+        "parts": {
+          "1": {
+            "x": 3,
+            "y": 4,
+            "angle": 13,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "2": {
+            "x": -15,
+            "y": 118,
+            "angle": -9,
+            "size": 100,
+            "orbitX": -0.3056347156345076,
+            "orbitY": 4.1165427286654515
+          },
+          "3": {
+            "x": -4,
+            "y": 6,
+            "angle": 13,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "4": {
+            "x": 10,
+            "y": -3,
+            "angle": -20,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "5": {
+            "x": -5,
+            "y": -20,
+            "angle": -83.27089503117284,
+            "size": 86,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "6": {
+            "x": 7,
+            "y": -12,
+            "angle": -137.03015677288704,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "7": {
+            "x": 3,
+            "y": 0,
+            "angle": 41,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "8": {
+            "x": 0,
+            "y": 0,
+            "angle": 116.72022429886684,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "9": {
+            "x": 0,
+            "y": 0,
+            "angle": -5,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "10": {
+            "x": 0,
+            "y": 0,
+            "angle": -20,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "11": {
+            "x": 0,
+            "y": 0,
+            "angle": 7,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "12": {
+            "x": 0,
+            "y": 0,
+            "angle": 19.3099324740202,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "13": {
+            "x": 0,
+            "y": 0,
+            "angle": 48.95224035210212,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          },
+          "14": {
+            "x": 0,
+            "y": 0,
+            "angle": 13.318654679070718,
+            "size": 100,
+            "orbitX": 0,
+            "orbitY": 0
+          }
+        }
+      }
+    ]
+  },
+  "assets": []
+}

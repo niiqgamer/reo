@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PoseStudio · เทียบการเคลื่อนไหว</title>
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+  <main>
+    <header><h1>เทียบการเคลื่อนไหว</h1><span>PoseStudio · ดราฟต์</span></header>
+    <nav id="clips" aria-label="เลือกท่า"></nav>
+    <section class="stage" aria-label="ตัวอย่างพร้อมกัน">
+      <figure><figcaption>ต้นแบบ</figcaption><canvas id="original" width="450" height="470"></canvas></figure>
+      <figure><figcaption>ปรับแล้ว</figcaption><canvas id="polished" width="450" height="470"></canvas></figure>
+    </section>
+    <p id="note" role="status">กำลังโหลดตัวละคร…</p>
+    <fieldset id="controls" disabled>
+      <div class="transport">
+        <button id="play">เล่น</button>
+        <label>ความเร็ว <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select></label>
+        <button id="flip" aria-pressed="false">หันซ้าย</button>
+        <label><input id="useMesh" type="checkbox" checked> Mesh ทั้ง 8 ข้อ</label>
+        <button id="save">ดาวน์โหลดท่าที่ปรับ</button>
+      </div>
+      <label class="range">เวลา <output id="clock"></output><input id="time" type="range" min="0" max="1" step=".001" value="0"></label>
+      <label class="range">น้ำหนักการปรับ <output id="weight"></output><input id="amount" type="range" min="0" max="100" value="100"></label>
+    </fieldset>
+  </main>
+  <script src="../../tools/posestudio/explorer-art.js"></script>
+  <script src="../../tools/posestudio/idle1.js"></script>
+  <script src="../../tools/posestudio/walk1.js"></script>
+  <script src="../../tools/posestudio/attack1.js"></script>
+  <script src="../../tools/posestudio/beginner-sit.js"></script>
+  <script src="../../tools/posestudio/combo1.js"></script>
+  <script src="../../tools/posestudio/editor.js"></script>
+  <script src="../../tools/posestudio/mesh.js"></script>
+  <script src="motion.js"></script>
+  <script src="review.js"></script>
+</body>
+</html>

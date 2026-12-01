@@ -76,18 +76,19 @@ section {min-height:0}
 }
 .bridge-heading {display:flex;align-items:center;gap:5px;justify-content:space-between}
 .bridge-heading strong {flex:1;text-align:center;line-height:1.15}
-.bridge-heading label,#bridgeFields label {margin:0}
+.bridge-heading label,#bridgeFields label,#meshFields label {margin:0}
 .bridge-heading input[type=checkbox] {vertical-align:middle}
 .bridge-heading button {padding:2px 6px}
-#bridgeFields {display:grid;grid-template-columns:63px minmax(0,1fr) 48px;gap:3px;align-items:center;margin:6px 0}
-#bridgeFields input {width:100%;min-width:0;margin:0}
-#bridgeFields input[type=number] {padding:1px 3px}
-#bridgeFields input[type=range] {accent-color:var(--accent)}
+#bridgeFields,#meshFields {display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:3px;align-items:center;margin:6px 0}
+#bridgeFields input,#meshFields input {width:100%;min-width:0;margin:0}
+#bridgeFields input[type=number],#meshFields input[type=number] {padding:1px 3px}
+#bridgeFields input[type=range],#meshFields input[type=range] {accent-color:var(--accent)}
+#meshTools {margin-top:3px}
 #bridgeUnavailable {margin:4px 0 0}
 @media(max-height:620px) {
   #bridgePanel {top:3px;left:3px;padding:4px;font-size:11px}
-  #bridgeFields {margin:2px 0;gap:1px}
-  #bridgeFields input[type=number] {height:21px;line-height:1}
+  #bridgeFields,#meshFields {margin:2px 0;gap:1px}
+  #bridgeFields input[type=number],#meshFields input[type=number] {height:19px;line-height:1}
   .bridge-heading {line-height:1.15}
   .bridge-heading button {line-height:1.15;padding:2px 5px}
 }

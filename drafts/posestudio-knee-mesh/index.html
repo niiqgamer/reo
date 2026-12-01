@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PoseStudio · ทดลอง Mesh เข่า</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Mesh Deform · เข่าขาใกล้</h1>
+      <p>ตัวอย่างจาก walk1 ใช้เวลาและมุมเข่าเดียวกันทั้งสองภาพ</p>
+    </header>
+    <div class="compare">
+      <figure><figcaption>รอยต่อเดิม</figcaption><canvas id="before" width="432" height="432" aria-label="เข่าด้วยรอยต่อเดิม"></canvas></figure>
+      <figure><figcaption>Mesh Deform</figcaption><canvas id="after" width="432" height="432" aria-label="เข่าด้วยตาข่ายที่งอตามขา"></canvas></figure>
+    </div>
+    <div class="controls">
+      <button type="button" id="play" aria-pressed="false" disabled>เล่น walk1</button>
+      <label class="control" for="time">เวลา <output id="timeValue"></output>
+        <input id="time" type="range" min="0" max=".96" step=".01" disabled>
+      </label>
+      <label class="control" for="bend">งอเข่าเพิ่ม <output id="bendValue"></output>
+        <input id="bend" type="range" min="-35" max="35" value="0" disabled>
+      </label>
+      <label class="control" for="span">ช่วงที่ยืด <output id="spanValue"></output>
+        <input id="span" type="range" min="12" max="38" value="30" disabled>
+      </label>
+      <label><input type="checkbox" id="wire"> แสดงตาข่าย</label>
+      <label><input type="checkbox" id="focus" checked> ซูมเข่า</label>
+    </div>
+    <p role="status" id="notice">กำลังโหลดภาพตัวละคร…</p>
+  </main>
+  <script src="../../tools/posestudio/explorer-art.js"></script>
+  <script src="../../tools/posestudio/editor.js"></script>
+  <script src="../../tools/posestudio/walk1.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

@@ -47,25 +47,30 @@ function installMotionProjects(){
   const projects=[
     typeof idle1Project==='undefined'?null:idle1Project,
     typeof attack1Project==='undefined'?null:attack1Project,
-    typeof walk1Project==='undefined'?null:walk1Project
+    typeof walk1Project==='undefined'?null:walk1Project,
+    typeof beginnerSitProject==='undefined'?null:beginnerSitProject,
+    typeof combo1Project==='undefined'?null:combo1Project
   ];
   let changed=false;
   for(const project of projects.filter(Boolean)){
     const index=library.findIndex(entry=>entry.id===project.id);
     const existing=library[index];
-    const {id,name,duration,keys,thumbnail,replacesKeysHashes=[]}=project;
+    const {id,name,duration,keys,thumbnail,bridgeOverrides,previewTime=0,replacesKeysHashes=[]}=project;
     if(existing){
       const previous=existing.pose;
       const stock=previous?.model==='explorer'&&existing.name===name&&previous.duration===duration&&
         !previous.rootPivot&&!Object.keys(previous.rigPivots||{}).length&&
         !Object.keys(previous.assetSlots||{}).length&&!Object.keys(previous.bridgeOverrides||{}).length&&
+        !Object.keys(previous.meshJoints||{}).length&&
         previous.joinEnabled===undefined&&previous.joinReach===undefined;
       if(!stock||!previous.keys||!replacesKeysHashes.includes(motionKeysHash(previous.keys)))continue;
     }
-    const entry={id,name,thumbnail,time:0,pose:{
+    const preview=keys.find(key=>key.time===previewTime)||keys[0];
+    const entry={id,name,thumbnail,time:preview.time,pose:{
       ...neutral(),
       ...(existing?.pose.projectState?{projectState:existing.pose.projectState}:{}),
-      duration,keys:copy(keys),pieceTransforms:copy(keys[0].parts)
+      ...(bridgeOverrides?{bridgeOverrides:copy(bridgeOverrides)}:{}),
+      duration,keys:copy(keys),pieceTransforms:copy(preview.parts)
     }};
     if(existing)library[index]=entry;
     else library.push(entry);
@@ -370,6 +375,8 @@ function motionSheet(name){
   if(clip==='idle1')return renderGameSheet(28,false,2);
   if(clip==='attack1')return renderGameSheet(17,true,2,144);
   if(clip==='walk1')return renderGameSheet(24,false,2);
+  if(clip==='beginner-sit')return renderGameSheet(17,true,2,128,129);
+  if(clip==='combo1')return renderGameSheet(41,true,2,144,undefined,184);
   return renderGameSheet();
 }
 el('downloadSheet')?.addEventListener('click',()=>{

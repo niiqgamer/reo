@@ -13,7 +13,7 @@ const translations = {
     dispatcher: "เจ้าหน้าที่ลานจอด", attendant: "ยามประตูสำรวจ", guide: "เจ้าหน้าที่แนะนำเมือง", resident: "ชาวเมือง",
     homes: "เขตที่พัก", main: "เมนูหลัก", appearance: "แสงหน้าจอ", combatShake: "สั่นกล้องตอนโจมตี", layout: "แนวจอ", skills: "สกิล",
     showLight: "สว่าง", showDim: "สลัว", landscape: "แนวนอน", portrait: "แนวตั้ง",
-    entering: "เข้าสู่", leaving: "ออกจาก", zoomIn: "ซูมเข้าแผนที่", zoomOut: "ซูมออกแผนที่",
+    entering: "เข้าสู่", leaving: "ออกจาก", zoomIn: "ซูมเข้าแผนที่", zoomOut: "ซูมออกแผนที่", minimapHide: "ซ่อนแผนที่ย่อ", minimapShow: "แสดงแผนที่ย่อ", selfMenu: "คำสั่งตัวละคร",
     zoomLevels: ["ใกล้มาก", "ใกล้", "ปกติ", "ไกล", "ไกลมาก", "World Map"],
     editSlots: "จัดวางสกิล", moreRows: "แสดงหรือซ่อนแถวสกิลเพิ่ม", chooseSkill: "เลือกสกิลสำหรับปุ่ม",
     clearSkill: "ล้างช่อง", emptySkill: "ช่องว่าง", usedSkill: "ทดลองใช้",
@@ -46,7 +46,7 @@ const translations = {
     dispatcher: "Landing Dispatcher", attendant: "Gate Attendant", guide: "City Guide", resident: "Resident",
     homes: "Residential District", main: "Main Menu", appearance: "Appearance", combatShake: "Combat Camera Shake", layout: "Layout", skills: "Skills",
     showLight: "Light", showDim: "Dim", landscape: "Landscape", portrait: "Portrait",
-    entering: "Entering", leaving: "Leaving", zoomIn: "Zoom in on map", zoomOut: "Zoom out on map",
+    entering: "Entering", leaving: "Leaving", zoomIn: "Zoom in on map", zoomOut: "Zoom out on map", minimapHide: "Hide minimap", minimapShow: "Show minimap", selfMenu: "Character actions",
     zoomLevels: ["Very Near", "Near", "Normal", "Far", "Very Far", "World Map"],
     editSlots: "Edit slots", moreRows: "Show or hide extra skill rows", chooseSkill: "Choose a skill for",
     clearSkill: "Clear slot", emptySkill: "Empty slot", usedSkill: "Tested",
@@ -79,7 +79,7 @@ const translations = {
     dispatcher: "着陸場管制員", attendant: "遠征門の警備員", guide: "街の案内人", resident: "住民",
     homes: "居住区", main: "メインメニュー", appearance: "明るさ", combatShake: "戦闘時の画面揺れ", layout: "画面向き", skills: "スキル",
     showLight: "ライト", showDim: "薄暗い", landscape: "横画面", portrait: "縦画面",
-    entering: "到着", leaving: "出発", zoomIn: "マップを拡大", zoomOut: "マップを縮小",
+    entering: "到着", leaving: "出発", zoomIn: "マップを拡大", zoomOut: "マップを縮小", minimapHide: "ミニマップを隠す", minimapShow: "ミニマップを表示", selfMenu: "キャラクター操作",
     zoomLevels: ["最接近", "近く", "標準", "遠く", "最遠", "World Map"],
     editSlots: "スキルを配置", moreRows: "追加スキル列の表示切替", chooseSkill: "スキルを選択",
     clearSkill: "解除", emptySkill: "空きスロット", usedSkill: "試用",
@@ -153,8 +153,13 @@ const idle1Atlas = new Image();
 idle1Atlas.src = "sprites/editorial-avatar/idle1-sheet.png";
 const attack1Atlas = new Image();
 attack1Atlas.src = "sprites/editorial-avatar/attack1-sheet.png";
+const combo1Atlas = new Image();
+combo1Atlas.src = "sprites/editorial-avatar/combo1-sheet.png";
+const combo1Art = {frames:41,width:144,height:184,resolution:2};
 const walk1Atlas = new Image();
 walk1Atlas.src = "sprites/editorial-avatar/walk1-sheet.png";
+const beginnerSitAtlas = new Image();
+beginnerSitAtlas.src = "sprites/editorial-avatar/beginner-sit-sheet.png";
 let idle1StartedAt;
 const playerArtWidth = 264;
 const playerArtHeight = 208;
@@ -194,6 +199,21 @@ hudFold.addEventListener("click", () => {
   setHudMini(mini);
   writeSave("character-card-mini", mini);
 });
+const minimapFold = document.querySelector("#minimap-fold");
+function setMinimapHidden(hidden) {
+  document.querySelector(".minimap").classList.toggle("is-folded", hidden);
+  document.querySelector("#minimap-body").hidden = hidden;
+  minimapFold.setAttribute("aria-expanded", String(!hidden));
+  minimapFold.dataset.label = hidden ? "minimapShow" : "minimapHide";
+  const label = translations[language.value]?.[minimapFold.dataset.label];
+  if (label) minimapFold.setAttribute("aria-label", minimapFold.title = label);
+}
+minimapFold.addEventListener("click", () => {
+  const hidden = minimapFold.getAttribute("aria-expanded") === "true";
+  setMinimapHidden(hidden);
+  writeSave("minimap-hidden", hidden);
+});
+setMinimapHidden(readSave("minimap-hidden") === true);
 
 const combatShakeSetting = document.querySelector("#combat-shake");
 combatShakeSetting.checked = readSave("combat-shake") !== false;
@@ -649,6 +669,15 @@ function placeIonaButton(cameraX, cameraY) {
   if (!ionaButton.hidden) ionaButton.style.transform = `translate(${x}px, ${y}px) translateX(-50%) scale(${zoom})`;
 }
 
+function usesBeginnerDaggerMotion(look) {
+  return look?.body === "male" && progress.job === "beginner" && progress.weapon === "dagger" && editorialAvatar.usesRig(look);
+}
+
+function combo1Ready() {
+  return combo1Atlas.naturalWidth===combo1Art.width*combo1Art.resolution*combo1Art.frames &&
+    combo1Atlas.naturalHeight===combo1Art.height*combo1Art.resolution*2;
+}
+
 function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
   if (pose !== "idle") idle1StartedAt = undefined;
   if (look.body !== "male" || look.job !== "beginner" || look.weapon !== "dagger") return false;
@@ -662,6 +691,14 @@ function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
     atlas = walk1Atlas;
     count = 24;
     frame = Math.floor(phase*count)%count;
+  } else if (pose === "sit" && beginnerSitAtlas.naturalWidth) {
+    atlas = beginnerSitAtlas;
+    count = 17;
+    frame = Math.round(sitAmount*(count-1));
+  } else if (pose === "armed" && strike?.combo && combo1Ready()) {
+    atlas = combo1Atlas;
+    count = combo1Art.frames;
+    frame = Math.round(clamp((frameTime-strike.startedAt)/strike.motion.length,0,1)*(count-1));
   } else if (pose === "armed" && strike && attack1Atlas.naturalWidth) {
     atlas = attack1Atlas;
     count = 17;
@@ -676,10 +713,12 @@ function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
   }
   const cellWidth = atlas.naturalWidth/count;
   const cellHeight = atlas.naturalHeight/2;
-  const drawWidth = cellWidth*144/cellHeight;
-  if (!Number.isInteger(cellWidth)||(drawWidth!==128&&(atlas!==attack1Atlas||drawWidth!==144))) return false;
+  const drawHeight = atlas === combo1Atlas ? combo1Art.height : 144;
+  const drawWidth = cellWidth*drawHeight/cellHeight;
+  if (atlas!==combo1Atlas && (!Number.isInteger(cellWidth)||(drawWidth!==128&&(atlas!==attack1Atlas||drawWidth!==144)))) return false;
   const row = direction === avatarFacing.left ? 1 : 0;
-  playerBrush.drawImage(atlas,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,132-drawWidth/2,45,drawWidth,144);
+  playerBrush.drawImage(atlas,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,
+    132-drawWidth/2,45-(drawHeight-144)/2,drawWidth,drawHeight);
   return true;
 }
 
@@ -733,15 +772,53 @@ function drawPlayer() {
     }
   }
   ctx.restore();
-  const markerY = y + (-(posed ? 77 : 72) + sitAmount*9)*playerDisplayScale;
+  const sitDrop = beginnerSitAtlas.naturalWidth && usesBeginnerDaggerMotion(look) ? 16 : 9;
+  const markerY = y + (-(posed ? 77 : 72) + sitAmount*sitDrop)*playerDisplayScale;
   polygon([[x, markerY], [x + 4, markerY + 5], [x, markerY + 8], [x - 4, markerY + 5]], "#f9d899");
 }
 
+function canSit() {
+  return editorialAvatar.usesRig(activeCharacter?.look);
+}
+
 function labelSitButton() {
-  sitButton.hidden = !editorialAvatar.usesRig(activeCharacter?.look);
+  if (!canSit()) closeSelfMenu();
   sitButton.setAttribute("aria-pressed", String(sitting));
   sitButton.textContent = translations[language.value][sitting ? "standUp" : "sitDown"];
 }
+
+// Right-click on your own character opens the self menu (Sit / Stand).
+const selfMenu = document.querySelector("#self-menu");
+function playerAt(screenX, screenY) {
+  const [x, y] = project(player.x, player.y);
+  const scale = playerDisplayScale;
+  return Math.abs(screenX - x) <= 22*scale && screenY <= y + 6*scale && screenY >= y - (80 - sitAmount*9)*scale;
+}
+function openSelfMenu(clientX, clientY) {
+  labelSitButton();
+  selfMenu.hidden = false;
+  const bounds = game.getBoundingClientRect();
+  const left = Math.min(clientX - bounds.left, bounds.width - selfMenu.offsetWidth - 8);
+  const top = Math.min(clientY - bounds.top, bounds.height - selfMenu.offsetHeight - 8);
+  selfMenu.style.left = Math.max(8, left) + "px";
+  selfMenu.style.top = Math.max(8, top) + "px";
+  sitButton.focus({ preventScroll: true });
+}
+function closeSelfMenu() {
+  if (!selfMenu || selfMenu.hidden) return;
+  const focused = selfMenu.contains(document.activeElement);
+  selfMenu.hidden = true;
+  if (focused) canvas.focus?.({ preventScroll: true });
+}
+document.addEventListener("pointerdown", event => {
+  if (!selfMenu.contains(event.target)) closeSelfMenu();
+}, true);
+selfMenu.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeSelfMenu();
+});
 
 function setSitting(next, immediate = false) {
   const changed = sitting !== next;
@@ -751,7 +828,7 @@ function setSitting(next, immediate = false) {
 }
 
 function toggleSitting() {
-  if (sitButton.hidden || sceneLoading || archetypeDialog.open) return;
+  if (!canSit() || sceneLoading || archetypeDialog.open) return;
   clearCombatTarget();
   route = [];
   marker = null;
@@ -759,7 +836,10 @@ function toggleSitting() {
   setSitting(!sitting);
 }
 
-sitButton.addEventListener("click", toggleSitting);
+sitButton.addEventListener("click", () => {
+  closeSelfMenu();
+  toggleSitting();
+});
 
 function terrainSprites(map) {
   return terrainProps[map.id].map(([x, y], index) => {
@@ -1101,7 +1181,16 @@ document.querySelector("#archetype-form").addEventListener("submit", event => {
   saveCurrentPosition();
 });
 
-canvas.addEventListener("contextmenu", event => event.preventDefault());
+canvas.addEventListener("contextmenu", event => {
+  event.preventDefault();
+  if (!activeCharacter || sceneLoading || archetypeDialog.open || !canSit()) return;
+  const rect = canvas.getBoundingClientRect();
+  const [shakeX, shakeY] = combatCameraOffset();
+  const offsetX = (event.clientX - rect.left - viewport.width / 2 - shakeX) / viewport.zoom;
+  const offsetY = (event.clientY - rect.top - viewport.height / 2 - shakeY) / viewport.zoom;
+  const [centerX, centerY] = project(player.x, player.y);
+  if (playerAt(centerX + offsetX, centerY + offsetY)) openSelfMenu(event.clientX, event.clientY);
+});
 canvas.addEventListener("pointerdown", event => {
   if (!activeCharacter || sceneLoading || !event.isPrimary || event.button !== 0) return;
   approachingIona = false;
@@ -1147,8 +1236,10 @@ function directionFor(dx, dy) {
 }
 
 function movePlayer(delta) {
-  if (sitting) sitAmount = Math.min(1,sitAmount + delta*4);
-  else if (sitAmount) sitAmount = Math.max(0,sitAmount - delta*4);
+  if (sitting || sitAmount) {
+    const sitRate = beginnerSitAtlas.naturalWidth && usesBeginnerDaggerMotion(activeCharacter?.look) ? 2.5 : 4;
+    sitAmount = clamp(sitAmount + (sitting ? delta : -delta)*sitRate,0,1);
+  }
   const walking = route.length > 0;
   let remaining = delta * 3.6 * combatMoveSpeed(player);
   while (route.length && remaining > 0) {
@@ -1595,12 +1686,13 @@ function showLocation() {
 
 const rowKeys = [
   [["1", "Digit1"], ["2", "Digit2"], ["3", "Digit3"], ["4", "Digit4"], ["5", "Digit5"], ["6", "Digit6"],
-    ["7", "Digit7"], ["8", "Digit8"], ["9", "Digit9"], ["0", "Digit0"], ["−", "Minus"], ["=", "Equal"]],
+    ["7", "Digit7"], ["8", "Digit8"], ["9", "Digit9"], ["0", "Digit0"]],
   [["Q", "KeyQ"], ["W", "KeyW"], ["E", "KeyE"], ["R", "KeyR"], ["T", "KeyT"], ["Y", "KeyY"],
-    ["U", "KeyU"], ["I", "KeyI"], ["O", "KeyO"], ["P", "KeyP"], ["[", "BracketLeft"], ["]", "BracketRight"]],
+    ["U", "KeyU"], ["I", "KeyI"], ["O", "KeyO"], ["P", "KeyP"], ["[", "BracketLeft"]],
   [["A", "KeyA"], ["S", "KeyS"], ["D", "KeyD"], ["F", "KeyF"], ["G", "KeyG"], ["H", "KeyH"],
-    ["J", "KeyJ"], ["K", "KeyK"], ["L", "KeyL"], [";", "Semicolon"], ["'", "Quote"], ["\\", "Backslash"]],
+    ["J", "KeyJ"], ["K", "KeyK"], ["L", "KeyL"], [";", "Semicolon"], ["'", "Quote"]],
 ];
+// Row 1 holds 10 keys plus the fixed TABS button; rows 2 and 3 hold 11 keys each.
 const skills = new Map([["scan", "◇"], ["flare", "✦"], ["shield", "◈"], ["sprint", "➤"]]);
 const skillRows = document.querySelector("#skill-rows");
 const hotbarTabs = document.querySelector("#hotbar-tabs");
@@ -1651,8 +1743,7 @@ for (const [rowIndex, keys] of rowKeys.entries()) {
   row.className = "skill-row";
   row.id = "skill-row-" + (rowIndex + 1);
   row.hidden = rowIndex > 0;
-  const rowSlots = rowIndex === 0 ? keys : [...keys, ["", `ExtraSlot${rowIndex + 1}`]];
-  for (const [key, code] of rowSlots) {
+  for (const [key, code] of keys) {
     const button = document.createElement("button");
     button.className = "skill-slot";
     button.type = "button";
@@ -1664,7 +1755,7 @@ for (const [rowIndex, keys] of rowKeys.entries()) {
     icon.setAttribute("aria-hidden", "true");
     button.append(binding, icon);
     row.append(button);
-    const slot = { key: key || `${rowIndex + 1}-13`, code, button, icon, skill: null, flash: null };
+    const slot = { key, code, button, icon, skill: null, flash: null };
     slotsByCode.set(code, slot);
     button.addEventListener("click", () => {
       if (editMode || !slot.skill) editSkillSlot(slot);
@@ -1750,7 +1841,7 @@ window.addEventListener("keydown", event => {
     return;
   }
   if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
-  if (event.code === "KeyX" && !sitButton.hidden) {
+  if (event.code === "KeyX" && canSit()) {
     event.preventDefault();
     toggleSitting();
     return;
@@ -2246,7 +2337,7 @@ function setPanel(panel, open, opener) {
     const narrowCharacter = panel === characterPanel && game.clientWidth <= 715;
     const rail = narrowCharacter ? characterActions.offsetWidth : 0;
     const index = panels.indexOf(panel);
-    const startX = centered ? (game.clientWidth - panel.offsetWidth - rail) / 2 : index % 2 ? game.clientWidth - 322 : 24;
+    const startX = centered ? (game.clientWidth - panel.offsetWidth - rail) / 2 : index % 2 ? game.clientWidth - panel.offsetWidth - 24 : 24;
     let startY = centered ? (game.clientHeight - panel.offsetHeight - 55) / 2 : 130 + Math.floor(index / 2) * 22;
     if (narrowCharacter) {
       const belowMap = Math.max(118, minimap.offsetTop + minimap.offsetHeight + 8);

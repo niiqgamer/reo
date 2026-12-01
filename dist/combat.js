@@ -7,6 +7,9 @@ const jobCombat = {
   spellcaster: { type: "magic", range: 7, damage: 13 },
   supporter: { type: "magic", range: 5, damage: 9 },
 };
+const beginnerComboLength = 2000;
+const beginnerComboImpacts = [180,490,800,1480];
+const beginnerComboShares = [.22,.44,.66,1];
 const monsterCombat = {
   melee: { range: 2, sight: 3 },
   ranged: { range: 9, sight: 9 },
@@ -95,12 +98,14 @@ function paintProgress() {
     const capped = needed === undefined;
     bar.max = needed ?? 1;
     bar.value = capped ? 1 : value;
-    const label = capped
-      ? `100.000% (MAX ${unit})`
-      : `${(bar.value / bar.max * 100).toFixed(3)}% (${combatNumberFormat.format(bar.value)} / ${combatNumberFormat.format(bar.max)} ${unit})`;
-    bar.title = label;
-    bar.nextElementSibling.textContent = label;
-    bar.setAttribute("aria-valuetext", label);
+    // The bar shows only the percentage; the hover title and screen readers still get the exact amounts.
+    const percent = capped ? "100.000%" : `${(bar.value / bar.max * 100).toFixed(3)}%`;
+    const detail = capped
+      ? `${unit} ${percent} (MAX)`
+      : `${unit} ${percent} (${combatNumberFormat.format(bar.value)} / ${combatNumberFormat.format(bar.max)})`;
+    bar.title = detail;
+    bar.nextElementSibling.textContent = percent;
+    bar.setAttribute("aria-valuetext", detail);
   }
   const items = document.querySelector("#loot-list");
   items.replaceChildren();
@@ -476,7 +481,7 @@ function updateMonster(monster, delta) {
   return true;
 }
 
-function resolvePlayerStrike(strike) {
+function resolvePlayerStrike(strike,baseDamage = strike.damage) {
   if (strike.hitChance < 1 && Math.random() >= strike.hitChance) {
     engageMonster(strike.target);
     addCombatText(strike.target, translations[language.value].combatMiss, "#e3dfe4");
@@ -486,8 +491,32 @@ function resolvePlayerStrike(strike) {
   const magic = strike.type === "magic";
   const curse = hasCombatStatus(player, "curse") ? .8 : 1;
   const multiplier = critical ? (magic ? 1.6 : 1.5) : 1;
-  const amount = Math.round(strike.damage * multiplier * curse);
+  const amount = Math.round(baseDamage * multiplier * curse);
   applyCombatDamage(strike.target, amount, damageColors[strike.type], player, critical ? (magic ? "overload" : "critical") : "");
+}
+
+function beginnerComboHits(baseDamage,speed) {
+  const budget = Math.round(baseDamage*beginnerComboLength/weaponCycle);
+  let previous = 0;
+  return beginnerComboImpacts.map((time,index) => {
+    const cumulative = Math.round(budget*beginnerComboShares[index]);
+    const damage = cumulative-previous;
+    previous = cumulative;
+    return {time:time*speed,damage};
+  });
+}
+
+function updatePlayerCombo(strike,elapsed) {
+  const {target,combo} = strike;
+  if (combatImmobilized(player) || target.hp && !canStrike(player,target,strike.range)) {
+    playerStrike = null;
+    return;
+  }
+  while (target.hp && combo.hits[combo.next]?.time <= elapsed) {
+    const hit = combo.hits[combo.next++];
+    resolvePlayerStrike(strike,hit.damage);
+  }
+  if (elapsed >= strike.motion.length) playerStrike = null;
 }
 
 function updateCombat(delta) {
@@ -500,11 +529,15 @@ function updateCombat(delta) {
 
   if (playerStrike) {
     const strike = playerStrike;
+    const elapsed = frameTime - strike.startedAt;
+    if (strike.combo) {
+      updatePlayerCombo(strike,elapsed);
+      return;
+    }
     if (!strike.target.hp) {
       playerStrike = null;
       return;
     }
-    const elapsed = frameTime - strike.startedAt;
     if (!strike.released && elapsed >= strike.motion.impact) {
       if (!canStrike(player, strike.target, strike.range) || combatImmobilized(player)) {
         playerStrike = null;
@@ -542,8 +575,11 @@ function updateCombat(delta) {
   if (frameTime < nextStrike) return;
   const stats = progress.stats;
   const speed = attackSpeedFactor(stats);
+  const combo = combo1Ready() && usesBeginnerDaggerMotion(activeCharacter?.look);
   const baseMotion = attackMotions[weapon.motion];
-  const motion = { ...baseMotion, impact: baseMotion.impact * speed, length: baseMotion.length * speed };
+  const motion = { ...baseMotion, impact:(combo?beginnerComboImpacts[0]:baseMotion.impact)*speed,
+    length:(combo?beginnerComboLength:baseMotion.length)*speed };
+  const baseDamage = attackDamage(progress.baseLevel, stats, type, damage) + equipmentStatsFor(progress.equipment).attack;
   const flight = weapon.projectile ? Math.round(65 + Math.hypot(dx, dy) * 46) : 0;
   const origin = editorialAvatar.usesRig(activeCharacter?.look) && weapon.projectile
     ? editorialAvatar.projectileOrigin(progress.weapon,player.direction,...project(player.x,player.y),rigWorldScale*playerDisplayScale)
@@ -551,10 +587,11 @@ function updateCombat(delta) {
   playerStrike = {
     target: monster, startedAt: frameTime, direction: player.direction, weapon, motion, flight,
     origin: origin ?? project(player.x, player.y, 30*playerDisplayScale), type, range,
-    damage: attackDamage(progress.baseLevel, stats, type, damage) + equipmentStatsFor(progress.equipment).attack,
+    damage: baseDamage,
     hitChance: attackHitChance(stats), criticalChance: attackCriticalChance(stats),
   };
-  nextStrike = frameTime + weaponCycle * speed;
+  if(combo)playerStrike.combo={hits:beginnerComboHits(baseDamage,speed),next:0};
+  nextStrike = frameTime + (combo ? motion.length : weaponCycle*speed);
 }
 
 function drawStrikeEffect(strike) {

@@ -1,0 +1,21 @@
+:root {color-scheme:dark;background:#1b2023;color:#e4e8e6;font:15px/1.45 "Segoe UI",Tahoma,sans-serif}
+* {box-sizing:border-box}
+body {margin:0}
+main {max-width:1000px;margin:auto;padding:18px}
+h1 {font-size:clamp(21px,4vw,32px);margin:0}
+p {margin:4px 0 14px;color:#aebbb8}
+.compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure {margin:0;min-width:0}
+figcaption {padding:6px 2px;font-weight:600}
+canvas {display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #4b5b58;border-radius:12px}
+.controls {display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:16px}
+.controls > label {min-width:0}
+.control {flex:1 1 140px}
+.control input {display:block;width:100%;margin:4px 0 0}
+output {float:right;color:#b9dbcc}
+button {padding:8px 12px;font:inherit;color:inherit;background:#334640;border:1px solid #6e9787;border-radius:8px;cursor:pointer}
+button:disabled {opacity:.55;cursor:default}
+input {accent-color:#a5d1be}
+button:focus-visible,input:focus-visible {outline:2px solid #b5e0ce;outline-offset:3px}
+#notice {margin-top:12px;font-size:13px}
+@media (max-width:520px) {.compare {gap:6px} main {padding:12px} .controls {gap:8px}}

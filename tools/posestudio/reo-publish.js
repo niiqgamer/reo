@@ -1,7 +1,7 @@
 'use strict';
 
 const reoFolderOptions={mode:'readwrite'};
-const reoMotionSlots=new Set(['idle1','attack1','walk1']);
+const reoMotionSlots=new Set(['idle1','attack1','walk1','beginner-sit','combo1']);
 let reoFolder=null,reoFolderReady=false,publishingMotion=false;
 
 function refreshReoPublish(){

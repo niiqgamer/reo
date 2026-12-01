@@ -154,12 +154,15 @@
       <div class="hud-foot"><b class="hud-cp" data-label="noCombatPower">CP &mdash;</b><b class="hud-money"><i aria-hidden="true"></i><span id="hud-bytes"></span></b></div>
     </aside>
     <aside class="minimap">
+      <button type="button" class="minimap-fold" id="minimap-fold" data-label="minimapHide" aria-expanded="true" aria-controls="minimap-body"></button>
+      <div class="minimap-body" id="minimap-body">
       <button class="map-button" data-window="map" data-label="map" aria-controls="map" aria-expanded="false" type="button">
         <span class="map-name" id="minimap-name">Gadolinium</span><canvas id="overview" width="336" height="222" aria-hidden="true"></canvas>
       </button>
       <div class="map-controls">
         <button id="zoom-out" data-label="zoomOut" type="button">−</button><span id="zoom-level" aria-live="polite"></span>
         <button id="zoom-in" data-label="zoomIn" type="button">+</button>
+      </div>
       </div>
     </aside>
     <div class="windows" id="windows">
@@ -340,8 +343,7 @@
       </section>
     </div>
     <nav class="game-menu" data-label="menu">
-      <button class="menu-toggle" id="sit-toggle" type="button" aria-keyshortcuts="X" aria-pressed="false" hidden></button>
-      <button class="menu-toggle" id="menu-toggle" aria-controls="menu-items" aria-expanded="false" type="button"><b aria-hidden="true">☰</b><span data-text="menuButton"></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-controls="menu-items" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span data-text="menuButton"></span></button>
       <div class="menu-items" id="menu-items" hidden>
         <div class="menu-grid" data-menu-page="home">
           <button data-window="character" aria-controls="character" aria-expanded="false" type="button"><b aria-hidden="true">♙</b><span data-text="character"></span></button>
@@ -369,6 +371,9 @@
         </div>
       </div>
     </nav>
+    <div class="self-menu" id="self-menu" role="menu" data-label="selfMenu" hidden>
+      <button type="button" role="menuitem" id="sit-toggle" aria-keyshortcuts="X" aria-pressed="false"></button>
+    </div>
     <section class="monster-panel" id="monster-panel" data-label="monsterPanel" aria-live="off" hidden>
       <div class="mob-head">
         <span class="mob-tag"></span><b class="mob-name"></b><span class="mob-level"></span>

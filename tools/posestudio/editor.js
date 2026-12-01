@@ -33,6 +33,7 @@ const bridgeFields=[
   ['thickness','bridgeThickness',50,300],
   ['reach','bridgeReach',0,80]
 ];
+const meshFields=[['front','meshFront',12,44],['back','meshBack',12,44]];
 let bridgePanelOpen=false,bridgeJointId=8;
 let inspectorGroup=document.getElementById('motionPanel')?'motions':'pieces';
 let floorGuide=true,gridGuide=false;
@@ -102,9 +103,21 @@ function explorerImages(){
   return pieces.map(piece=>explorerAsset(piece.id)?.image||pieceImages.get(piece.id));
 }
 
-function renderGameSheet(count=Math.min(100,Math.max(1,Math.round(duration()*10))),includeEnd=false,resolution=1,cellWidth=128){
+function spriteGroundOffset(brush,width,height,groundLine){
+  const pixels=brush.getImageData(0,0,width,height).data;
+  let top=height,bottom=-1;
+  for(let i=3;i<pixels.length;i+=4){
+    if(pixels[i]<=20)continue;
+    const y=Math.floor(i/(width*4));
+    top=Math.min(top,y);
+    bottom=y;
+  }
+  return bottom<0?0:clamp(groundLine-bottom,-top,height-1-bottom);
+}
+
+function renderGameSheet(count=Math.min(100,Math.max(1,Math.round(duration()*10))),includeEnd=false,resolution=1,cellWidth=128,groundLine,cellHeight=144){
   if(explorerImages().some(image=>!image.naturalWidth))throw Error('รอให้ภาพตัวละครโหลดครบก่อนส่งออก');
-  const width=cellWidth*resolution,height=144*resolution,sheet=document.createElement('canvas');
+  const width=cellWidth*resolution,height=cellHeight*resolution,sheet=document.createElement('canvas');
   sheet.width=width*count;sheet.height=height*2;
   const ctx=sheet.getContext('2d');
   const savedTransforms=pose.pieceTransforms;
@@ -118,10 +131,12 @@ function renderGameSheet(count=Math.min(100,Math.max(1,Math.round(duration()*10)
       pose.pieceTransforms=sampleClip(duration()*i/Math.max(1,includeEnd?count-1:count));
       const tile=document.createElement('canvas');
       tile.width=width;tile.height=height;
-      renderExplorer(tile.getContext('2d'),false,.30*resolution,width,height);
-      ctx.drawImage(tile,i*width,0);
+      const brush=tile.getContext('2d',{willReadFrequently:groundLine!==undefined});
+      renderExplorer(brush,false,.30*resolution,width,height);
+      const offset=groundLine===undefined?0:spriteGroundOffset(brush,width,height,groundLine*resolution);
+      ctx.drawImage(tile,i*width,offset);
       ctx.save();ctx.translate((i+1)*width,height);ctx.scale(-1,1);
-      ctx.drawImage(tile,0,0);ctx.restore();
+      ctx.drawImage(tile,0,offset);ctx.restore();
     }
   }finally{
     if(savedTransforms)pose.pieceTransforms=savedTransforms;
@@ -221,16 +236,31 @@ function syncBridgeControls(){
   const joints=limbJoints.filter(jointAvailable);
   const joint=joints.find(j=>j.id===activePiece)??joints.find(j=>j.id===bridgeJointId)??joints[0];
   bridgeJointId=joint?.id??null;
+  const mesh=el('meshEnabled')&&joint?jointMeshSettings(bridgeJointId):null;
   el('bridgeJointName').textContent=joint?.label||'รอยต่อ';
-  el('bridgeFields').hidden=!joint;
+  el('bridgeFields').hidden=!joint||Boolean(mesh?.enabled);
   el('bridgeUnavailable').hidden=Boolean(joint);
   el('bridgeEnabled').checked=pose.joinEnabled!==false;
   el('bridgePrev').disabled=joints.length<2;
   el('bridgeNext').disabled=joints.length<2;
-  el('bridgeReset').disabled=!joint||playing||!pose.bridgeOverrides?.[bridgeJointId];
+  const changes=mesh?.enabled?pose.meshJoints?.[bridgeJointId]:pose.bridgeOverrides?.[bridgeJointId];
+  el('bridgeReset').disabled=!joint||playing||!changes||Boolean(mesh?.enabled&&changes.front===undefined&&changes.back===undefined);
+  if(el('meshEnabled')){
+    el('meshTools').hidden=!joint;
+    el('meshEnabled').checked=mesh?.enabled||false;
+    el('meshEnabled').disabled=playing;
+    el('meshAll').disabled=playing||joints.every(j=>jointMeshSettings(j.id).enabled);
+    el('meshFields').hidden=!mesh?.enabled;
+    el('meshWireRow').hidden=!mesh?.enabled;
+    el('bridgeEnabledRow').hidden=Boolean(mesh?.enabled);
+    if(mesh)setJointInputs(meshFields,mesh);
+  }
   if(!joint)return;
-  const settings=bridgeSettings(bridgeJointId);
-  for(const [field,id] of bridgeFields){
+  setJointInputs(bridgeFields,bridgeSettings(bridgeJointId));
+}
+
+function setJointInputs(fields,settings){
+  for(const [field,id] of fields){
     const input=el(id),range=el(id+'Range');
     if(input!==document.activeElement)input.value=settings[field];
     range.value=settings[field];
@@ -263,45 +293,72 @@ function initBridgeControls(){
       sync();
     };
   }
-  for(const [field,id,min,max] of bridgeFields){
+  initJointFields(bridgeFields,'bridgeOverrides',bridgeSettings);
+  el('bridgeEnabled').onchange=e=>setJointBridges(e.target.checked);
+  if(el('meshEnabled')){
+    initJointFields(meshFields,'meshJoints',jointMeshSettings);
+    el('meshEnabled').onchange=e=>{
+      if(bridgeJointId===null)return;
+      const before=copy(pose);
+      pose.meshJoints??={};
+      pose.meshJoints[bridgeJointId]={...pose.meshJoints[bridgeJointId],enabled:e.target.checked};
+      record(before);
+    };
+    el('meshAll').onclick=()=>{
+      const before=copy(pose);
+      pose.meshJoints??={};
+      for(const joint of limbJoints.filter(jointAvailable)){
+        pose.meshJoints[joint.id]={...pose.meshJoints[joint.id],enabled:true};
+      }
+      record(before);
+    };
+    el('meshWire').onchange=draw;
+  }
+  el('bridgeReset').onclick=()=>{
+    const before=copy(pose);
+    if(el('meshEnabled')&&jointMeshSettings(bridgeJointId).enabled){
+      pose.meshJoints[bridgeJointId]={enabled:true};
+    }else if(pose.bridgeOverrides?.[bridgeJointId]){
+      delete pose.bridgeOverrides[bridgeJointId];
+      if(!Object.keys(pose.bridgeOverrides).length)delete pose.bridgeOverrides;
+    }
+    record(before);
+  };
+}
+
+function initJointFields(fields,collection,getSettings){
+  for(const [field,id,min,max] of fields){
     const input=el(id),range=el(id+'Range');
     for(const control of [input,range]){
       let before;
       function update(){
         if(bridgeJointId===null||!Number.isFinite(control.valueAsNumber))return;
         const value=clamp(control.valueAsNumber,min,max);
-        if(value===bridgeSettings(bridgeJointId)[field])return;
+        if(value===getSettings(bridgeJointId)[field])return;
         before??=copy(pose);
-        pose.bridgeOverrides??={};
-        pose.bridgeOverrides[bridgeJointId]??={};
-        pose.bridgeOverrides[bridgeJointId][field]=value;
+        pose[collection]??={};
+        pose[collection][bridgeJointId]??={};
+        pose[collection][bridgeJointId][field]=value;
         syncBridgeControls();
         draw();
       }
       control.oninput=update;
       control.onchange=()=>{
         update();
-        input.value=bridgeSettings(bridgeJointId)[field];
+        input.value=getSettings(bridgeJointId)[field];
         if(before)record(before);
         before=null;
       };
     }
   }
-  el('bridgeEnabled').onchange=e=>setJointBridges(e.target.checked);
-  el('bridgeReset').onclick=()=>{
-    if(!pose.bridgeOverrides?.[bridgeJointId])return;
-    const before=copy(pose);
-    delete pose.bridgeOverrides[bridgeJointId];
-    if(!Object.keys(pose.bridgeOverrides).length)delete pose.bridgeOverrides;
-    record(before);
-  };
 }
 
 function setJointBridges(enabled){
   const before=copy(pose);pose.joinEnabled=enabled;record(before);
 }
 
-function drawLimb(ctx,image,width,height,left,top,joints,points,parent){
+function drawLimb(ctx,image,width,height,left,top,joints,points,parent,wireId){
+  if(typeof drawMeshLimb==='function'&&drawMeshLimb(ctx,image,width,height,left,top,joints,points,parent,wireId))return;
   function drawSection(upper,lower){
     ctx.save();
     if(upper||lower){
@@ -387,7 +444,8 @@ function renderExplorer(ctx,editing,scale,w,h){
     const height=asset?width*image.naturalHeight/image.naturalWidth:piece.h;
     const left=-width*(asset?.px??piece.px),top=-height*(asset?.py??piece.py);
     const joints=asset?[]:limbJoints.filter(joint=>joint.part===id);
-    if(joints.length)drawLimb(ctx,image,width,height,left,top,joints,points,id);
+    const wireId=editing&&!playing&&bridgePanelOpen&&el('meshWire')?.checked?bridgeJointId:null;
+    if(joints.length)drawLimb(ctx,image,width,height,left,top,joints,points,id,wireId);
     else{
       ctx.drawImage(image,left,top,width,height);
       if(id===1){
