@@ -46,6 +46,7 @@ function installMotionProjects(){
     id:'reo-explorer-'+rigId,rigId,name:rig.name,duration:.5,keys:[{time:0,parts:{}}]
   }));
   if(typeof masterIdleProjects==='function')masters.unshift(...masterIdleProjects());
+  if(typeof masterMotionDrafts==='function')masters.push(...masterMotionDrafts());
   const projects=[
     ...masters,
     typeof idle1Project==='undefined'?null:idle1Project,
@@ -63,7 +64,28 @@ function installMotionProjects(){
     const {id,name,duration,keys,thumbnail,bridgeOverrides,rigId,loop,previewTime=0,replacesKeysHashes=[]}=project;
     if(!existing&&installed.has(id))continue;
     if(!installed.has(id)){installed.add(id);changed=true;}
-    if(existing){
+    let entryId=id,entryName=name,replaceExisting=Boolean(existing);
+    if(project.previousKeysHash!==undefined){
+      const revisionId=id+'-r2';
+      if(installed.has(revisionId))continue;
+      installed.add(revisionId);
+      changed=true;
+      if(existing){
+        const old=existing.pose;
+        if(old.rigId===rigId&&old.keys?.length&&old.duration===old.keys.at(-1).time&&
+           motionKeysHash(old.keys)===project.previousKeysHash){
+          next.entries[index]={...existing,time:0,pose:{...old,duration,keys:copy(keys),
+            ...(project.layerDepth?{layerDepth:{...project.layerDepth,...old.layerDepth}}:{}),
+            pieceTransforms:copy(keys[0].parts)}};
+          continue;
+        }
+        // Keep the edited clip under its original ID so workspace references still open it.
+        entryId=revisionId;
+        entryName=name+' · รอบ 2';
+        replaceExisting=false;
+      }
+    }
+    if(replaceExisting){
       if(rigId)continue;
       const previous=existing.pose;
       const stock=previous?.model==='explorer'&&!previous.characterWork&&existing.name===name&&previous.duration===duration&&
@@ -75,15 +97,16 @@ function installMotionProjects(){
     }
     const preview=keys.find(key=>key.time===previewTime)||keys[0];
     if(!next.projects.length||(rigId&&!next.projects.some(item=>item.id===starterProject.id)))next.projects.push(starterProject);
-    const entry={id,projectId:rigId?starterProject.id:existing?.projectId??next.projects[0].id,name,thumbnail,time:preview.time,pose:{
+    const entry={id:entryId,projectId:rigId?starterProject.id:existing?.projectId??next.projects[0].id,name:entryName,thumbnail,time:preview.time,pose:{
       ...neutral(),
       ...(rigId?{rigId}:{}),
       ...(loop?{loop:true}:{}),
       ...(existing?.pose.projectState?{projectState:existing.pose.projectState}:{}),
       ...(bridgeOverrides?{bridgeOverrides:copy(bridgeOverrides)}:{}),
+      ...(project.layerDepth?{layerDepth:copy(project.layerDepth)}:{}),
       duration,keys:copy(keys),pieceTransforms:copy(preview.parts)
     }};
-    if(existing)next.entries[index]=entry;
+    if(replaceExisting)next.entries[index]=entry;
     else if(rigId)next.entries.splice(masters.indexOf(project),0,entry);
     else next.entries.push(entry);
     changed=true;

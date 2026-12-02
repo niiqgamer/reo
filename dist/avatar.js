@@ -154,8 +154,8 @@ function drawAvatarPreview(canvas, appearance, portrait = false, direction = 1) 
   const brush = canvas.getContext("2d");
   brush.clearRect(0, 0, canvas.width, canvas.height);
   brush.imageSmoothingQuality = "high";
-  if (!portrait && typeof drawExplorerStarterPreview === "function" &&
-      drawExplorerStarterPreview(brush, appearance, direction)) return;
+  if (typeof drawExplorerStarterPreview === "function" &&
+      drawExplorerStarterPreview(brush, appearance, direction, portrait)) return;
   if (editorialAvatar.usesRig(appearance) && editorialAvatar.drawPreview(canvas, appearance, portrait, direction)) return;
   const look = avatarLook(appearance);
   const pose = avatarPose(look, direction);

@@ -167,38 +167,7 @@ const confirmArchetype = document.querySelector("#confirm-archetype");
 const player = { ...town.spawn, phase: 0, direction: avatarFacing.right };
 const rigWorldScale = .196;
 const playerDisplayScale = 1.5;
-const idle1Atlas = new Image();
-idle1Atlas.src = "sprites/editorial-avatar/idle1-sheet.png";
-const attack1Atlas = new Image();
-attack1Atlas.src = "sprites/editorial-avatar/attack1-sheet.png";
-const combo1Atlas = new Image();
-combo1Atlas.src = "sprites/editorial-avatar/combo1-sheet.png";
-const combo1Art = {frames:41,width:144,height:184,resolution:2};
-const walk1Atlas = new Image();
-walk1Atlas.src = "sprites/editorial-avatar/walk1-sheet.png";
-const beginnerSitAtlas = new Image();
-beginnerSitAtlas.src = "sprites/editorial-avatar/beginner-sit-sheet.png";
-const explorerBodyAtlases = new Map([
-  [idle1Atlas, "idle1"], [walk1Atlas, "walk1"], [attack1Atlas, "attack1"],
-  [beginnerSitAtlas, "beginner-sit"], [combo1Atlas, "combo1"],
-].map(([atlas, slot]) => {
-  const image = new Image();
-  image.src = "sprites/editorial-avatar/" + slot + "-body.png";
-  const foreground = globalThis.explorerMotionForeground?.[slot] ? new Image() : null;
-  if (foreground) foreground.src = "sprites/editorial-avatar/" + slot + "-front.png";
-  return [atlas, { image, foreground, slot }];
-}));
-const idleExplorer = explorerBodyAtlases.get(idle1Atlas);
-Promise.all([idle1Atlas.decode(), idleExplorer.image.decode(), idleExplorer.foreground?.decode()])
-  .then(refreshLauncherAppearance, () => {});
-const maleDaggerFormats = new Map([
-  [idle1Atlas, { slot:"idle1", frames:28, cellWidth:256, cellHeight:288 }],
-  [walk1Atlas, { slot:"walk1", frames:24, cellWidth:256, cellHeight:288 }],
-  [beginnerSitAtlas, { slot:"beginner-sit", frames:17, cellWidth:256, cellHeight:288 }],
-  [combo1Atlas, { slot:"combo1", frames:41, cellWidth:288, cellHeight:368 }],
-  [attack1Atlas, { slot:"attack1", frames:5, cellWidth:256, cellHeight:288 }],
-]);
-let activeMaleDaggerSet = null;
+const starterMotionSets = new Map();
 let idle1StartedAt;
 const playerArtWidth = 264;
 const playerArtHeight = 208;
@@ -742,128 +711,86 @@ function placeIonaButton(cameraX, cameraY) {
   if (!ionaButton.hidden) ionaButton.style.transform = `translate(${x}px, ${y}px) translateX(-50%) scale(${zoom})`;
 }
 
-function usesBeginnerDaggerMotion(look) {
-  return look?.body === "male" && wearsStarterDagger(look, progress.job, progress.weapon);
-}
-
 function wearsStarterDagger(look, job, weapon) {
   return job === "beginner" && weapon === "dagger" && editorialAvatar.usesRig(look);
 }
 
-function maleDaggerSet(look) {
-  if (look?.body !== "male" || !editorialAvatar.usesRig(look)) return null;
-  const style = explorerHeads.chosen(look).id;
-  if (activeMaleDaggerSet?.style !== style) {
-    const motions = new Map([...maleDaggerFormats].map(([shared, format]) => {
-      const image = new Image();
-      image.src = "sprites/editorial-avatar/male-styles/" + style + "/" + format.slot + "-sheet.png";
-      return [shared, { ...format, image }];
-    }));
-    activeMaleDaggerSet = { style, motions };
-  }
-  return activeMaleDaggerSet.motions;
+function starterMotionSet(body) {
+  if (starterMotionSets.has(body)) return starterMotionSets.get(body);
+  const source = explorerV2Motions[body];
+  const load = name => {
+    const image = new Image();
+    image.src = "sprites/editorial-avatar/v2/"+body+"/"+name+".webp";
+    return image;
+  };
+  const head = {...source.head,image:load("head")};
+  const clips = Object.fromEntries(Object.entries(source.clips).map(([slot,clip]) => [
+    slot,{...clip,image:load(slot),front:clip.front ? load(slot+"-front") : null}
+  ]));
+  const set = {head,clips};
+  starterMotionSets.set(body,set);
+  Promise.all([head.image.decode(),clips.idle.image.decode()]).then(refreshLauncherAppearance,()=>{});
+  return set;
 }
 
-function readyMaleDaggerMotion(look, atlas) {
-  const clip = maleDaggerSet(look)?.get(atlas);
-  return clip && clip.image.naturalWidth === clip.cellWidth * clip.frames &&
-    clip.image.naturalHeight === clip.cellHeight * 2 ? clip : null;
+function starterHead(look,set) {
+  const selected = explorerHeads.chosen(look);
+  return selected && selected !== explorerHeads.byBody[look.body][0] ? selected : set.head;
 }
 
-function drawExplorerMotionCell(brush, atlas, head, frame, row, cellWidth, cellHeight, x, y, width, height) {
-  const { image, foreground, slot } = explorerBodyAtlases.get(atlas);
-  const placement = globalThis.explorerMotionHeads?.[slot]?.[frame];
-  if (!head?.image.naturalWidth || !placement || image.naturalWidth !== atlas.naturalWidth ||
-      image.naturalHeight !== atlas.naturalHeight || !image.naturalWidth ||
-      (foreground && (foreground.naturalWidth !== image.naturalWidth || foreground.naturalHeight !== image.naturalHeight))) return false;
-  const drawLayer = layer => brush.drawImage(layer,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,x,y,width,height);
-  drawLayer(image);
+function drawStarterFrame(brush,look,direction,slot,progression,x,ground,scale) {
+  const set = starterMotionSet(look.body), clip = set.clips[slot];
+  const head = starterHead(look,set);
+  if (!clip.image.naturalWidth || !head.image.naturalWidth || (clip.front && !clip.front.naturalWidth)) return false;
+  const index = Math.round(clamp(progression,0,1)*(clip.frames.length-1));
+  const {width,height,columns} = clip;
+  const draw = image => brush.drawImage(image,index%columns*width,Math.floor(index/columns)*height,width,height,0,0,width,height);
   brush.save();
-  brush.translate(x + row*width,y);
-  brush.scale((row ? -1 : 1)*width/cellWidth,height/cellHeight);
-  brush.transform(...placement);
-  explorerHeads.paint(brush,head);
+  brush.translate(x,ground);
+  brush.scale(direction === avatarFacing.left ? -scale : scale,scale);
+  brush.translate(-width/2,-clip.floor);
+  draw(clip.image);
+  brush.save();
+  brush.transform(...clip.frames[index]);
+  const headScale = head===set.head ? 1 : set.head.width/explorerHeads.byBody[look.body][0].width;
+  explorerHeads.paint(brush,head,headScale);
   brush.restore();
-  if (foreground) drawLayer(foreground);
+  if (clip.front) draw(clip.front);
+  brush.restore();
   return true;
 }
 
-function drawExplorerStarterPreview(brush, look, direction) {
+function drawExplorerStarterPreview(brush, look, direction, portrait) {
   if (!wearsStarterDagger(look, look?.job ?? "beginner", look?.weapon ?? "dagger")) return false;
-  const { width, height } = brush.canvas;
-  const scale = Math.min(width/111,height/143);
-  return drawExplorerMotionCell(brush,idle1Atlas,explorerHeads.chosen(look),0,
-    Number(direction === avatarFacing.left),idle1Atlas.naturalWidth/28,idle1Atlas.naturalHeight/2,
-    (width-128*scale)/2,height*.97-137*scale,128*scale,144*scale);
-}
-
-function combo1Ready(look = activeCharacter?.look) {
-  return Boolean(readyMaleDaggerMotion(look,combo1Atlas)) ||
-    (combo1Atlas.naturalWidth===combo1Art.width*combo1Art.resolution*combo1Art.frames &&
-      combo1Atlas.naturalHeight===combo1Art.height*combo1Art.resolution*2);
-}
-
-function daggerImpactFrame(strike, contact, last) {
-  const elapsed = Math.max(0,frameTime-strike.startedAt);
-  const { impact, length } = strike.motion;
-  return elapsed < impact ? Math.round(contact*elapsed/impact) :
-    contact + Math.round((last-contact)*Math.min(1,(elapsed-impact)/(length-impact)));
+  const {width,height} = brush.canvas;
+  if (portrait) {
+    const head = starterHead(look,starterMotionSet(look.body));
+    if (!head.image.naturalWidth) return false;
+    brush.save();
+    brush.translate(width/2,height*.82);
+    if (direction===avatarFacing.left) brush.scale(-1,1);
+    explorerHeads.paint(brush,head,Math.min(width,height)*.90/head.width);
+    brush.restore();
+    return true;
+  }
+  return drawStarterFrame(brush,look,direction,"idle",0,width/2,height*.97,Math.min(width/181,height/266));
 }
 
 function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
   if (pose !== "idle") idle1StartedAt = undefined;
-  if (!wearsStarterDagger(look, look.job, look.weapon)) return false;
-  let atlas,frame,count;
-  if (pose === "idle") {
-    atlas = idle1Atlas;
-    count = 28;
-    idle1StartedAt ??= frameTime;
-    frame = reduceMotion?.matches ? 0 : Math.floor((frameTime-idle1StartedAt)/100)%count;
-  } else if (pose === "walk") {
-    atlas = walk1Atlas;
-    count = 24;
-    frame = Math.floor(phase*count)%count;
-  } else if (pose === "sit") {
-    atlas = beginnerSitAtlas;
-    count = 17;
-    frame = Math.round(sitAmount*(count-1));
-  } else if (pose === "armed" && strike?.combo && combo1Ready(look)) {
-    atlas = combo1Atlas;
-    count = combo1Art.frames;
-    frame = Math.round(clamp((frameTime-strike.startedAt)/strike.motion.length,0,1)*(count-1));
-  } else if (pose === "armed" && strike) {
-    atlas = attack1Atlas;
-    count = 17;
-    frame = daggerImpactFrame(strike,7,16);
+  if (!wearsStarterDagger(look,look.job,look.weapon)) return false;
+  const slot = pose==="armed" && strike ? (strike.combo ? "combo-1" : "attack") : pose;
+  const clip = starterMotionSet(look.body).clips[slot];
+  if (!clip) return false;
+  let t;
+  if (slot==="idle" || slot==="walk") {
+    if (slot==="idle") idle1StartedAt ??= frameTime;
+    const cycle = slot==="walk" ? phase : reduceMotion?.matches ? 0 : (frameTime-idle1StartedAt)/(1000*clip.duration);
+    t = Math.floor((cycle%1)*clip.frames.length)/(clip.frames.length-1);
   } else {
-    idle1StartedAt = undefined;
-    return false;
+    t = slot==="sit" ? sitAmount : (frameTime-strike.startedAt)/strike.motion.length;
   }
-  const row = direction === avatarFacing.left ? 1 : 0;
-  const styled = readyMaleDaggerMotion(look,atlas);
-  if (styled) {
-    const { image, cellWidth, cellHeight, frames } = styled;
-    const width = cellWidth / 2, height = cellHeight / 2;
-    // The supplied five-frame strike first reaches full extension on its third frame.
-    if (atlas === attack1Atlas) frame = daggerImpactFrame(strike,2,frames-1);
-    playerBrush.drawImage(image,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,
-      132-width/2,45-(height-144)/2,width,height);
-    return true;
-  }
-  if (!atlas.naturalWidth) return false;
-  const cellWidth = atlas.naturalWidth/count;
-  const cellHeight = atlas.naturalHeight/2;
-  const drawHeight = atlas === combo1Atlas ? combo1Art.height : 144;
-  const drawWidth = cellWidth*drawHeight/cellHeight;
-  if (atlas!==combo1Atlas && (!Number.isInteger(cellWidth)||(drawWidth!==128&&(atlas!==attack1Atlas||drawWidth!==144)))) return false;
-  const x = 132-drawWidth/2, y = 45-(drawHeight-144)/2;
-  const head = explorerHeads.chosen(look);
-  if (head) {
-    return drawExplorerMotionCell(playerBrush,atlas,head,frame,row,cellWidth,cellHeight,x,y,drawWidth,drawHeight);
-  } else {
-    playerBrush.drawImage(atlas,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,x,y,drawWidth,drawHeight);
-  }
-  return true;
+  return drawStarterFrame(playerBrush,look,direction,slot,t,132,176,.5);
 }
 
 function drawPlayer() {
@@ -878,7 +805,7 @@ function drawPlayer() {
   const pose = strike ? (progress.weapon === "unarmed" ? "unarmed" : "armed") :
     sitAmount > 0 ? "sit" : walking ? "walk" : "idle";
   const phase = strike ? editorialAvatar.strikeProgress(strike,frameTime-strike.startedAt) :
-    pose === "sit" ? .25*sitAmount : walking ? (player.phase/4)%1 : 0;
+    pose === "sit" ? .25*sitAmount : walking ? (player.phase/(wearsStarterDagger(look,look.job,look.weapon) ? 8.64 : 4))%1 : 0;
   const direction = strike?.direction ?? player.direction;
   playerBrush.clearRect(0,0,playerArtWidth,playerArtHeight);
   const posed = editorialAvatar.usesRig(look) && (
@@ -916,7 +843,7 @@ function drawPlayer() {
     }
   }
   ctx.restore();
-  const sitDrop = beginnerSitAtlas.naturalWidth && wearsStarterDagger(look, look.job, look.weapon) ? 16 : 9;
+  const sitDrop = wearsStarterDagger(look, look.job, look.weapon) ? 16 : 9;
   const markerY = y + (-(posed ? 77 : 72) + sitAmount*sitDrop)*playerDisplayScale;
   polygon([[x, markerY], [x + 4, markerY + 5], [x, markerY + 8], [x - 4, markerY + 5]], "#f9d899");
   if (autoActive) drawWorldLabel("Autoing", x, markerY - 11, true, null, false);
@@ -1447,7 +1374,7 @@ function directionFor(dx, dy) {
 
 function movePlayer(delta) {
   if (sitting || sitAmount) {
-    const sitRate = beginnerSitAtlas.naturalWidth && wearsStarterDagger(activeCharacter?.look, progress.job, progress.weapon) ? 2.5 : 4;
+    const sitRate = wearsStarterDagger(activeCharacter?.look, progress.job, progress.weapon) ? 1/.90 : 4;
     sitAmount = clamp(sitAmount + (sitting ? delta : -delta)*sitRate,0,1);
   }
   const walking = route.length > 0;
@@ -1728,7 +1655,6 @@ function returnToRoster() {
   activeCharacter = null;
   syncBackgroundClock();
   refreshAutoUI();
-  activeMaleDaggerSet = null;
   clearChat();
   setSitting(false,true);
   labelSitButton();

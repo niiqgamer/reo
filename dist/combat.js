@@ -8,8 +8,9 @@ const jobCombat = {
   supporter: { type: "magic", range: 5, damage: 9 },
 };
 const beginnerComboLength = 2000;
-const beginnerComboImpacts = [180,490,800,1480];
-const beginnerComboShares = [.22,.44,.66,1];
+const beginnerComboImpacts = [380,840,1210];
+const beginnerComboShares = [.30,.60,1];
+let starterComboTarget = null;
 const monsterCombat = {
   melee: { range: 2, sight: 3 },
   ranged: { range: 9, sight: 9 },
@@ -308,6 +309,7 @@ function chooseMonster(monster) {
 function clearCombatTarget() {
   attackTarget = null;
   playerStrike = null;
+  starterComboTarget = null;
 }
 
 function setAutoActive(enabled) {
@@ -691,10 +693,13 @@ function updateCombat(delta) {
   if (frameTime < nextStrike) return;
   const stats = progress.stats;
   const speed = attackSpeedFactor(stats);
-  const combo = combo1Ready() && usesBeginnerDaggerMotion(activeCharacter?.look);
+  const starter = wearsStarterDagger(activeCharacter?.look,progress.job,progress.weapon);
+  const combo = starter && starterComboTarget === monster;
   const baseMotion = attackMotions[weapon.motion];
-  const motion = { ...baseMotion, impact:(combo?beginnerComboImpacts[0]:baseMotion.impact)*speed,
-    length:(combo?beginnerComboLength:baseMotion.length)*speed };
+  // Fit the opening thrust to the existing normal-attack interval.
+  const impact = combo ? beginnerComboImpacts[0] : starter ? weaponCycle*380/830 : baseMotion.impact;
+  const length = combo ? beginnerComboLength : starter ? weaponCycle : baseMotion.length;
+  const motion = { ...baseMotion, impact:impact*speed, length:length*speed };
   const baseDamage = attackDamage(progress.baseLevel, stats, type, damage) + equipmentStatsFor(progress.equipment).attack;
   const flight = weapon.projectile ? Math.round(65 + Math.hypot(dx, dy) * 46) : 0;
   const origin = editorialAvatar.usesRig(activeCharacter?.look) && weapon.projectile
@@ -707,6 +712,7 @@ function updateCombat(delta) {
     hitChance: attackHitChance(stats), criticalChance: attackCriticalChance(stats),
   };
   if(combo)playerStrike.combo={hits:beginnerComboHits(baseDamage,speed),next:0};
+  starterComboTarget = starter ? monster : null;
   nextStrike = frameTime + (combo ? motion.length : weaponCycle*speed);
 }
 
