@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PoseStudio · Depth และรายการคลิป</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header><h1>PoseStudio</h1><span>ดราฟต์</span></header>
+  <main>
+    <section class="stage panel" aria-labelledby="stageTitle">
+      <div class="title"><h2 id="stageTitle">ตัวอย่าง</h2><button id="flip" type="button" aria-pressed="false">หันซ้าย</button></div>
+      <canvas id="view" width="520" height="580" aria-label="แสดงตัวละครตามลำดับ Depth"></canvas>
+      <label class="time">เวลา <input id="time" type="range" min="0" max="2.8" step=".01" value="0"><output id="clock">0.00 วิ</output></label>
+    </section>
+    <section class="panel depth" aria-labelledby="depthTitle">
+      <div class="title"><h2 id="depthTitle">Depth</h2><button id="resetDepth" type="button" disabled>คืนค่า</button></div>
+      <p>ค่าสูงอยู่หน้าค่าต่ำ</p>
+      <table aria-label="ลำดับชิ้นส่วน">
+        <thead><tr><th scope="col">ชิ้นส่วน</th><th scope="col">Depth</th></tr></thead>
+        <tbody id="layers"></tbody>
+      </table>
+    </section>
+    <section class="panel library" aria-label="คลังโปรเจกต์และโมชัน">
+      <div id="projects" class="list-section">
+        <div class="title"><h2>โปรเจกต์ <output id="projectCount"></output></h2><button id="addProject" type="button" aria-label="เพิ่มโปรเจกต์" disabled>เพิ่ม</button><button id="removeProject" type="button" aria-label="ลบโปรเจกต์" disabled>ลบ</button></div>
+        <div id="projectList" class="items"></div>
+      </div>
+      <div id="motions" class="list-section">
+        <div class="title"><h2>โมชัน <output id="motionCount"></output></h2><button id="addMotion" type="button" aria-label="เพิ่มโมชัน" disabled>เพิ่ม</button><button id="removeMotion" type="button" aria-label="ลบโมชัน" disabled>ลบ</button></div>
+        <div id="motionList" class="items"></div>
+      </div>
+    </section>
+  </main>
+  <footer id="notice" role="status">กำลังโหลดภาพตัวละคร…</footer>
+  <dialog id="changeDialog">
+    <form id="changeForm">
+      <h2 id="changeTitle"></h2>
+      <label id="nameRow">ชื่อ <input id="entryName" maxlength="64"></label>
+      <p id="deleteDetail"></p>
+      <div class="title"><button id="dismiss" type="button">ยกเลิก</button><button id="commit" type="submit"></button></div>
+    </form>
+  </dialog>
+  <script src="../../dist/explorer-heads.js"></script>
+  <script src="../../tools/posestudio/explorer-art.js"></script>
+  <script src="../../tools/posestudio/editor.js"></script>
+  <script src="../../tools/posestudio/mesh.js"></script>
+  <script src="../../tools/posestudio/idle1.js"></script>
+  <script src="../../tools/posestudio/walk1.js"></script>
+  <script src="../../tools/posestudio/attack1.js"></script>
+  <script src="../../tools/posestudio/beginner-sit.js"></script>
+  <script src="../../tools/posestudio/combo1.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

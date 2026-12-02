@@ -288,8 +288,11 @@ function readProgress(id) {
       ? Math.min(beginnerJobExperience.length, Math.max(0, Math.floor(stored.beginnerSkillPoints)))
       : beginnerJobExperience.length;
   // Rebase old saves so players keep their position in the original area.
-  if (defaults.map === field.id && stored.fieldLayoutVersion === undefined && Number.isFinite(stored.x) && stored.x >= 0) {
-    defaults.x += fieldExpansionPerSide;
+  if (defaults.map === field.id && Number.isFinite(stored.x) && stored.x >= 0) {
+    const layoutVersion = stored.fieldLayoutVersion ?? 1;
+    if (layoutVersion < 2) defaults.x += fieldExpansionV2;
+    if (layoutVersion < 3) defaults.x += fieldExpansionV3;
+    defaults.fieldLayoutVersion = field.layoutVersion;
   }
   for (const key of ["items", "hotbar"]) {
     if (stored[key] && typeof stored[key] === "object" && !Array.isArray(stored[key])) defaults[key] = stored[key];
@@ -418,13 +421,9 @@ function resumeActiveSession() {
 
 function formAppearance(form) {
   const body = form.elements.body.value === "female" ? "female" : "male";
-  const eye = form.elements.eye.value;
   return {
     body, rig: "editorial",
-    style: editorialAvatar.choice(Number(form.elements.style.value)),
-    face: editorialAvatar.choice(Number(form.elements.face.value)),
-    hair: Object.hasOwn(hairPalette, form.elements.hair.value) ? form.elements.hair.value : "defaultLook",
-    eye: Object.hasOwn(editorialAvatar.creatorOptions(body).eyes, eye) ? eye : "defaultLook",
+    style: editorialAvatar.choice(Number(form.elements.style?.value)),
   };
 }
 
@@ -549,40 +548,31 @@ function labelEquipment() {
 
 function updateLauncherLabels() {
   updateHairstyleOptions(document.querySelector("#character-form"));
-  for (const label of document.querySelectorAll("#hair-colors [data-color]")) {
-    label.title = translations[language.value][label.dataset.color];
-  }
   if (launchView === "select-character") renderRoster();
 }
 
 function updateHairstyleOptions(form) {
-  const select = form.elements.style;
+  const group = document.querySelector("#head-styles");
   const { body, style } = formAppearance(form);
   const locale = language.value;
-  if (select.dataset.body === body && select.dataset.locale === locale) return;
-  select.dataset.body = body;
-  select.dataset.locale = locale;
-  const strings = translations[locale];
-  const options = editorialAvatar.creatorOptions(body);
-  select.replaceChildren();
-  for (const [index, key] of options.styles.entries()) {
-    const option = document.createElement("option");
-    option.value = String(index);
-    option.textContent = strings[key];
-    select.append(option);
-  }
-  select.value = String(style);
-  const face = form.elements.face;
-  const previousFace = editorialAvatar.choice(Number(face.value));
-  face.replaceChildren(...options.faces.map((key, index) => new Option(strings[key], index)));
-  face.value = String(previousFace);
-  for (const label of form.querySelectorAll("#eye-colors [data-color]")) {
-    const key = label.dataset.color;
-    const textKey = key === "moss" ? "editorialMoss" : key === "blue" ? "editorialBlue" : key;
-    label.title = strings[textKey];
-    label.querySelector(".screen-reader").dataset.text = textKey;
-    label.querySelector(".screen-reader").textContent = strings[textKey];
-    label.querySelector(".swatch").style.setProperty("--swatch",options.eyes[key]);
+  if (group.dataset.body === body && group.dataset.locale === locale) return;
+  group.dataset.body = body;
+  group.dataset.locale = locale;
+  group.replaceChildren();
+  for (const [index, head] of explorerHeads.byBody[body].entries()) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const image = document.createElement("img");
+    input.type = "radio";
+    input.name = "style";
+    input.value = String(index);
+    input.defaultChecked = index === 0;
+    input.checked = index === style;
+    input.setAttribute("aria-label", translations[locale].hairstyle + " " + (index + 1));
+    image.src = head.image.src;
+    image.alt = "";
+    label.append(input, image);
+    group.append(label);
   }
 }
 
@@ -605,31 +595,6 @@ function setupLauncher() {
       creatorDirection = direction;
       updateCreator();
     });
-  }
-  const palettes = {
-    hair: { ...hairPalette, defaultLook: "#54382f" },
-    eye: editorialAvatar.creatorOptions("male").eyes,
-  };
-  for (const [type,palette] of Object.entries(palettes)) {
-    const swatches = document.querySelector("#" + type + "-colors .swatches");
-    for (const [key,color] of Object.entries(palette)) {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      const chip = document.createElement("span");
-      const accessible = document.createElement("span");
-      input.type = "radio";
-      input.name = type;
-      input.value = key;
-      input.defaultChecked = key === "defaultLook";
-      label.dataset.color = key;
-      chip.style.setProperty("--swatch",color);
-      chip.className = "swatch";
-      chip.setAttribute("aria-hidden", "true");
-      accessible.className = "screen-reader";
-      accessible.dataset.text = key;
-      label.append(input,chip,accessible);
-      swatches.append(label);
-    }
   }
 
   for (const control of document.querySelectorAll("[data-launch]")) {
@@ -706,5 +671,6 @@ function setupLauncher() {
     sprites[name].addEventListener("load", refreshLauncherAppearance);
   }
   editorialAvatar.ready.then(refreshLauncherAppearance);
+  explorerHeads.ready.then(refreshLauncherAppearance);
   showLauncher(restoreActiveSession());
 }

@@ -30,11 +30,9 @@ for (const [side,s,label] of [['R',-1,'ขวา'],['L',1,'ซ้าย']]) {
 const neutral = (model='explorer') => ({model,facing:0,offsets:{},angles:Object.fromEntries(parts.map(p=>[p.key,[0,0,0]])),yaw:24,pitch:7});
 let pose=neutral(), selected='elbowR', axis=0, markers=[], ring, drag, savedId=null;
 const past=[], future=[], sliders=[];
-const storageKey='reo.poseStudio.v1';
-let library=[];
-function status(message){el('status').textContent=message;}
-try { library=JSON.parse(localStorage.getItem(storageKey)||'[]'); if(!Array.isArray(library)) throw Error(); }
-catch {library=[];status('อ่านคลังท่าบนเครื่องไม่ได้');}
+function status(message){el('status').textContent=message;el('status').title=message;}
+try{useCollection(readCollection());}
+catch{status('อ่านคอลเลกชันบนเครื่องไม่ได้');}
 const copy = value => JSON.parse(JSON.stringify(value));
 
 function motionKeysHash(keys){
@@ -44,41 +42,56 @@ function motionKeysHash(keys){
 }
 
 function installMotionProjects(){
+  const masters=typeof masterRigs==='undefined'?[]:[...masterRigs].map(([rigId,rig])=>({
+    id:'reo-explorer-'+rigId,rigId,name:rig.name,duration:.5,keys:[{time:0,parts:{}}]
+  }));
+  if(typeof masterIdleProjects==='function')masters.unshift(...masterIdleProjects());
   const projects=[
+    ...masters,
     typeof idle1Project==='undefined'?null:idle1Project,
     typeof attack1Project==='undefined'?null:attack1Project,
     typeof walk1Project==='undefined'?null:walk1Project,
     typeof beginnerSitProject==='undefined'?null:beginnerSitProject,
     typeof combo1Project==='undefined'?null:combo1Project
   ];
+  const next=copy(collectionState);
+  const installed=new Set(next.installedPresets);
   let changed=false;
   for(const project of projects.filter(Boolean)){
-    const index=library.findIndex(entry=>entry.id===project.id);
-    const existing=library[index];
-    const {id,name,duration,keys,thumbnail,bridgeOverrides,previewTime=0,replacesKeysHashes=[]}=project;
+    const index=next.entries.findIndex(entry=>entry.id===project.id);
+    const existing=next.entries[index];
+    const {id,name,duration,keys,thumbnail,bridgeOverrides,rigId,loop,previewTime=0,replacesKeysHashes=[]}=project;
+    if(!existing&&installed.has(id))continue;
+    if(!installed.has(id)){installed.add(id);changed=true;}
     if(existing){
+      if(rigId)continue;
       const previous=existing.pose;
-      const stock=previous?.model==='explorer'&&existing.name===name&&previous.duration===duration&&
+      const stock=previous?.model==='explorer'&&!previous.characterWork&&existing.name===name&&previous.duration===duration&&
         !previous.rootPivot&&!Object.keys(previous.rigPivots||{}).length&&
         !Object.keys(previous.assetSlots||{}).length&&!Object.keys(previous.bridgeOverrides||{}).length&&
-        !Object.keys(previous.meshJoints||{}).length&&
+        !Object.keys(previous.meshJoints||{}).length&&!Object.keys(previous.layerDepth||{}).length&&
         previous.joinEnabled===undefined&&previous.joinReach===undefined;
       if(!stock||!previous.keys||!replacesKeysHashes.includes(motionKeysHash(previous.keys)))continue;
     }
     const preview=keys.find(key=>key.time===previewTime)||keys[0];
-    const entry={id,name,thumbnail,time:preview.time,pose:{
+    if(!next.projects.length||(rigId&&!next.projects.some(item=>item.id===starterProject.id)))next.projects.push(starterProject);
+    const entry={id,projectId:rigId?starterProject.id:existing?.projectId??next.projects[0].id,name,thumbnail,time:preview.time,pose:{
       ...neutral(),
+      ...(rigId?{rigId}:{}),
+      ...(loop?{loop:true}:{}),
       ...(existing?.pose.projectState?{projectState:existing.pose.projectState}:{}),
       ...(bridgeOverrides?{bridgeOverrides:copy(bridgeOverrides)}:{}),
       duration,keys:copy(keys),pieceTransforms:copy(preview.parts)
     }};
-    if(existing)library[index]=entry;
-    else library.push(entry);
+    if(existing)next.entries[index]=entry;
+    else if(rigId)next.entries.splice(masters.indexOf(project),0,entry);
+    else next.entries.push(entry);
     changed=true;
   }
   if(!changed)return;
-  try{localStorage.setItem(storageKey,JSON.stringify(library));}
-  catch{status('เปิดโมชันได้ แต่บันทึกลงพื้นที่ของเบราว์เซอร์ไม่สำเร็จ');}
+  next.installedPresets=[...installed];
+  try{writeCollection(next);}
+  catch{useCollection(next);status('เปิดโมชันได้ แต่บันทึกลงพื้นที่ของเบราว์เซอร์ไม่สำเร็จ');}
 }
 // Back-to-front layering, with attachment points in the torso's local space.
 const pieces=[
@@ -93,9 +106,10 @@ const pieceImages=new Map();
 for(const piece of pieces){
   const image=new Image();image.src=explorerArt[piece.id];pieceImages.set(piece.id,image);
 }
-function record(before) {
+function record(before,detail) {
   if(JSON.stringify(before)!==JSON.stringify(pose)){
     past.push({pose:before,time:clipTime}); if(past.length>100) past.shift(); future.length=0;
+    saveToCollection({message:detail?detail+' · บันทึกแล้ว':'บันทึกอัตโนมัติแล้ว'});
   }
   sync();
 }
@@ -118,6 +132,7 @@ function sync(){
 }
 el('model').onchange=e=>{
   stopPlayback();
+  if(savedId){openPose(null);return;}
   const before=copy(pose);pose.model=e.target.value;pose.offsets??={};pose.facing??=0;record(before);
 };
 ['หน้า','หน้าเฉียงขวา','ขวา','หลังเฉียงขวา','หลัง','หลังเฉียงซ้าย','ซ้าย','หน้าเฉียงซ้าย'].forEach((label,i)=>el('facing').add(new Option(label,i)));
@@ -276,77 +291,103 @@ function travel(from,to){
   stopPlayback();
   to.push({pose:copy(pose),time:clipTime});
   const previous=from.pop();
-  pose=previous.pose;clipTime=Math.min(previous.time,duration());sync();
+  pose=previous.pose;clipTime=Math.min(previous.time,duration());
+  saveToCollection({message:'บันทึกอัตโนมัติแล้ว'});sync();
 }
 el('undo').onclick=()=>travel(past,future);el('redo').onclick=()=>travel(future,past);
+function canOpenPose(entry){
+  return !entry.pose.rigId||Boolean(masterRigFor(entry.pose.rigId));
+}
 function openPose(entry){
   stopPlayback();pan=[0,0];
+  selectedSharedTemplateId=null;
+  if(entry?.projectId)activeProjectId=entry.projectId;
   pose=entry?copy(entry.pose):neutral(el('model').value);savedId=entry?.id||null;el('name').value=entry?.name||'ท่าใหม่';
+  if(pose.characterWork?.headId)el('workCharacter').value=pose.characterWork.headId;
   clipTime=clamp(entry?.time||0,0,duration());
-  if(el('publishStatus'))el('publishStatus').textContent='';
+  if(keys().length)pose.pieceTransforms=sampleClip(clipTime);
+  rememberWorkspace();
   past.length=future.length=0;status('');sync();showMotionList();
 }
+function openSavedPose(id){
+  const entry=library.find(item=>item.id===id);
+  if(entry)openPose(entry);
+}
+function motionThumbnail(entry){
+  return entry.thumbnail??masterRigFor(entry.pose.rigId)?.sprites.find(piece=>piece.id===1).src;
+}
 function showLibrary(){
+  const entries=projectEntries().filter(entry=>!isCharacterWork(entry)&&canOpenPose(entry));
+  fillProjectSelect(el('collectionProject'));
+  el('removeProject').disabled=!activeProjectId;
+  el('projectState').disabled=!savedId;
+  el('projectState').value=pose.projectState||'working';
   el('library').replaceChildren();
   for(const state of ['working','done']){
-    for(const entry of library.filter(item=>(item.pose.projectState||'working')===state)){
+    for(const entry of entries.filter(item=>(item.pose.projectState||'working')===state)){
       const button=document.createElement('button');
-      if(entry.thumbnail){const image=new Image();image.src=entry.thumbnail;image.alt='';button.append(image);}
+      const thumbnail=motionThumbnail(entry);
+      if(thumbnail){const image=new Image();image.src=thumbnail;image.alt='';button.append(image);}
       button.append(document.createTextNode(entry.name));
       const label=document.createElement('small');
       label.textContent=state==='done'?'เสร็จแล้ว':'กำลังทำ';
       button.append(label);
-      button.onclick=()=>{el('collectionPage').close();openPose(entry);};
+      button.onclick=()=>{el('collectionPage').close();openSavedPose(entry.id);};
       el('library').append(button);
     }
   }
-  if(!library.length)el('library').textContent='ยังไม่มีโปรเจกต์ที่บันทึก';
+  if(!entries.length)el('library').textContent='ยังไม่มีท่าที่บันทึกในโปรเจกต์';
   showMotionList();
 }
 
-let motionPage=0;
+function motionDescription(clip){
+  return (clip.duration??.5)+' วิ · '+clip.keys.length+' คีย์';
+}
 function showMotionList(){
   if(!el('motionList'))return;
-  const motions=library.filter(entry=>entry.pose.keys?.length);
-  const pages=Math.max(1,Math.ceil(motions.length/4));
-  motionPage=clamp(motionPage,0,pages-1);
+  const motions=motionTemplates();
+  fillProjectSelect(el('motionProject'));
+  el('addMotion').disabled=!activeProjectId;
+  el('removeMotion').disabled=!motions.some(entry=>entry.id===savedId&&entry.projectId===activeProjectId);
   const list=el('motionList');
   list.replaceChildren();
-  for(const entry of motions.slice(motionPage*4,motionPage*4+4)){
+  for(const entry of motions){
     const button=document.createElement('button');
-    if(entry.thumbnail){
-      const image=new Image();image.src=entry.thumbnail;image.alt='';button.append(image);
+    button.dataset.projectId=entry.id;
+    const thumbnail=motionThumbnail(entry);
+    if(thumbnail){
+      const image=new Image();image.src=thumbnail;image.alt='';button.append(image);
     }
     const caption=document.createElement('span');
     caption.textContent=entry.name;
     const detail=document.createElement('small');
-    detail.textContent=(entry.pose.duration??.5)+' วิ · '+entry.pose.keys.length+' คีย์';
+    const shared=entry.projectId!==activeProjectId;
+    detail.textContent=motionDescription(entry.pose)+(shared?' · แม่แบบร่วม':'');
     caption.append(detail);button.append(caption);
-    button.setAttribute('aria-pressed',String(entry.id===savedId));
-    button.onclick=()=>openPose(entry);
+    button.setAttribute('aria-pressed',String(entry.id===currentTemplateId()));
+    button.onclick=()=>{
+      if(!shared){openSavedPose(entry.id);return;}
+      selectedSharedTemplateId=entry.id;
+      showMotionList();
+      status('เลือกแม่แบบ · '+entry.name);
+    };
     list.append(button);
   }
   if(!motions.length)list.textContent='ยังไม่มีโมชันที่บันทึก';
-  el('motionPager').hidden=pages===1;
-  el('motionPrev').disabled=motionPage===0;
-  el('motionNext').disabled=motionPage===pages-1;
-  el('motionPage').textContent=(motionPage+1)+' / '+pages;
+  showCharacterWork();
 }
-el('motionPrev')?.addEventListener('click',()=>{motionPage--;showMotionList();});
-el('motionNext')?.addEventListener('click',()=>{motionPage++;showMotionList();});
 el('fresh').onclick=()=>openPose(null);
+el('name').onchange=()=>{saveToCollection({message:'บันทึกอัตโนมัติแล้ว'});sync();};
 el('save').onclick=()=>{
   stopPlayback();sync();
   const thumbnail=document.createElement('canvas');thumbnail.width=144;thumbnail.height=108;
   render(thumbnail,false);
-  const entry={id:savedId||newProjectId(),name:el('name').value.trim()||'ท่าใหม่',pose:copy(pose),time:clipTime,thumbnail:thumbnail.toDataURL('image/webp',.7)};
-  const next=[entry,...library.filter(item=>item.id!==entry.id)];
-  try{localStorage.setItem(storageKey,JSON.stringify(next));library=next;savedId=entry.id;el('name').value=entry.name;motionPage=0;showLibrary();status('บันทึกใน PoseStudio แล้ว · '+entry.name);}
-  catch{status('บันทึกไม่สำเร็จ โปรดตรวจสิทธิ์พื้นที่จัดเก็บของเบราว์เซอร์');}
+  saveToCollection({thumbnail:thumbnail.toDataURL('image/webp',.7),message:'บันทึกใน PoseStudio แล้ว'});
 };
 el('preview').onclick=()=>{
   stopPlayback();sync();
   const canvas=document.createElement('canvas');canvas.height=1200;canvas.width=Math.max(1,Math.round(1200*view.width/view.height));
+  if(el('fileStatus'))el('fileStatus').textContent='';
   render(canvas,false);el('result').src=canvas.toDataURL('image/png');el('dialog').showModal();
   for(const id of ['downloadSheet','downloadClip']){
     if(el(id))el(id).hidden=pose.model!=='explorer'||!keys().length;
@@ -362,33 +403,63 @@ function motionData(){
   const name=el('name').value.trim()||'motion';
   const selected=Object.values(pose.assetSlots||{});
   return {
-    name,id:savedId,pose:{...copy(pose),duration:duration()},
-    assets:assets.filter(asset=>selected.includes(asset.id)).map(({image,...asset})=>asset)
+    name,id:savedId,time:clipTime,pose:{...copy(pose),duration:duration()},
+    assets:assets.filter(asset=>selected.includes(asset.id)).map(({image,bundled,...asset})=>asset)
   };
 }
 el('downloadClip')?.addEventListener('click',()=>{
   const data=motionData();
   downloadFile(new Blob([JSON.stringify(data)],{type:'application/json'}),data.name+'.json');
 });
-function motionSheet(name){
+function motionSheet(name,layerExport,frameMode,sourceName){
   const clip=name.toLowerCase();
-  if(clip==='idle1')return renderGameSheet(28,false,2);
-  if(clip==='attack1')return renderGameSheet(17,true,2,144);
-  if(clip==='walk1')return renderGameSheet(24,false,2);
-  if(clip==='beginner-sit')return renderGameSheet(17,true,2,128,129);
-  if(clip==='combo1')return renderGameSheet(41,true,2,144,undefined,184);
-  return renderGameSheet();
+  const source=sourceName?.toLowerCase();
+  const formats={
+    idle1:[28,false,128,undefined,144],
+    attack1:[17,true,144,undefined,144],
+    walk1:[24,false,128,undefined,144],
+    'beginner-sit':[17,true,128,129,144],
+    combo1:[41,true,144,undefined,184]
+  };
+  const format=Object.keys(formats).find(key=>frameMode==='fit'&&source?
+    source===key||source.startsWith(key+'-'):clip===key||(frameMode==='fit'&&clip.startsWith(key+'-')));
+  const [count,end,width,ground,height]=formats[format]??[undefined,false,128,undefined,144];
+  return renderGameSheet(count,end,format||frameMode?2:1,width,ground,height,layerExport,frameMode);
 }
-el('downloadSheet')?.addEventListener('click',()=>{
-  const name=el('name').value.trim()||'motion';
+
+async function downloadPoseSheet(entry){
+  const previous=pose;
+  let sheet;
   try{
-    const sheet=motionSheet(name);
-    sheet.toBlob(blob=>{if(blob)downloadFile(blob,name+'-sheet.png');},'image/png');
-  }catch(error){status(error.message);}
+    pose=entry.pose;
+    sheet=motionSheet(entry.name,undefined,'fit',entry.pose.characterWork?.sourceName);
+  }finally{pose=previous;}
+  downloadFile(await pngBlob(sheet),entry.name+'-sheet.png');
+  return sheet.dataset.frameSize;
+}
+
+el('downloadSheet')?.addEventListener('click',async()=>{
+  const message=el('fileStatus'),button=el('downloadSheet');
+  button.disabled=true;
+  try{
+    const size=await downloadPoseSheet(motionData());
+    message.textContent='ดาวน์โหลดแล้ว · ขนาดต่อเฟรม '+size;
+  }catch(error){message.textContent=error.message;}
+  finally{button.disabled=false;}
 });
 el('close').onclick=()=>el('dialog').close();
 initEditor();
+initLibraryControls();
+initCharacterWork();
 installMotionProjects();
+try{
+  const workspace=JSON.parse(localStorage.getItem(workspaceKey)||'null');
+  activeProjectId=collectionState.projects.find(project=>project.id===workspace?.projectId)?.id??
+    collectionState.projects[0]?.id??null;
+  const entry=library.find(item=>item.id===workspace?.id);
+  if(entry&&canOpenPose(entry))openPose({...entry,time:Number.isFinite(workspace.time)?workspace.time:entry.time});
+}catch{}
+window.addEventListener('pagehide',rememberWorkspace);
 new ResizeObserver(draw).observe(view);showLibrary();sync();
 editorialAvatar.ready.then(draw);
 Promise.all([...pieceImages.values()].map(image=>image.decode())).then(draw).catch(()=>status('โหลดภาพนักสำรวจผมเงินไม่สำเร็จ'));

@@ -26,9 +26,10 @@ const notes={
 };
 let project=projects[0], polishedKeys=[], pose={}, elapsed=0, running=false, facingLeft=false, lastTick;
 
-const reviewMesh=Object.fromEntries(limbJoints.map(({id})=>[id,{enabled:true}]));
 function reviewRig(){
-  return {bridgeOverrides:project.bridgeOverrides,meshJoints:el('useMesh').checked?reviewMesh:{}};
+  const enabled=el('useMesh').checked;
+  const meshJoints=Object.fromEntries(limbJoints.map(({id})=>[id,{enabled}]));
+  return {bridgeOverrides:project.bridgeOverrides,meshJoints};
 }
 
 function drawReview(){

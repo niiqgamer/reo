@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PoseStudio · งานตัวละคร</title>
+  <link rel="stylesheet" href="../posestudio-depth-library/preview.css">
+  <link rel="stylesheet" href="work.css">
+</head>
+<body>
+  <header><h1>PoseStudio</h1><span>ดราฟต์งานตัวละคร</span></header>
+  <main>
+    <section class="panel work-panel" aria-labelledby="workTitle">
+      <div class="title"><h2 id="workTitle">งานตัวละคร</h2></div>
+      <div id="workList" aria-label="งานทั้งหมด"></div>
+    </section>
+    <section class="panel stage" aria-labelledby="stageTitle">
+      <div class="title"><h2 id="stageTitle">ตัวอย่าง</h2><button id="play" type="button" aria-pressed="false" disabled>เล่น</button></div>
+      <canvas id="view" width="480" height="500" aria-label="ตัวละครที่กำลังทำ"></canvas>
+      <label class="time">เวลา <input id="time" type="range" min="0" max="2" step=".01" value="0" disabled><output id="clock">0.00 วิ</output></label>
+      <button id="finish" type="button" disabled>ทำเสร็จแล้ว</button>
+    </section>
+    <section class="panel sources" aria-labelledby="templatesTitle">
+      <h2 id="templatesTitle">ท่าแม่แบบ</h2>
+      <div id="templates" class="items"></div>
+      <label class="character-choice">ตัวละคร <select id="character" disabled></select></label>
+      <button id="create" type="button" disabled>สร้างงานจากแม่แบบ</button>
+    </section>
+  </main>
+  <footer id="notice" role="status">กำลังโหลดภาพตัวละคร…</footer>
+  <script src="../../tools/posestudio/head-images.js"></script>
+  <script src="../../dist/explorer-heads.js"></script>
+  <script src="../../tools/posestudio/explorer-art.js"></script>
+  <script src="../../tools/posestudio/editor.js"></script>
+  <script src="../../tools/posestudio/mesh.js"></script>
+  <script src="../../tools/posestudio/idle1.js"></script>
+  <script src="../../tools/posestudio/walk1.js"></script>
+  <script src="../../tools/posestudio/attack1.js"></script>
+  <script src="../../tools/posestudio/beginner-sit.js"></script>
+  <script src="../../tools/posestudio/combo1.js"></script>
+  <script src="work.js"></script>
+</body>
+</html>

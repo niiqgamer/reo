@@ -12,6 +12,12 @@ const translations = {
     provisions: "ผู้ขายเสบียง", equipment: "ผู้ขายอุปกรณ์สำรวจ", ores: "ผู้รับซื้อแร่", mechanic: "ช่างซ่อม",
     dispatcher: "เจ้าหน้าที่ลานจอด", attendant: "ยามประตูสำรวจ", guide: "เจ้าหน้าที่แนะนำเมือง", resident: "ชาวเมือง",
     homes: "เขตที่พัก", main: "เมนูหลัก", appearance: "แสงหน้าจอ", combatShake: "สั่นกล้องตอนโจมตี", layout: "แนวจอ", skills: "สกิล",
+    sfxVolume: "ระดับเสียงเอฟเฟกต์",
+    bgmVolume: "ระดับเสียงเพลง",
+    autoSettings: "Auto Setting", autoOn: "กำลังทำงาน", autoOff: "ปิด", autoTown: "ใช้ Auto ได้เฉพาะในแมพล่า",
+    autoRules: "ผู้เล่นทุกคนใช้ Auto โจมตีมอนสเตอร์ในแมพล่าได้", autoStopRules: "หยุดเมื่อเปลี่ยนแมพ ตาย หรือใช้ไอเท็มกลับเมือง",
+    autoOfflineRules: "ฟาร์มต่อหลังปิดเกมสูงสุด 8 ชั่วโมง", autoOfflineRewards: "EXP · Job EXP · Bytes · ไอเท็ม 100%",
+    autoOfflineBoss: "ข้าม Boss และไม่นับรางวัลจาก Boss", autoOfflineUnavailable: "ตัวอย่างการตั้งค่า · รอระบบ VIP และเซิร์ฟเวอร์",
     showLight: "สว่าง", showDim: "สลัว", landscape: "แนวนอน", portrait: "แนวตั้ง",
     entering: "เข้าสู่", leaving: "ออกจาก", zoomIn: "ซูมเข้าแผนที่", zoomOut: "ซูมออกแผนที่", minimapHide: "ซ่อนแผนที่ย่อ", minimapShow: "แสดงแผนที่ย่อ", selfMenu: "คำสั่งตัวละคร",
     zoomLevels: ["ใกล้มาก", "ใกล้", "ปกติ", "ไกล", "ไกลมาก", "World Map"],
@@ -45,6 +51,12 @@ const translations = {
     provisions: "Provisions Vendor", equipment: "Equipment Merchant", ores: "Ore Buyer", mechanic: "Mechanic",
     dispatcher: "Landing Dispatcher", attendant: "Gate Attendant", guide: "City Guide", resident: "Resident",
     homes: "Residential District", main: "Main Menu", appearance: "Appearance", combatShake: "Combat Camera Shake", layout: "Layout", skills: "Skills",
+    sfxVolume: "Sound Effects Volume",
+    bgmVolume: "Music Volume",
+    autoSettings: "Auto Setting", autoOn: "Active", autoOff: "Off", autoTown: "Auto is available in hunting areas",
+    autoRules: "All players can use Auto to attack monsters in hunting areas.", autoStopRules: "Stops when you change maps, are defeated, or use a town-return item.",
+    autoOfflineRules: "Keep farming for up to 8 hours after closing the game.", autoOfflineRewards: "100% EXP, Job EXP, Bytes and items",
+    autoOfflineBoss: "Skips bosses and excludes their rewards.", autoOfflineUnavailable: "Preview · Requires VIP and a game server",
     showLight: "Light", showDim: "Dim", landscape: "Landscape", portrait: "Portrait",
     entering: "Entering", leaving: "Leaving", zoomIn: "Zoom in on map", zoomOut: "Zoom out on map", minimapHide: "Hide minimap", minimapShow: "Show minimap", selfMenu: "Character actions",
     zoomLevels: ["Very Near", "Near", "Normal", "Far", "Very Far", "World Map"],
@@ -78,6 +90,12 @@ const translations = {
     provisions: "補給品商人", equipment: "探索装備商人", ores: "鉱石買取商", mechanic: "整備士",
     dispatcher: "着陸場管制員", attendant: "遠征門の警備員", guide: "街の案内人", resident: "住民",
     homes: "居住区", main: "メインメニュー", appearance: "明るさ", combatShake: "戦闘時の画面揺れ", layout: "画面向き", skills: "スキル",
+    sfxVolume: "効果音の音量",
+    bgmVolume: "BGMの音量",
+    autoSettings: "自動戦闘設定", autoOn: "稼働中", autoOff: "停止中", autoTown: "狩場で自動戦闘を利用できます",
+    autoRules: "狩場ではすべてのプレイヤーが自動戦闘を利用できます。", autoStopRules: "マップ移動、戦闘不能、帰還アイテムの使用で停止します。",
+    autoOfflineRules: "ゲーム終了後も最大8時間の狩りが可能。", autoOfflineRewards: "EXP・Job EXP・Bytes・アイテムを100%獲得",
+    autoOfflineBoss: "ボスへの攻撃とボス報酬の獲得は対象外です。", autoOfflineUnavailable: "プレビュー · VIP機能とゲームサーバーが必要",
     showLight: "ライト", showDim: "薄暗い", landscape: "横画面", portrait: "縦画面",
     entering: "到着", leaving: "出発", zoomIn: "マップを拡大", zoomOut: "マップを縮小", minimapHide: "ミニマップを隠す", minimapShow: "ミニマップを表示", selfMenu: "キャラクター操作",
     zoomLevels: ["最接近", "近く", "標準", "遠く", "最遠", "World Map"],
@@ -160,6 +178,27 @@ const walk1Atlas = new Image();
 walk1Atlas.src = "sprites/editorial-avatar/walk1-sheet.png";
 const beginnerSitAtlas = new Image();
 beginnerSitAtlas.src = "sprites/editorial-avatar/beginner-sit-sheet.png";
+const explorerBodyAtlases = new Map([
+  [idle1Atlas, "idle1"], [walk1Atlas, "walk1"], [attack1Atlas, "attack1"],
+  [beginnerSitAtlas, "beginner-sit"], [combo1Atlas, "combo1"],
+].map(([atlas, slot]) => {
+  const image = new Image();
+  image.src = "sprites/editorial-avatar/" + slot + "-body.png";
+  const foreground = globalThis.explorerMotionForeground?.[slot] ? new Image() : null;
+  if (foreground) foreground.src = "sprites/editorial-avatar/" + slot + "-front.png";
+  return [atlas, { image, foreground, slot }];
+}));
+const idleExplorer = explorerBodyAtlases.get(idle1Atlas);
+Promise.all([idle1Atlas.decode(), idleExplorer.image.decode(), idleExplorer.foreground?.decode()])
+  .then(refreshLauncherAppearance, () => {});
+const maleDaggerFormats = new Map([
+  [idle1Atlas, { slot:"idle1", frames:28, cellWidth:256, cellHeight:288 }],
+  [walk1Atlas, { slot:"walk1", frames:24, cellWidth:256, cellHeight:288 }],
+  [beginnerSitAtlas, { slot:"beginner-sit", frames:17, cellWidth:256, cellHeight:288 }],
+  [combo1Atlas, { slot:"combo1", frames:41, cellWidth:288, cellHeight:368 }],
+  [attack1Atlas, { slot:"attack1", frames:5, cellWidth:256, cellHeight:288 }],
+]);
+let activeMaleDaggerSet = null;
 let idle1StartedAt;
 const playerArtWidth = 264;
 const playerArtHeight = 208;
@@ -170,6 +209,11 @@ playerArt.height = playerArtHeight*playerArtResolution;
 const playerBrush = playerArt.getContext("2d");
 playerBrush.scale(playerArtResolution,playerArtResolution);
 const sitButton = document.querySelector("#sit-toggle");
+const autoButton = document.querySelector("#auto-toggle");
+const autoGear = document.querySelector("#auto-gear");
+const autoSettingsPanel = document.querySelector("#auto-settings");
+const autoSettingsClose = document.querySelector("#close-auto-settings");
+const autoStatus = document.querySelector("#auto-state");
 let sitting = false;
 let sitAmount = 0;
 let zone = town;
@@ -218,6 +262,26 @@ setMinimapHidden(readSave("minimap-hidden") === true);
 const combatShakeSetting = document.querySelector("#combat-shake");
 combatShakeSetting.checked = readSave("combat-shake") !== false;
 combatShakeSetting.addEventListener("change", () => writeSave("combat-shake", combatShakeSetting.checked));
+const sfxVolumeSetting = document.querySelector("#sfx-volume");
+const savedSfxVolume = readSave("sfx-volume");
+if (Number.isFinite(savedSfxVolume)) sfxVolumeSetting.value = savedSfxVolume;
+setSfxVolume(sfxVolumeSetting.valueAsNumber / 100);
+sfxVolumeSetting.addEventListener("input", () => setSfxVolume(sfxVolumeSetting.valueAsNumber / 100));
+sfxVolumeSetting.addEventListener("change", () => {
+  writeSave("sfx-volume", sfxVolumeSetting.valueAsNumber);
+  playSfx("ui");
+});
+const bgmVolumeSettings = document.querySelectorAll("[data-bgm-volume]");
+const savedBgmVolume = readSave("bgm-volume");
+for (const slider of bgmVolumeSettings) {
+  if (Number.isFinite(savedBgmVolume)) slider.value = savedBgmVolume;
+  slider.addEventListener("input", () => {
+    for (const other of bgmVolumeSettings) other.value = slider.value;
+    setBgmVolume(slider.valueAsNumber / 100);
+  });
+  slider.addEventListener("change", () => writeSave("bgm-volume", slider.valueAsNumber));
+}
+setBgmVolume(bgmVolumeSettings[0].valueAsNumber / 100);
 const zoneLabel = document.querySelector("#location-name");
 const zoneTag = document.querySelector("#location-tag");
 const minimapName = document.querySelector("#minimap-name");
@@ -240,6 +304,7 @@ for (const element of Object.keys(elementSymbols)) {
   loadSprite("element-" + element, `sprites/elements/Element_${element}.webp`);
 }
 const editorialSprites = "sprites/editorial/";
+loadSprite("training-dummy", editorialSprites + "training-dummy.png");
 const rebuiltTownArt = {
   "shop-provisions": "shop-provisions", "shop-equipment": "shop-equipment",
   "freight-depot": "freight-depot", "workshop-annex": "freight-depot",
@@ -275,6 +340,9 @@ let marker = null;
 let viewport = { width: 0, height: 0, pixelRatio: 1, zoom: 1 };
 let frameTime = 0;
 let previousTime = 0;
+const worldStepMs = 50;
+const backgroundCatchUpMs = 1000;
+let stopBackgroundClock = null;
 let frontPanel = 0;
 let layoutOverride = null;
 let fadeLocation;
@@ -486,58 +554,63 @@ async function bakeGround(map, step = async () => {}) {
   const bleedY = 256;
   const left = -map.height * halfWidth - bleedX;
   const top = -bleedY;
-  const surface = document.createElement("canvas");
-  surface.width = Math.ceil((map.width + map.height) * halfWidth + 2 * bleedX);
-  surface.height = Math.ceil((map.width + map.height) * halfHeight + 2 * bleedY);
-  const { width, height } = surface;
-  const brush = surface.getContext("2d");
-  brush.fillStyle = groundColor;
-  brush.fillRect(0, 0, width, height);
+  const width = Math.ceil((map.width + map.height) * halfWidth + 2 * bleedX);
+  const height = Math.ceil((map.width + map.height) * halfHeight + 2 * bleedY);
+  // Field 01 exceeds the 4096px canvas width limit on some browsers.
+  const maxChunkWidth = 3840;
+  const chunkCount = Math.ceil(width / maxChunkWidth);
   const layers = groundLayers(map);
+  const chunks = [];
   await step(0);
-  for (const [index, paint] of layers.entries()) {
-    brush.save();
-    brush.translate(-left, -top);
-    paint(brush);
-    brush.restore();
-    await step((index + 1) / (layers.length + 1));
-  }
-
-  // Fade the off-map overscan into the backdrop at extreme zoom or aspect ratios.
-  const fade = 128;
-  for (const [stops, bounds] of [
-    [[0, 0, fade, 0], [0, 0, fade, height]],
-    [[width, 0, width - fade, 0], [width - fade, 0, fade, height]],
-    [[0, 0, 0, fade], [0, 0, width, fade]],
-    [[0, height, 0, height - fade], [0, height - fade, width, fade]],
-  ]) {
-    const gradient = brush.createLinearGradient(...stops);
-    gradient.addColorStop(0, groundColor);
-    gradient.addColorStop(1, groundColor + "00");
-    brush.fillStyle = gradient;
-    brush.fillRect(...bounds);
-  }
-
-  // Snapshot while loading so deferred canvas work finishes before gameplay.
-  let image = surface;
-  if (globalThis.createImageBitmap) {
-    try {
-      image = await createImageBitmap(surface);
-    } catch {
-      // The rendered canvas works as the image on browsers without bitmap support.
+  for (let offset = 0; offset < width; offset += maxChunkWidth) {
+    const surface = document.createElement("canvas");
+    surface.width = Math.min(maxChunkWidth, width - offset);
+    surface.height = height;
+    const brush = surface.getContext("2d");
+    brush.fillStyle = groundColor;
+    brush.fillRect(0, 0, surface.width, height);
+    for (const [index, paint] of layers.entries()) {
+      brush.save();
+      brush.translate(-left - offset, -top);
+      paint(brush);
+      brush.restore();
+      await step((chunks.length + (index + 1) / (layers.length + 1)) / chunkCount);
     }
+    // Use the full ground's coordinates so the fade never appears at a seam.
+    const fade = 128;
+    brush.translate(-offset, 0);
+    for (const [stops, bounds] of [
+      [[0, 0, fade, 0], [0, 0, fade, height]],
+      [[width, 0, width - fade, 0], [width - fade, 0, fade, height]],
+      [[0, 0, 0, fade], [0, 0, width, fade]],
+      [[0, height, 0, height - fade], [0, height - fade, width, fade]],
+    ]) {
+      const gradient = brush.createLinearGradient(...stops);
+      gradient.addColorStop(0, groundColor);
+      gradient.addColorStop(1, groundColor + "00");
+      brush.fillStyle = gradient;
+      brush.fillRect(...bounds);
+    }
+    // Snapshot while loading so deferred canvas work finishes before gameplay.
+    const image = globalThis.createImageBitmap
+      ? await createImageBitmap(surface).catch(() => surface)
+      : surface;
+    if (image !== surface) surface.width = 0;
+    chunks.push({ image, left: left + offset, top });
+    await step(chunks.length / chunkCount);
   }
-  return { image, left, top };
+  return chunks;
 }
 
 function drawGround(ground, view) {
   if (!ground) return;
-  const { image, left, top } = ground;
-  const x = Math.max(left, view.left);
-  const y = Math.max(top, view.top);
-  const width = Math.min(left + image.width, view.right) - x;
-  const height = Math.min(top + image.height, view.bottom) - y;
-  if (width > 0 && height > 0) ctx.drawImage(image, x - left, y - top, width, height, x, y, width, height);
+  for (const { image, left, top } of ground) {
+    const x = Math.max(left, view.left);
+    const y = Math.max(top, view.top);
+    const width = Math.min(left + image.width, view.right) - x;
+    const height = Math.min(top + image.height, view.bottom) - y;
+    if (width > 0 && height > 0) ctx.drawImage(image, x - left, y - top, width, height, x, y, width, height);
+  }
 }
 
 function drawGroundRing(x, y, radiusX, radiusY, color, width, brush = ctx) {
@@ -670,55 +743,126 @@ function placeIonaButton(cameraX, cameraY) {
 }
 
 function usesBeginnerDaggerMotion(look) {
-  return look?.body === "male" && progress.job === "beginner" && progress.weapon === "dagger" && editorialAvatar.usesRig(look);
+  return look?.body === "male" && wearsStarterDagger(look, progress.job, progress.weapon);
 }
 
-function combo1Ready() {
-  return combo1Atlas.naturalWidth===combo1Art.width*combo1Art.resolution*combo1Art.frames &&
-    combo1Atlas.naturalHeight===combo1Art.height*combo1Art.resolution*2;
+function wearsStarterDagger(look, job, weapon) {
+  return job === "beginner" && weapon === "dagger" && editorialAvatar.usesRig(look);
+}
+
+function maleDaggerSet(look) {
+  if (look?.body !== "male" || !editorialAvatar.usesRig(look)) return null;
+  const style = explorerHeads.chosen(look).id;
+  if (activeMaleDaggerSet?.style !== style) {
+    const motions = new Map([...maleDaggerFormats].map(([shared, format]) => {
+      const image = new Image();
+      image.src = "sprites/editorial-avatar/male-styles/" + style + "/" + format.slot + "-sheet.png";
+      return [shared, { ...format, image }];
+    }));
+    activeMaleDaggerSet = { style, motions };
+  }
+  return activeMaleDaggerSet.motions;
+}
+
+function readyMaleDaggerMotion(look, atlas) {
+  const clip = maleDaggerSet(look)?.get(atlas);
+  return clip && clip.image.naturalWidth === clip.cellWidth * clip.frames &&
+    clip.image.naturalHeight === clip.cellHeight * 2 ? clip : null;
+}
+
+function drawExplorerMotionCell(brush, atlas, head, frame, row, cellWidth, cellHeight, x, y, width, height) {
+  const { image, foreground, slot } = explorerBodyAtlases.get(atlas);
+  const placement = globalThis.explorerMotionHeads?.[slot]?.[frame];
+  if (!head?.image.naturalWidth || !placement || image.naturalWidth !== atlas.naturalWidth ||
+      image.naturalHeight !== atlas.naturalHeight || !image.naturalWidth ||
+      (foreground && (foreground.naturalWidth !== image.naturalWidth || foreground.naturalHeight !== image.naturalHeight))) return false;
+  const drawLayer = layer => brush.drawImage(layer,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,x,y,width,height);
+  drawLayer(image);
+  brush.save();
+  brush.translate(x + row*width,y);
+  brush.scale((row ? -1 : 1)*width/cellWidth,height/cellHeight);
+  brush.transform(...placement);
+  explorerHeads.paint(brush,head);
+  brush.restore();
+  if (foreground) drawLayer(foreground);
+  return true;
+}
+
+function drawExplorerStarterPreview(brush, look, direction) {
+  if (!wearsStarterDagger(look, look?.job ?? "beginner", look?.weapon ?? "dagger")) return false;
+  const { width, height } = brush.canvas;
+  const scale = Math.min(width/111,height/143);
+  return drawExplorerMotionCell(brush,idle1Atlas,explorerHeads.chosen(look),0,
+    Number(direction === avatarFacing.left),idle1Atlas.naturalWidth/28,idle1Atlas.naturalHeight/2,
+    (width-128*scale)/2,height*.97-137*scale,128*scale,144*scale);
+}
+
+function combo1Ready(look = activeCharacter?.look) {
+  return Boolean(readyMaleDaggerMotion(look,combo1Atlas)) ||
+    (combo1Atlas.naturalWidth===combo1Art.width*combo1Art.resolution*combo1Art.frames &&
+      combo1Atlas.naturalHeight===combo1Art.height*combo1Art.resolution*2);
+}
+
+function daggerImpactFrame(strike, contact, last) {
+  const elapsed = Math.max(0,frameTime-strike.startedAt);
+  const { impact, length } = strike.motion;
+  return elapsed < impact ? Math.round(contact*elapsed/impact) :
+    contact + Math.round((last-contact)*Math.min(1,(elapsed-impact)/(length-impact)));
 }
 
 function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
   if (pose !== "idle") idle1StartedAt = undefined;
-  if (look.body !== "male" || look.job !== "beginner" || look.weapon !== "dagger") return false;
+  if (!wearsStarterDagger(look, look.job, look.weapon)) return false;
   let atlas,frame,count;
-  if (pose === "idle" && idle1Atlas.naturalWidth) {
+  if (pose === "idle") {
     atlas = idle1Atlas;
     count = 28;
     idle1StartedAt ??= frameTime;
     frame = reduceMotion?.matches ? 0 : Math.floor((frameTime-idle1StartedAt)/100)%count;
-  } else if (pose === "walk" && walk1Atlas.naturalWidth) {
+  } else if (pose === "walk") {
     atlas = walk1Atlas;
     count = 24;
     frame = Math.floor(phase*count)%count;
-  } else if (pose === "sit" && beginnerSitAtlas.naturalWidth) {
+  } else if (pose === "sit") {
     atlas = beginnerSitAtlas;
     count = 17;
     frame = Math.round(sitAmount*(count-1));
-  } else if (pose === "armed" && strike?.combo && combo1Ready()) {
+  } else if (pose === "armed" && strike?.combo && combo1Ready(look)) {
     atlas = combo1Atlas;
     count = combo1Art.frames;
     frame = Math.round(clamp((frameTime-strike.startedAt)/strike.motion.length,0,1)*(count-1));
-  } else if (pose === "armed" && strike && attack1Atlas.naturalWidth) {
+  } else if (pose === "armed" && strike) {
     atlas = attack1Atlas;
     count = 17;
-    const elapsed = Math.max(0,frameTime-strike.startedAt);
-    const {impact,length} = strike.motion;
-    // Frame 7 is the contact pose. Map it to the strike's actual impact time.
-    frame = elapsed < impact ? Math.round(7*elapsed/impact) :
-      7+Math.round(9*Math.min(1,(elapsed-impact)/(length-impact)));
+    frame = daggerImpactFrame(strike,7,16);
   } else {
     idle1StartedAt = undefined;
     return false;
   }
+  const row = direction === avatarFacing.left ? 1 : 0;
+  const styled = readyMaleDaggerMotion(look,atlas);
+  if (styled) {
+    const { image, cellWidth, cellHeight, frames } = styled;
+    const width = cellWidth / 2, height = cellHeight / 2;
+    // The supplied five-frame strike first reaches full extension on its third frame.
+    if (atlas === attack1Atlas) frame = daggerImpactFrame(strike,2,frames-1);
+    playerBrush.drawImage(image,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,
+      132-width/2,45-(height-144)/2,width,height);
+    return true;
+  }
+  if (!atlas.naturalWidth) return false;
   const cellWidth = atlas.naturalWidth/count;
   const cellHeight = atlas.naturalHeight/2;
   const drawHeight = atlas === combo1Atlas ? combo1Art.height : 144;
   const drawWidth = cellWidth*drawHeight/cellHeight;
   if (atlas!==combo1Atlas && (!Number.isInteger(cellWidth)||(drawWidth!==128&&(atlas!==attack1Atlas||drawWidth!==144)))) return false;
-  const row = direction === avatarFacing.left ? 1 : 0;
-  playerBrush.drawImage(atlas,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,
-    132-drawWidth/2,45-(drawHeight-144)/2,drawWidth,drawHeight);
+  const x = 132-drawWidth/2, y = 45-(drawHeight-144)/2;
+  const head = explorerHeads.chosen(look);
+  if (head) {
+    return drawExplorerMotionCell(playerBrush,atlas,head,frame,row,cellWidth,cellHeight,x,y,drawWidth,drawHeight);
+  } else {
+    playerBrush.drawImage(atlas,frame*cellWidth,row*cellHeight,cellWidth,cellHeight,x,y,drawWidth,drawHeight);
+  }
   return true;
 }
 
@@ -772,9 +916,10 @@ function drawPlayer() {
     }
   }
   ctx.restore();
-  const sitDrop = beginnerSitAtlas.naturalWidth && usesBeginnerDaggerMotion(look) ? 16 : 9;
+  const sitDrop = beginnerSitAtlas.naturalWidth && wearsStarterDagger(look, look.job, look.weapon) ? 16 : 9;
   const markerY = y + (-(posed ? 77 : 72) + sitAmount*sitDrop)*playerDisplayScale;
   polygon([[x, markerY], [x + 4, markerY + 5], [x, markerY + 8], [x - 4, markerY + 5]], "#f9d899");
+  if (autoActive) drawWorldLabel("Autoing", x, markerY - 11, true, null, false);
 }
 
 function canSit() {
@@ -829,16 +974,54 @@ function setSitting(next, immediate = false) {
 
 function toggleSitting() {
   if (!canSit() || sceneLoading || archetypeDialog.open) return;
+  setAutoActive(false);
   clearCombatTarget();
   route = [];
   marker = null;
   approachingIona = false;
   setSitting(!sitting);
+  playSfx("unequip");
 }
 
 sitButton.addEventListener("click", () => {
   closeSelfMenu();
   toggleSitting();
+});
+
+function canUseAuto() {
+  return Boolean(activeCharacter && !sceneLoading && progress.hp > 0 && zone === field);
+}
+
+function refreshAutoUI() {
+  const strings = translations[language.value];
+  autoButton.disabled = !canUseAuto();
+  autoButton.title = zone === town ? strings.autoTown : "Auto";
+  autoButton.setAttribute("aria-pressed", String(autoActive));
+  autoStatus.textContent = strings[autoActive ? "autoOn" : "autoOff"];
+  autoStatus.classList.toggle("is-running", autoActive);
+}
+
+function setAutoSettingsOpen(open, restoreFocus = false) {
+  if (autoSettingsPanel.hidden === !open) return;
+  autoSettingsPanel.hidden = !open;
+  autoGear.setAttribute("aria-expanded", String(open));
+  if (open) autoSettingsClose.focus({ preventScroll: true });
+  else if (restoreFocus) autoGear.focus({ preventScroll: true });
+}
+
+autoButton.addEventListener("click", () => {
+  if (setAutoActive(!autoActive)) playSfx("ui");
+});
+
+autoGear.addEventListener("click", () => {
+  if (!activeCharacter || sceneLoading) return;
+  setAutoSettingsOpen(autoSettingsPanel.hidden, true);
+  playSfx("ui");
+});
+
+autoSettingsClose.addEventListener("click", () => {
+  setAutoSettingsOpen(false, true);
+  playSfx("ui");
 });
 
 function terrainSprites(map) {
@@ -921,22 +1104,21 @@ function drawWarp(x, y) {
 }
 
 function drawAmbient(view) {
+  if (zone !== town) return;
   const motionTime = reduceMotion?.matches ? 0 : frameTime;
-  if (zone === town) {
-    const [crystalX, crystalY] = project(beacon.x, beacon.y, 137);
-    if (inView(view, crystalX, crystalY, 111)) drawGlow(crystalX, crystalY, 95 + Math.sin(motionTime / 770) * 16, "#ffc2733b");
-    for (const [x, y] of lamps) {
-      const [px, py] = project(x + 0.18, y + 0.18, 17);
-      if (!inView(view, px, py, 25)) continue;
-      drawGlow(px, py, 19 + Math.sin(motionTime / 400 + x) * 1.5, "#ffc2773d");
-    }
-    const [ventX, ventY] = project(12.9, 15.8, 83);
-    if (!reduceMotion?.matches && inView(view, ventX, ventY, 54)) {
-      for (let i = 0; i < 7; i++) {
-        const p = (motionTime / 2900 + i / 7) % 1;
-        ctx.globalAlpha = (1 - p) * 0.30;
-        ellipse(ventX + p * 38, ventY - p * 32, 4 + p * 8, 2 + p * 5, "#e8c7c4");
-      }
+  const [crystalX, crystalY] = project(beacon.x, beacon.y, 137);
+  if (inView(view, crystalX, crystalY, 111)) drawGlow(crystalX, crystalY, 95 + Math.sin(motionTime / 770) * 16, "#ffc2733b");
+  for (const [x, y] of lamps) {
+    const [px, py] = project(x + 0.18, y + 0.18, 17);
+    if (!inView(view, px, py, 25)) continue;
+    drawGlow(px, py, 19 + Math.sin(motionTime / 400 + x) * 1.5, "#ffc2773d");
+  }
+  const [ventX, ventY] = project(12.9, 15.8, 83);
+  if (!reduceMotion?.matches && inView(view, ventX, ventY, 54)) {
+    for (let i = 0; i < 7; i++) {
+      const p = (motionTime / 2900 + i / 7) % 1;
+      ctx.globalAlpha = (1 - p) * 0.30;
+      ellipse(ventX + p * 38, ventY - p * 32, 4 + p * 8, 2 + p * 5, "#e8c7c4");
     }
   }
   if (!reduceMotion?.matches) {
@@ -946,10 +1128,29 @@ function drawAmbient(view) {
       const [px, py] = project(x, y, 5 + noise(i, 8) * 20);
       if (!inView(view, px, py, 2)) continue;
       ctx.globalAlpha = (0.45 + Math.sin(motionTime / 760 + i) * 0.30);
-      ellipse(px, py, 1.6, 0.8, zone === town ? "#f2c6ab" : "#e7c3ce");
+      ellipse(px, py, 1.6, 0.8, "#f2c6ab");
     }
   }
   ctx.globalAlpha = 1;
+}
+
+function drawFieldDust(width, height) {
+  if (zone !== field || reduceMotion?.matches) return;
+  const seconds = frameTime / 1000;
+  const gust = (1 + Math.sin(seconds * 0.79)) / 2;
+  const drift = seconds * 44 - 17 * Math.cos(seconds * 0.79);
+  const count = Math.round(clamp(width * height / 12700, 24, 102));
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const depth = noise(i, 62);
+    const speed = 0.45 + depth * 1.1;
+    const x = (noise(i, 64) * (width + 28) + drift * speed) % (width + 28) - 14;
+    const y = (noise(i, 69) * (height + 26) + drift * speed * 0.22 + Math.sin(seconds * 1.1 + i) * 6 + 26) % (height + 26) - 13;
+    const radius = 0.45 + depth * 1.65;
+    ctx.globalAlpha = (0.14 + noise(i, 72) * 0.25) * (0.76 + gust * 0.24);
+    ellipse(x, y, radius * (1.4 + gust * 0.65), radius * 0.63, i % 3 === 0 ? "#d4b6db" : "#f2dcba");
+  }
+  ctx.restore();
 }
 
 function drawScene() {
@@ -975,9 +1176,8 @@ function drawScene() {
     ellipse(x, y, 9 + pulse * 5, 4 + pulse * 2, "#ffe1a978");
     ellipse(x, y, 3, 1.7, "#fff3cb");
   }
-  const alive = zone === field
-    ? fieldMonsters.filter(monster => monster.hp && inView(view, ...project(monster.x, monster.y), 95))
-    : [];
+  const targetMargin = zone === town ? 130 : 95;
+  const alive = zoneCombatTargets().filter(monster => monster.hp && inView(view, ...project(monster.x, monster.y), targetMargin));
   const scenery = scene?.objects.filter(({ bounds: [left, right, top, bottom] }) =>
     right >= view.left && left <= view.right && bottom >= view.top && top <= view.bottom) ?? [];
   const objects = [
@@ -996,6 +1196,12 @@ function drawScene() {
     ctx.globalAlpha = 1;
   });
   drawAmbient(view);
+  if (zone === field) {
+    ctx.save();
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    drawFieldDust(width, height);
+    ctx.restore();
+  }
   const strings = translations[language.value];
   const portalKey = zone === town ? "southPortal" : "returnPortal";
   const portalLabel = project(zone.portal.x, zone.portal.y, 102);
@@ -1008,13 +1214,13 @@ function drawScene() {
     for (const npc of npcs) {
       if (npc !== iona && npc.name && inView(view, ...project(npc.x, npc.y, 79), 90)) drawNpcName(npc);
     }
-  } else {
-    if (playerStrike) drawStrikeEffect(playerStrike);
-    drawCombatEffects(view);
-    drawCombatText();
-    drawLevelUps();
-    drawCombatStatusText(view);
   }
+  if (playerStrike) drawStrikeEffect(playerStrike);
+  drawCombatEffects(view);
+  drawCombatText();
+  const levelLabelLift = autoActive ? 52 : 0;
+  drawLevelUps(levelLabelLift);
+  drawCombatStatusText(view, levelLabelLift);
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const monster of alive) {
     const [x, y] = project(monster.x, monster.y);
@@ -1055,6 +1261,7 @@ for (const area of [...buildings, ...wrecks, shuttle, { x: 23, y: 23, w: 3, d: 3
   blockArea(town, area);
 }
 for (const [x, y] of [...planters, ...crates, ...rails, ...npcs.map(({ x, y }) => [x, y])]) blockArea(town, { x, y });
+blockArea(town, trainingDummySite);
 for (const map of [town, field]) {
   for (const [index, [x, y]] of terrainProps[map.id].entries()) {
     if (terrainPropKinds[index % terrainPropKinds.length][2]) blockArea(map, { x, y });
@@ -1066,16 +1273,19 @@ function walkable(x, y) {
     && !zoneBlocks[zone.id].has(cellKey(zone, x, y));
 }
 
-function clearPath(from, to) {
+function clearPath(from, to, allowBlockedDestination = false) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const samples = Math.ceil(Math.hypot(dx, dy) * 8);
   let lastX = Math.floor(from.x);
   let lastY = Math.floor(from.y);
+  const endX = Math.floor(to.x);
+  const endY = Math.floor(to.y);
   for (let sample = 1; sample <= samples; sample++) {
     const x = Math.floor(from.x + dx * sample / samples);
     const y = Math.floor(from.y + dy * sample / samples);
-    if (!walkable(x, y) || (x !== lastX && y !== lastY && (!walkable(x, lastY) || !walkable(lastX, y)))) return false;
+    const blocked = !walkable(x, y) && !(allowBlockedDestination && x === endX && y === endY);
+    if (blocked || (x !== lastX && y !== lastY && (!walkable(x, lastY) || !walkable(lastX, y)))) return false;
     lastX = x;
     lastY = y;
   }
@@ -1170,6 +1380,7 @@ document.querySelector("#archetype-form").addEventListener("submit", event => {
   event.preventDefault();
   if (!archetypeDialog.open || !activeCharacter || sceneLoading || !nearIona()
     || !chooseArchetype(progress, archetypeChoice.value)) return;
+  playSfx("confirm");
   archetypeDialog.close();
   labelEquipment();
   refreshEquipmentArtGallery(true);
@@ -1193,6 +1404,7 @@ canvas.addEventListener("contextmenu", event => {
 });
 canvas.addEventListener("pointerdown", event => {
   if (!activeCharacter || sceneLoading || !event.isPrimary || event.button !== 0) return;
+  setAutoActive(false);
   approachingIona = false;
   setSitting(false,true);
   const rect = canvas.getBoundingClientRect();
@@ -1200,10 +1412,8 @@ canvas.addEventListener("pointerdown", event => {
   const offsetX = (event.clientX - rect.left - viewport.width / 2 - shakeX) / viewport.zoom;
   const offsetY = (event.clientY - rect.top - viewport.height / 2 - shakeY) / viewport.zoom;
   const [centerX, centerY] = project(player.x, player.y);
-  if (zone === field) {
-    const monster = monsterAt(centerX + offsetX, centerY + offsetY);
-    if (monster) return chooseMonster(monster);
-  }
+  const monster = monsterAt(centerX + offsetX, centerY + offsetY);
+  if (monster) return chooseMonster(monster);
 
   clearCombatTarget();
   unlockTarget();
@@ -1237,10 +1447,11 @@ function directionFor(dx, dy) {
 
 function movePlayer(delta) {
   if (sitting || sitAmount) {
-    const sitRate = beginnerSitAtlas.naturalWidth && usesBeginnerDaggerMotion(activeCharacter?.look) ? 2.5 : 4;
+    const sitRate = beginnerSitAtlas.naturalWidth && wearsStarterDagger(activeCharacter?.look, progress.job, progress.weapon) ? 2.5 : 4;
     sitAmount = clamp(sitAmount + (sitting ? delta : -delta)*sitRate,0,1);
   }
   const walking = route.length > 0;
+  const previousStep = Math.floor(player.phase / Math.PI);
   let remaining = delta * 3.6 * combatMoveSpeed(player);
   while (route.length && remaining > 0) {
     const destination = route[0];
@@ -1260,6 +1471,8 @@ function movePlayer(delta) {
     player.phase += travel * 2.5;
     remaining -= travel;
   }
+  const step = Math.floor(player.phase / Math.PI);
+  if (step !== previousStep) playSfx(`step-${zone === town ? "town" : "field"}-${step % 2 ? "a" : "b"}`);
   if (!route.length) marker = null;
   if (approachingIona) {
     if (nearIona()) {
@@ -1269,7 +1482,7 @@ function movePlayer(delta) {
       approachingIona = false;
     }
   }
-  if (walking && Math.hypot(player.x - zone.portal.x, player.y - zone.portal.y) < 0.67) {
+  if (!autoActive && walking && Math.hypot(player.x - zone.portal.x, player.y - zone.portal.y) < 0.67) {
     const next = zone === town ? field : town;
     if (next === town) progress.hp = maximumHp();
     changeZone(next, next.arrival, { viaWarp: true });
@@ -1307,8 +1520,13 @@ function setSceneLoading(transition) {
   game.dataset.loading = String(Boolean(transition));
   loadingScreen.hidden = !transition;
   // Reset while hidden so the next load starts from an empty bar without animating back.
-  if (!transition) loadingTrack.style.setProperty("--progress", 0);
+  if (!transition) {
+    loadingTrack.style.setProperty("--progress", 0);
+    previousTime = performance.now();
+  }
   updateLoadingText();
+  refreshAutoUI();
+  syncBackgroundClock();
 }
 
 function setLoadingProgress(transition, fraction, step) {
@@ -1318,9 +1536,21 @@ function setLoadingProgress(transition, fraction, step) {
   updateLoadingText();
 }
 
-// Resolve after the browser has painted a frame, so loading work never blocks a whole update.
+// Yield for a paint while visible. A tab hidden mid-wait must release the loader.
 function nextPaint() {
-  return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  if (document.hidden) return Promise.resolve();
+  return new Promise(resolve => {
+    let timer;
+    const finish = () => {
+      cancelAnimationFrame(paint);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      resolve();
+    };
+    const onVisibility = () => { if (document.hidden) finish(); };
+    const paint = requestAnimationFrame(() => { timer = setTimeout(finish, 0); });
+    document.addEventListener("visibilitychange", onVisibility);
+  });
 }
 
 function waitForSprite(image) {
@@ -1340,13 +1570,18 @@ async function prepareArea(map, report = () => {}) {
     "terrain-surface-1", "terrain-surface-3", ...avatarSpriteNames,
     ...terrainPropKinds.map(([name]) => name),
     ...(map === town
-      ? [...townArt, "autumn-tree", "town-seam-rock", "terrain-surface-0", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
+      ? [...townArt, "training-dummy", "autumn-tree", "town-seam-rock", "terrain-surface-0", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
       : ["terrain-surface-2", "terrain-trail", ...species.flatMap(({ id }) => [id, id + "-elite"])]),
   ];
+  const images = names.map(name => sprites[name]);
+  const look = activeCharacter?.look;
+  if (wearsStarterDagger(look,progress.job,progress.weapon)) {
+    for (const clip of maleDaggerSet(look)?.values() ?? []) images.push(clip.image);
+  }
   let loaded = 0;
-  await Promise.all(names.map(async name => {
-    await waitForSprite(sprites[name]);
-    report(0.6 * ++loaded / names.length, "loadingImages");
+  await Promise.all(images.map(async image => {
+    await waitForSprite(image);
+    report(0.6 * ++loaded / images.length, "loadingImages");
   }));
   await nextPaint();
   const ground = await bakeGround(map, async fraction => {
@@ -1369,10 +1604,14 @@ async function prepareArea(map, report = () => {}) {
 
 async function changeZone(next, destination, { viaWarp = false, initial = false } = {}) {
   if (!activeCharacter || sceneLoading) return false;
+  setAutoActive(false);
+  setAutoSettingsOpen(false);
   const transition = { map: next, progress: 0, step: "loadingImages" };
   const report = (fraction, step) => setLoadingProgress(transition, fraction, step);
   const changedMap = !initial && next !== zone;
   sceneLoading = transition;
+  setFieldWind(false);
+  if (viaWarp) playSfx("warp");
   locationNotice.hidden = true;
   route = [];
   marker = null;
@@ -1383,17 +1622,14 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   setSitting(false,true);
   clearTimeout(actionTimer);
 
-  if (viaWarp && !reduceMotion?.matches) {
+  if (viaWarp && !reduceMotion?.matches && !document.hidden) {
     warpFlashUntil = performance.now() + 180;
-    await new Promise(resolve => {
-      const paintFlash = now => {
-        if (sceneLoading !== transition || now >= warpFlashUntil) return resolve();
-        frameTime = now;
-        drawScene();
-        requestAnimationFrame(paintFlash);
-      };
-      requestAnimationFrame(paintFlash);
-    });
+    while (!document.hidden && sceneLoading === transition) {
+      frameTime = performance.now();
+      if (frameTime >= warpFlashUntil) break;
+      drawScene();
+      await nextPaint();
+    }
     if (sceneLoading !== transition) return false;
     warpFlashUntil = 0;
   }
@@ -1411,7 +1647,7 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
       scene = { ground: null, objects: [] };
     }
     if (sceneLoading !== transition) {
-      scene.ground?.image.close?.();
+      for (const { image } of scene.ground ?? []) image.close?.();
       return false;
     }
     areaScenes.set(next, scene);
@@ -1427,7 +1663,7 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   // uploads stall here instead of on the first visible frame.
   report(0.95, "loadingObjects");
   game.dataset.loading = "reveal";
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 2 && !document.hidden; pass++) {
     drawScene();
     drawMap(overview, overviewMaps.get(zone));
     await nextPaint();
@@ -1435,12 +1671,16 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   }
   report(1, "loadingReady");
   // Let the bar reach 100% and stay readable on quick loads.
-  const settle = reduceMotion?.matches ? 0 : 180;
-  await new Promise(resolve => setTimeout(resolve, Math.max(settle, shownAt + minimumLoadingMs - performance.now())));
+  if (!document.hidden) {
+    const settle = reduceMotion?.matches ? 0 : 180;
+    await new Promise(resolve => setTimeout(resolve, Math.max(settle, shownAt + minimumLoadingMs - performance.now())));
+  }
   if (sceneLoading !== transition) return false;
   frameTime = performance.now();
-  drawScene();
+  if (!document.hidden) drawScene();
   setSceneLoading(null);
+  setFieldWind(zone === field);
+  setBgmScene(zone.id);
   if (changedMap) showLocation();
   const mapName = zone.name;
   postChat("system", () => chatFormat(translations[language.value].chatEnter, { map: mapName }));
@@ -1479,10 +1719,16 @@ async function enterAdventure(character, saved) {
 }
 
 function returnToRoster() {
+  setAutoActive(false);
+  setAutoSettingsOpen(false);
   saveCurrentPosition();
   warpFlashUntil = 0;
   setSceneLoading(null);
+  setFieldWind(false);
   activeCharacter = null;
+  syncBackgroundClock();
+  refreshAutoUI();
+  activeMaleDaggerSet = null;
   clearChat();
   setSitting(false,true);
   labelSitButton();
@@ -1500,6 +1746,7 @@ function returnToRoster() {
   game.hidden = true;
   document.querySelector("#launcher").hidden = false;
   showLauncher("select-character");
+  setBgmScene("login");
 }
 
 function makeMapBackdrop({ width, height }, mapZone) {
@@ -1621,16 +1868,76 @@ function drawMap(element, { backdrop, scale, left, top }) {
   map.stroke();
 }
 
-function frame(now) {
-  const delta = Math.min((now - previousTime) / 1000, 0.05);
+function worldRunning() {
+  return activeCharacter && !game.hidden && !sceneLoading;
+}
+
+function updateWorld(now, catchUpMs) {
+  const elapsed = now - previousTime;
+  if (elapsed <= 0) return 0;
   previousTime = now;
-  frameTime = now;
-  if (activeCharacter && !game.hidden && !sceneLoading) {
-    if (reduceMotion?.matches || now >= combatHitStopUntil) {
-      movePlayer(delta);
-      if (!sceneLoading) updateCombat(delta);
-    }
-    if (!sceneLoading) {
+  if (!worldRunning()) return 0;
+  // Allow delayed ticks to cover short gaps, while dropping long suspended periods.
+  const duration = Math.min(elapsed, elapsed > 2 * backgroundCatchUpMs ? worldStepMs : catchUpMs);
+  for (let step = now - duration; step < now && !sceneLoading;) {
+    frameTime = Math.min(step + worldStepMs, now);
+    const delta = (frameTime - step) / 1000;
+    step = frameTime;
+    if (!reduceMotion?.matches && frameTime < combatHitStopUntil) continue;
+    movePlayer(delta);
+    if (!sceneLoading) updateCombat(delta);
+  }
+  return duration / 1000;
+}
+
+function tickBackgroundWorld() {
+  if (document.hidden) updateWorld(performance.now(), backgroundCatchUpMs);
+}
+
+function syncBackgroundClock() {
+  if (!document.hidden || !worldRunning()) {
+    stopBackgroundClock?.();
+    stopBackgroundClock = null;
+    return;
+  }
+  if (stopBackgroundClock) return;
+  const startTimer = () => {
+    const timer = setInterval(tickBackgroundWorld, worldStepMs);
+    stopBackgroundClock = () => clearInterval(timer);
+  };
+  let workerSource;
+  try {
+    // A Blob worker also works when the game is opened directly from disk.
+    const script = `onmessage = () => setTimeout(() => postMessage(null), ${worldStepMs});`;
+    workerSource = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+    const worker = new Worker(workerSource);
+    const stop = () => worker.terminate();
+    stopBackgroundClock = stop;
+    // Wait for the page to consume each tick before scheduling the next one.
+    worker.onmessage = () => {
+      if (stopBackgroundClock !== stop) return;
+      tickBackgroundWorld();
+      if (stopBackgroundClock === stop) worker.postMessage(null);
+    };
+    worker.onerror = event => {
+      if (stopBackgroundClock !== stop) return;
+      event.preventDefault();
+      stop();
+      startTimer();
+    };
+    worker.postMessage(null);
+  } catch {
+    stopBackgroundClock?.();
+    startTimer();
+  } finally {
+    if (workerSource) URL.revokeObjectURL(workerSource);
+  }
+}
+
+function frame(now) {
+  if (!document.hidden) {
+    const delta = updateWorld(now, worldStepMs);
+    if (worldRunning()) {
       drawScene();
       updateMonsterPanel(delta);
       drawMap(overview, overviewMaps.get(zone));
@@ -1732,6 +2039,7 @@ function editSkillSlot(slot) {
 function useSkillSlot(slot) {
   if (!slot.skill || slot.button.closest(".skill-row").hidden) return;
   const strings = translations[language.value];
+  playSfx(slot.skill);
   showAction(`${strings.usedSkill} ${strings[slot.skill]}`);
   slot.button.classList.add("is-active");
   clearTimeout(slot.flash);
@@ -1816,21 +2124,29 @@ editButton.addEventListener("click", () => {
 
 window.addEventListener("keydown", event => {
   if (!activeCharacter || sceneLoading || archetypeDialog.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.key === "Tab" && zone === field
-    && !event.target.closest?.("input, select, textarea, [contenteditable], .panel, .menu-items, .chat-panel")) {
+  if (event.key === "Escape" && !event.defaultPrevented && !autoSettingsPanel.hidden) {
+    event.preventDefault();
+    setAutoSettingsOpen(false, true);
+    playSfx("ui");
+    return;
+  }
+  if (event.key === "Tab" && (zone === field || Math.hypot(trainingDummy.x - player.x, trainingDummy.y - player.y) <= lockRange)
+    && !event.target.closest?.("input, select, textarea, [contenteditable], .panel, .menu-items, .chat-panel, .auto-control, .auto-settings-panel")) {
     event.preventDefault();
     cycleTarget(event.shiftKey);
     return;
   }
-  if (event.key === "Escape" && !event.defaultPrevented && (lockedTarget || attackTarget)
+  if (event.key === "Escape" && !event.defaultPrevented && (autoActive || lockedTarget || attackTarget)
     && !event.target.closest?.("input, select, textarea, .panel, .menu-items")) {
     event.preventDefault();
+    if (setAutoActive(false)) return;
     clearCombatTarget();
     unlockTarget();
     return;
   }
   if (event.key === "Escape" && !event.defaultPrevented) {
     event.preventDefault();
+    playSfx("ui");
     setGameMenu(false);
     if (settingsPanel.hidden) {
       setPanel(settingsPanel, true, document.activeElement);
@@ -1856,6 +2172,7 @@ function translate() {
   syncCanvasFont();
   loginLanguage.value = language.value;
   labelSitButton();
+  refreshAutoUI();
   document.querySelectorAll("[data-text]").forEach(element => {
     element.textContent = strings[element.dataset.text];
   });
@@ -2140,6 +2457,7 @@ function addSelectedEquipmentToBag() {
   saveEquipmentLoadout();
   refreshEquipmentPicker();
   showAction(translations[language.value].equipmentAdded);
+  playSfx("loot");
 }
 
 document.querySelector("#equipment-art-job").addEventListener("change", () => refreshEquipmentArtGallery());
@@ -2164,7 +2482,11 @@ function equipEquipmentFromBag(id, targetSlot = "") {
   const item = getEquipmentItem(id);
   const slot = targetSlot || item?.slot;
   if (index < 0 || !item || item.job !== progress.job || slot !== item.slot) return;
-  if (item.level > progress.baseLevel) { showAction(translations[language.value].equipmentLevelRequired); return; }
+  if (item.level > progress.baseLevel) {
+    showAction(translations[language.value].equipmentLevelRequired);
+    playSfx("deny");
+    return;
+  }
   if (item.slot === "shield" && weaponTypes[progress.weapon]?.twoHanded) return;
   const previous = progress.equipment[slot];
   if (previous && previous !== id) progress.equipmentBag.push(previous);
@@ -2179,6 +2501,7 @@ function equipEquipmentFromBag(id, targetSlot = "") {
   }
   if (slot === "shield") progress.offhand = shieldForWeapon(progress.job, progress.weapon);
   saveEquipmentLoadout();
+  playSfx("equip");
 }
 
 function unequipEquipmentSlot(slot) {
@@ -2189,6 +2512,7 @@ function unequipEquipmentSlot(slot) {
   if (slot === "weapon") { progress.weapon = "unarmed"; progress.offhand = ""; }
   if (slot === "shield") progress.offhand = "";
   saveEquipmentLoadout();
+  playSfx("unequip");
 }
 
 game.addEventListener("dragstart", event => {
@@ -2237,7 +2561,6 @@ for (const slot of document.querySelectorAll("[data-equipment-slot]")) {
 function setEquipmentMode(mode) {
   const costume = mode === "costume";
   characterPanel.toggleAttribute("data-costume", costume);
-  document.querySelector("#weapon-control").hidden = costume;
   document.querySelector("#costume-empty").hidden = !costume;
   for (const button of characterPanel.querySelectorAll("[data-equipment-mode]")) {
     button.setAttribute("aria-pressed", String(button.dataset.equipmentMode === mode));
@@ -2443,6 +2766,8 @@ window.addEventListener("resize", updateLayout);
 window.addEventListener("pagehide", saveCurrentPosition);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveCurrentPosition();
+  previousTime = performance.now();
+  syncBackgroundClock();
 });
 updateLayout();
 setupLauncher();
@@ -2450,5 +2775,6 @@ setupStats();
 translate();
 resizeScene();
 resumeActiveSession();
+if (game.hidden) setBgmScene("login");
 new ResizeObserver(resizeScene).observe(game);
 requestAnimationFrame(frame);

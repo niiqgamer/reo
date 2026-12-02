@@ -91,7 +91,7 @@ function queueLevelUp(type, level, points) {
   levelUpEffects.push({ type, level, points, startedAt, lane, duration: 1750 });
 }
 
-function drawLevelUps() {
+function drawLevelUps(labelLift) {
   const [x, y] = project(player.x, player.y);
   const strings = translations[language.value];
   const still = reduceMotion?.matches;
@@ -114,7 +114,7 @@ function drawLevelUps() {
         combatPixelLine(sparkX, sparkY, sparkX, sparkY - 4 - i % 3, color);
       }
     }
-    const labelY = y - 112 - (still ? 0 : combatEaseOut(age) * 25) - effect.lane * 40;
+    const labelY = y - 112 - labelLift - (still ? 0 : combatEaseOut(age) * 25) - effect.lane * 40;
     ctx.globalAlpha = Math.min(1, (1 - age) / .24);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -338,7 +338,7 @@ function addCombatStatusText(target, id, effect) {
   combatStatusText.push({ target, id, effect, startedAt: frameTime, duration: 1450 });
 }
 
-function drawCombatStatusText(view) {
+function drawCombatStatusText(view, levelLabelLift) {
   if (!combatStatusText.length) return;
   const locale = language.value === "th" ? 0 : language.value === "ja" ? 2 : 1;
   const font = gameFont;
@@ -362,7 +362,7 @@ function drawCombatStatusText(view) {
     if (!inView(view, x, groundY, 75)) continue;
     const monster = target === player ? null : monsterDimensions(target);
     const combatTextHeight = monster ? monster.height + monster.hover + 28 : 93;
-    const extraRoom = target === player && levelTextVisible ? 62 : 0;
+    const extraRoom = target === player && levelTextVisible ? 62 + levelLabelLift : 0;
     let damageClearance = 63;
     for (const hit of combatText) {
       if (hit.target === target && hit.stack) {

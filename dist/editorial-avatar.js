@@ -482,7 +482,7 @@ const editorialAvatar = (() => {
       shape(brush,"M151 367L147 334Q154 313 184 307Q206 304 220 323L229 365Q191 381 151 367Z","#b48685");
       shape(brush,"M147 334Q154 313 184 307Q206 304 220 323L216 341Q182 354 147 334Z","#deb5a4");
     }
-    if (female) paintFemaleHead(brush,p,head.back);
+    if (female && !head.image) paintFemaleHead(brush,p,head.back);
     leg(brush,[p.hip[0]+(profile ? 4 : -14),p.hip[1]],p.knees[0],p.toe[0],j,true,view,outfit);
     leg(brush,[p.hip[0]+(profile ? -4 : 12),p.hip[1]],p.knees[1],p.toe[1],j,false,view,outfit);
     if (outfit === "spellcaster" || outfit === "supporter") coatPanels(brush,p,j,outfit,view);
@@ -490,11 +490,19 @@ const editorialAvatar = (() => {
     if (!p.held?.far) palm(brush,far.hand,far.angle,pose === "unarmed",pose === "unarmed");
     if (rear) drawHands(brush,pose,p.held,far,arm(brush,p.shoulders[1],p.near,j,false,outfit,p.elbows?.[1]));
     if (!starter) classCostume(brush,p,j,outfit,direction,view,female);
-    if (female) {
-      if (starter) femaleCostume(brush,p,outfit,view);
+    if (starter) {
+      if (female) femaleCostume(brush,p,outfit,view);
+      else starterCostume(brush,p,view);
+    }
+    if (head.image) {
+      brush.save();
+      brush.translate(209+p.dx,172+p.dy);
+      brush.rotate(p.leaning);
+      explorerHeads.paint(brush,head,.91);
+      brush.restore();
+    } else if (female) {
       paintFemaleHead(brush,p,head.front);
     } else {
-      if (starter) starterCostume(brush,p,view);
       brush.save();
       brush.translate(209+p.dx,166+p.dy);
       brush.rotate(p.leaning);
@@ -638,7 +646,8 @@ const editorialAvatar = (() => {
   function drawAvatar(brush, look, x, y, scale, direction, pose = "idle", phase = 0) {
     const view = direction > 4 ? 8-direction : direction;
     const female = look.body === "female";
-    const head = female ? femaleHead(look,view) : headArt(look,view);
+    const variant = typeof explorerHeads === "undefined" ? undefined : explorerHeads.chosen(look);
+    const head = variant?.image.naturalWidth ? variant : female ? femaleHead(look,view) : headArt(look,view);
     if (!head) return false;
     const weapon = weapons[look.weapon] ? look.weapon : null;
     const outfit = Object.hasOwn(jobs,look.job) ? look.job : "explorer";
@@ -677,6 +686,15 @@ const editorialAvatar = (() => {
     const brush = canvas.getContext("2d");
     const view = direction > 4 ? 8-direction : direction;
     if (portrait) {
+      const variant = typeof explorerHeads === "undefined" ? undefined : explorerHeads.chosen(look);
+      if (variant?.image.naturalWidth) {
+        brush.save();
+        brush.translate(canvas.width/2,canvas.height*.79);
+        if (direction > 4) brush.scale(-1,1);
+        explorerHeads.paint(brush,variant,Math.min(canvas.width,canvas.height)*.80/variant.width);
+        brush.restore();
+        return true;
+      }
       const female = look.body === "female";
       const head = female ? femaleHead(look,view) : headArt(look,view);
       if (!head) return false;

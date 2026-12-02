@@ -208,6 +208,7 @@ chatForm.addEventListener("submit", event => {
   if (!value) return;
   chatInput.value = "";
   postChat("all", () => value, activeCharacter?.name ?? "");
+  playSfx("confirm");
   chatInput.blur();
 });
 chatInput.addEventListener("keydown", event => {

@@ -18,6 +18,7 @@ const monsterCombat = {
 const monsterAttackCycle = 1500;
 const monsterWindup = 450;
 const monsterLeash = 14;
+const eliteMeleeSight = 5;
 const combatStatuses = {
   poison: { names: ["ติดพิษ", "Poisoned", "毒"], color: "#b5ef82", duration: 3000, interval: 1000, damage: 2 },
   burn: { names: ["ไฟไหม้", "Burning", "炎上"], color: "#ffad6f", duration: 1500, interval: 750, damage: 3 },
@@ -27,15 +28,43 @@ const combatStatuses = {
   petrify: { names: ["แข็งเป็นหิน", "Petrified", "石化"], color: "#e3dfe4", duration: 2000 },
 };
 const playerStatuses = new Map();
+const dummyDpsWindow = 10000;
+const trainingDummy = {
+  ...trainingDummySite,
+  kind: { id: "training-dummy", name: "Training Dummy" },
+  hp: 2_000_000_000,
+  maxHp: 2_000_000_000,
+  statuses: new Map(),
+  damageTotal: 0,
+  nextReportAt: null,
+  dps: 0,
+};
+const townCombatTargets = [trainingDummy];
+let autoActive = false;
+let nextAutoSearch = 0;
+const autoUnreachableUntil = new Map();
 
-const fieldMonsters = species.flatMap(kind => [...kind.nests, kind.elite].map(([x, y], index) => {
-  const elite = index === kind.nests.length;
+const fieldMonsters = species.flatMap(kind => [...kind.nests, ...kind.eliteNests].map(([x, y], index) => {
+  const elite = index >= kind.nests.length;
   const maxHp = elite ? Math.round(kind.hp * 2.45) : kind.hp;
   return {
     kind, x, y, homeX: x, homeY: y, index, elite, maxHp, hp: maxHp, returnsAt: 0, hitUntil: 0,
     engaged: false, strikeAt: 0, nextAttack: 0, nextRoute: 0, chaseRoute: [], statuses: new Map(),
   };
 }));
+
+function zoneCombatTargets() {
+  return zone === town ? townCombatTargets : fieldMonsters;
+}
+
+function updateDummyDps() {
+  const dummy = trainingDummy;
+  if (dummy.nextReportAt === null || frameTime < dummy.nextReportAt) return;
+  const windows = 1 + Math.floor((frameTime - dummy.nextReportAt) / dummyDpsWindow);
+  dummy.dps = windows === 1 ? Math.round(dummy.damageTotal / (dummyDpsWindow / 1000)) : 0;
+  dummy.damageTotal = 0;
+  dummy.nextReportAt += windows * dummyDpsWindow;
+}
 
 function resetMonsters() {
   clearCombatEffects();
@@ -150,7 +179,10 @@ function awardCombat(monster) {
   const jobGained = progress.jobLevel > oldJob;
   const strings = translations[language.value];
   const rewards = [];
+  playSfx("loot");
+  playSfx("coins");
   if (baseGained || jobGained) {
+    playSfx(baseGained ? "base-level" : "job-level");
     progress.hp = maximumHp();
     progress.sp = maxSpFor(progress.stats);
   }
@@ -173,6 +205,7 @@ function awardCombat(monster) {
 }
 
 function monsterDimensions(monster) {
+  if (monster === trainingDummy) return { width: 52, height: 82, hover: 0 };
   return {
     width: monster.elite ? 79 : 58,
     height: monster.elite ? 65 : 48,
@@ -182,7 +215,7 @@ function monsterDimensions(monster) {
 
 function monsterAt(screenX, screenY) {
   let match = null;
-  for (const monster of fieldMonsters) {
+  for (const monster of zoneCombatTargets()) {
     if (!monster.hp) continue;
     const [x, y] = project(monster.x, monster.y);
     const { width, height, hover } = monsterDimensions(monster);
@@ -211,6 +244,16 @@ function monsterVisual(monster) {
     draw() {
       const { width, height, hover } = monsterDimensions(monster);
       const [x, y] = project(monster.x, monster.y);
+      if (monster === trainingDummy) {
+        if (monster === lockedTarget) drawLockRing(monster, x, y, width);
+        const image = sprites[monster.kind.id];
+        if (spriteReady(image)) {
+          const w = Math.min(width, height * image.naturalWidth / image.naturalHeight);
+          const h = w * image.naturalHeight / image.naturalWidth;
+          ctx.drawImage(image, x - w / 2, y - h, w, h);
+        }
+        return;
+      }
       const bob = reduceMotion?.matches ? 0 : Math.sin(frameTime / 430 + monster.index) * (hover ? 3 : 1.2);
       const hitLeft = reduceMotion?.matches ? 0 : Math.max(0, monster.hitUntil - frameTime) / 1000;
       const hit = hitLeft ? Math.sin(frameTime * .09) * 2.2 : 0;
@@ -235,6 +278,13 @@ function monsterVisual(monster) {
 }
 
 function drawMonsterStatus(monster, x, y) {
+  if (monster === trainingDummy) {
+    const { height } = monsterDimensions(monster);
+    const dps = combatNumberFormat.format(monster.dps);
+    drawWorldLabel(`[${dps}] DPS in 10 sec.`, x, y - height * viewport.zoom - 23, true);
+    drawUnitMeter(x, y + 8, monster.hp, monster.maxHp, "#ef7f88");
+    return;
+  }
   const { id, element = "Neutral", level } = monster.kind;
   const name = translations[language.value][id];
   const image = sprites["element-" + element];
@@ -260,13 +310,42 @@ function clearCombatTarget() {
   playerStrike = null;
 }
 
+function setAutoActive(enabled) {
+  if (autoActive === enabled || (enabled && !canUseAuto())) return false;
+  autoActive = enabled;
+  nextAutoSearch = 0;
+  autoUnreachableUntil.clear();
+  clearCombatTarget();
+  unlockTarget(true);
+  route = [];
+  marker = null;
+  if (enabled) setSitting(false, true);
+  refreshAutoUI();
+  return true;
+}
+
+function updateAutoTarget() {
+  if (!autoActive || attackTarget || frameTime < nextAutoSearch) return;
+  nextAutoSearch = frameTime + 200;
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const monster of zoneCombatTargets()) {
+    if (!monster.hp || (autoUnreachableUntil.get(monster) ?? 0) > frameTime) continue;
+    const distance = Math.hypot(monster.x - player.x, monster.y - player.y);
+    if (distance >= nearestDistance) continue;
+    nearest = monster;
+    nearestDistance = distance;
+  }
+  if (nearest) chooseMonster(nearest);
+}
+
 function tileDistance(from, to) {
   return Math.max(Math.abs(Math.floor(from.x) - Math.floor(to.x)), Math.abs(Math.floor(from.y) - Math.floor(to.y)));
 }
 
 function canStrike(from, to, range) {
   const distance = tileDistance(from, to);
-  return distance >= 1 && distance <= range && clearPath(from, to);
+  return distance >= 1 && distance <= range && clearPath(from, to, to === trainingDummy);
 }
 
 function statusesFor(target) {
@@ -289,6 +368,7 @@ function combatMoveSpeed(target) {
 
 
 function applyCombatStatus(target, id) {
+  if (target === trainingDummy) return;
   const effect = combatStatuses[id];
   const statuses = statusesFor(target);
   const previous = statuses.get(id);
@@ -296,6 +376,7 @@ function applyCombatStatus(target, id) {
     endsAt: frameTime + effect.duration,
     nextTick: previous?.nextTick ?? frameTime + effect.interval,
   });
+  if (!previous) playSfx("status");
   addCombatStatusText(target, id, effect);
   if (!combatImmobilized(target)) return;
   if (target === player) {
@@ -326,6 +407,10 @@ function updateCombatStatuses(target) {
 function clearCombatEffects() {
   playerStatuses.clear();
   clearCombatVisuals();
+  trainingDummy.hp = trainingDummy.maxHp;
+  trainingDummy.damageTotal = 0;
+  trainingDummy.nextReportAt = null;
+  trainingDummy.dps = 0;
   for (const monster of fieldMonsters) {
     monster.statuses.clear();
     monster.engaged = false;
@@ -340,6 +425,9 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   if (source) {
     statusesFor(target).delete("petrify");
     addCombatImpact(target, source, color, critical);
+    playSfx(critical || (target === player ? "hurt" : target === trainingDummy ? "dummy" : "hit"));
+  } else if (target === player) {
+    playSfx("hurt");
   }
   if (target === player) {
     const defense = equipmentStatsFor(progress.equipment).defense;
@@ -350,6 +438,7 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   if (target === player) {
     progress.hp = Math.max(0, progress.hp - amount);
     if (!progress.hp) {
+      playSfx("defeat-player");
       progress.hp = maximumHp();
       changeZone(town, town.spawn).then(entered => {
         if (entered) showAction(translations[language.value].defeated);
@@ -361,6 +450,14 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
     return true;
   }
 
+  if (target === trainingDummy) {
+    updateDummyDps();
+    target.nextReportAt ??= frameTime + dummyDpsWindow;
+    target.damageTotal += amount;
+    target.hp -= amount;
+    if (target.hp < target.maxHp * .99) target.hp = target.maxHp;
+    return true;
+  }
   target.hp = Math.max(0, target.hp - amount);
   target.hitUntil = frameTime + 160;
   if (target.hp) {
@@ -375,12 +472,14 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   target.chaseRoute = [];
   target.statuses.clear();
   target.returnsAt = frameTime + (target.elite ? 23000 : 11000);
+  playSfx(target.kind.id === "web-jelly" ? "defeat-jelly" : "defeat-monster");
   addCombatDefeat(target);
   awardCombat(target);
   return false;
 }
 
 function engageMonster(monster) {
+  if (monster === trainingDummy) return;
   if (!monster.engaged) monster.nextRoute = 0;
   monster.engaged = true;
 }
@@ -415,6 +514,7 @@ function updateMonster(monster, delta) {
   const home = { x: monster.homeX, y: monster.homeY };
   const type = monster.kind.attackType;
   const { range, sight } = monsterCombat[type];
+  const detectionRange = monster.elite && type === "melee" ? eliteMeleeSight : sight;
   const withinTerritory = tileDistance(home, player) <= monsterLeash;
   if (monster.engaged && !withinTerritory) {
     monster.engaged = false;
@@ -423,9 +523,9 @@ function updateMonster(monster, delta) {
     monster.chaseRoute = [];
   }
   if (!monster.engaged && withinTerritory && (monster.elite || monster.kind.aggressive)
-    && tileDistance(monster, player) <= sight && clearPath(monster, player)) {
-    monster.engaged = true;
-    monster.nextRoute = 0;
+    && tileDistance(monster, player) <= detectionRange && clearPath(monster, player)) {
+    engageMonster(monster);
+    if (monster.elite) playSfx("elite-alert");
   }
   if (combatImmobilized(monster)) return true;
 
@@ -468,8 +568,10 @@ function updateMonster(monster, delta) {
   }
   if (frameTime < monster.strikeAt) return true;
   monster.strikeAt = 0;
+  if (type !== "melee") playSfx("attack-" + type);
   const dodge = attackDodgeChance(progress.stats);
   if (dodge && Math.random() < dodge) {
+    playSfx("miss");
     addCombatText(player, translations[language.value].combatMiss, "#e3dfe4");
     return true;
   }
@@ -484,6 +586,7 @@ function updateMonster(monster, delta) {
 function resolvePlayerStrike(strike,baseDamage = strike.damage) {
   if (strike.hitChance < 1 && Math.random() >= strike.hitChance) {
     engageMonster(strike.target);
+    playSfx("miss");
     addCombatText(strike.target, translations[language.value].combatMiss, "#e3dfe4");
     return;
   }
@@ -513,6 +616,7 @@ function updatePlayerCombo(strike,elapsed) {
     return;
   }
   while (target.hp && combo.hits[combo.next]?.time <= elapsed) {
+    playSfx("attack-" + strike.type);
     const hit = combo.hits[combo.next++];
     resolvePlayerStrike(strike,hit.damage);
   }
@@ -520,11 +624,14 @@ function updatePlayerCombo(strike,elapsed) {
 }
 
 function updateCombat(delta) {
-  if (zone !== field) return;
   updateCombatVisuals();
-  if (!updateCombatStatuses(player)) return;
-  for (const monster of fieldMonsters) {
-    if (!updateMonster(monster, delta)) return;
+  if (zone === town) {
+    updateDummyDps();
+  } else {
+    if (!updateCombatStatuses(player)) return;
+    for (const monster of fieldMonsters) {
+      if (!updateMonster(monster, delta)) return;
+    }
   }
 
   if (playerStrike) {
@@ -544,6 +651,7 @@ function updateCombat(delta) {
         return;
       }
       strike.released = true;
+      playSfx("attack-" + strike.type);
     }
     if (strike.released && strike.hitAt === undefined && elapsed >= strike.motion.impact + strike.flight) {
       strike.hitAt = frameTime;
@@ -552,7 +660,9 @@ function updateCombat(delta) {
     if (elapsed >= Math.max(strike.motion.length, strike.motion.impact + strike.flight + 155)) playerStrike = null;
     return;
   }
-  if (!attackTarget || combatImmobilized(player)) return;
+  if (combatImmobilized(player)) return;
+  updateAutoTarget();
+  if (!attackTarget) return;
   const monster = attackTarget;
   const dx = monster.x - player.x;
   const dy = monster.y - player.y;
@@ -564,7 +674,13 @@ function updateCombat(delta) {
       route = findRoute(monster, player, point => canStrike(point, monster, range));
       if (!route.length) {
         attackTarget = null;
-        showAction(translations[language.value].lostTarget);
+        if (autoActive) {
+          autoUnreachableUntil.set(monster, frameTime + 4000);
+          if (lockedTarget === monster || rememberedTarget === monster) unlockTarget(true);
+        } else {
+          showAction(translations[language.value].lostTarget);
+          playSfx("deny");
+        }
       }
     }
     return;

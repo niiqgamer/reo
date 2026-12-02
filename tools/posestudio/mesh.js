@@ -7,7 +7,7 @@ const meshMaskCache=new WeakMap();
 function jointMeshSettings(id){
   const value=pose.meshJoints?.[id];
   const span=(key,fallback)=>Number.isFinite(value?.[key])?clamp(value[key],meshSpanMin,meshSpanMax):fallback;
-  return {enabled:value?.enabled===true,front:span('front',32),back:span('back',22)};
+  return {enabled:value?.enabled!==false,front:span('front',32),back:span('back',22)};
 }
 
 function meshSmooth(value){
@@ -52,7 +52,7 @@ function meshWeight(state,x,y,width,height){
     const cloth=meshSmooth((radius-.56)/.49);
     weight=.52+(weight-.52)*cloth;
   }
-  if(joint.part===4){
+  if(joint.part===4&&!joint.separateWeapon){
     // The dagger shares a texture with the glove and moves with the distal chain.
     // Include transparent vertices around the tip so triangles crossing the
     // blade outline deform rigidly too. Fade out toward the shoulder above it.
@@ -154,7 +154,7 @@ function drawMeshLimb(ctx,image,width,height,left,top,joints,points,parent,wireI
     addRigHandle(ctx,points,state.joint.id,parent,state.cx+px,state.cy+py,inverse);
     parent=state.joint.id;
   }
-  if(parent===9)addRigTarget(ctx,points,'bladeTip',width,height);
+  if(parent===9&&!activeMasterRig())addRigTarget(ctx,points,'bladeTip',width,height);
   ctx.restore();
   return true;
 }

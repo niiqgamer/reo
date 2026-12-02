@@ -41,6 +41,7 @@ let panelHits = 0;
 let panelStatusKey = "";
 
 function lockTarget(monster) {
+  if (lockedTarget !== monster) playSfx("lock");
   lockedTarget = monster;
   rememberedTarget = monster;
   rememberedAt = frameTime;
@@ -48,6 +49,7 @@ function lockTarget(monster) {
 
 function unlockTarget(forget = false) {
   if (lockedTarget && !forget) {
+    playSfx("ui");
     rememberedTarget = lockedTarget;
     rememberedAt = frameTime;
   }
@@ -57,8 +59,7 @@ function unlockTarget(forget = false) {
 
 // Tab picks the nearest living monster; pressing again steps to the next nearest, Shift+Tab steps back.
 function cycleTarget(back = false) {
-  if (zone !== field) return;
-  const near = fieldMonsters
+  const near = zoneCombatTargets()
     .filter(monster => monster.hp && Math.hypot(monster.x - player.x, monster.y - player.y) <= lockRange)
     .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
   if (!near.length) return;
@@ -67,14 +68,13 @@ function cycleTarget(back = false) {
 }
 
 function shownMonster() {
-  if (zone !== field) return null;
   const alive = monster => monster?.hp > 0;
   if (alive(attackTarget)) return attackTarget;
   if (alive(lockedTarget)) return lockedTarget;
   if (alive(rememberedTarget) && frameTime - rememberedAt < monsterPanelMemory) return rememberedTarget;
   let best = null;
   let bestDistance = monsterPanelRange;
-  for (const monster of fieldMonsters) {
+  for (const monster of zoneCombatTargets()) {
     if (!monster.hp || !monster.engaged) continue;
     const distance = Math.hypot(monster.x - player.x, monster.y - player.y);
     if (distance < bestDistance) {
@@ -87,13 +87,18 @@ function shownMonster() {
 
 function labelMonsterPanel(monster) {
   const strings = translations[language.value];
+  const dummy = monster === trainingDummy;
+  monsterPanelParts.element.hidden = dummy;
+  monsterPanelParts.level.hidden = dummy;
   const element = monster.kind.element ?? "Neutral";
   monsterPanelParts.tag.textContent = monster.elite ? "★ Elite" : "";
-  monsterPanelParts.name.textContent = strings[monster.kind.id] ?? monster.kind.id;
-  monsterPanelParts.level.textContent = "Lv " + monster.kind.level;
-  monsterPanelParts.elementName.textContent = strings["element" + element] ?? element;
-  monsterPanelParts.elementIcon.src = `sprites/elements/Element_${element}.webp`;
-  monsterPanelParts.element.style.setProperty("--tint", elementTints[element] ?? elementTints.Neutral);
+  monsterPanelParts.name.textContent = strings[monster.kind.id] ?? monster.kind.name ?? monster.kind.id;
+  if (!dummy) {
+    monsterPanelParts.level.textContent = "Lv " + monster.kind.level;
+    monsterPanelParts.elementName.textContent = strings["element" + element] ?? element;
+    monsterPanelParts.elementIcon.src = `sprites/elements/Element_${element}.webp`;
+    monsterPanelParts.element.style.setProperty("--tint", elementTints[element] ?? elementTints.Neutral);
+  }
   monsterPanel.classList.toggle("is-elite", monster.elite);
   panelStatusKey = "";
 }

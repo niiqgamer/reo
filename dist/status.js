@@ -84,6 +84,7 @@ function setupStats() {
     if (!activeCharacter || sceneLoading || !statDraft) return;
     if (statPointsSpent(statDraft) > statBudget(progress.baseLevel)) return;
     progress.stats = statDraft;
+    playSfx("confirm");
     clearStatDraft();
     paintProgress();
     saveCurrentPosition();

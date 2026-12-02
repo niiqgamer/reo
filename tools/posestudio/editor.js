@@ -4,7 +4,7 @@ const assetKey='reo.poseStudio.assets.v1';
 const themeKey='reo.poseStudio.theme';
 const numericFields=[['x','X',-500,500],['y','Y',-500,500],['angle','หมุน °',-360,360],['size','ขนาด %',10,400]];
 const defaultPivot=[26,4];
-const rootPivot=()=>pose.rootPivot??defaultPivot;
+const rootPivot=()=>pose.rootPivot??(activeMasterRig()?[0,0]:defaultPivot);
 const rigPivot=id=>id===2?rootPivot():pose.rigPivots?.[id]??[0,0];
 const rigTargets={
   headTop:{label:'ยอดศีรษะ',parent:1,x:.53,y:.23},
@@ -26,6 +26,15 @@ const limbJoints=[
   {id:13,part:5,label:'เข่าขาไกล',x:.52,y:.43,slope:-.10,patch:.13},
   {id:14,part:5,label:'ข้อเท้าขาไกล',x:.48,y:.67,slope:-.08,patch:.12}
 ];
+const weaponPiece={id:15,label:'อาวุธ'};
+const masterRigFor=id=>typeof masterRigs==='undefined'?undefined:masterRigs.get(id);
+const activeMasterRig=()=>masterRigFor(pose.rigId);
+const activePieces=()=>activeMasterRig()?.sprites??pieces;
+const activeJoints=()=>{
+  const rig=activeMasterRig();
+  return rig?limbJoints.map(joint=>({...joint,...rig.joints[joint.id]})):limbJoints;
+};
+const rigTarget=id=>rigTargets[id]&&{...rigTargets[id],...activeMasterRig()?.targets[id]};
 const jointAvailable=joint=>!pose.assetSlots?.[joint.part];
 const jointGroup=joint=>[3,4].includes(joint.part)?'arms':'legs';
 const bridgeFields=[
@@ -51,6 +60,7 @@ function rotatePoint([x,y],angle){
 
 function changeTransform(id, values){
   const previous=pieceTransform(id);
+  if(Object.entries(values).every(([field,value])=>previous[field]===value))return;
   if(values.angle!==undefined||(id!==2&&values.size!==undefined)){
     const pivot=rigPivot(id);
     const scale=id===2?1:previous.size/100;
@@ -64,16 +74,28 @@ function changeTransform(id, values){
 }
 
 function captureFrame(){
-  return Object.fromEntries([...pieces,...limbJoints].map(({id})=>[id,pieceTransform(id)]));
+  return Object.fromEntries([...activePieces(),...limbJoints].map(({id})=>[id,pieceTransform(id)]));
 }
 
 const duration=()=>pose.duration??.5;
 const keys=()=>pose.keys??[];
-const keyAtTime=()=>keys().find(key=>Math.abs(key.time-clipTime)<.005);
+function keyAtTime(){
+  let nearest;
+  let distance=.005;
+  for(const key of keys()){
+    const gap=Math.abs(key.time-clipTime);
+    if(gap<distance){nearest=key;distance=gap;}
+  }
+  return nearest;
+}
 
 function updateCurrentKey(){
   const key=keyAtTime();
-  if(key)key.parts=captureFrame();
+  const parts=captureFrame();
+  if(key){key.parts=parts;return false;}
+  const time=clamp(Number(clipTime.toFixed(6)),0,duration());
+  pose.keys=[...keys(),{time,parts}].sort((a,b)=>a.time-b.time);
+  return true;
 }
 
 function sampleClip(time){
@@ -83,7 +105,7 @@ function sampleClip(time){
   const b=frames[right<0?frames.length-1:right];
   const a=right<=0||b.time===time?b:frames[right-1];
   const fraction=a===b?0:(time-a.time)/(b.time-a.time);
-  return Object.fromEntries([...pieces,...limbJoints].map(({id})=>{
+  return Object.fromEntries([...activePieces(),...limbJoints].map(({id})=>{
     const start=pieceTransform(id,{pieceTransforms:a.parts}),end=pieceTransform(id,{pieceTransforms:b.parts});
     return [id,Object.fromEntries(Object.keys(start).map(field=>[field,start[field]+(end[field]-start[field])*fraction]))];
   }));
@@ -99,44 +121,145 @@ function explorerAsset(id){
   return assets.find(asset=>asset.id===pose.assetSlots?.[id]);
 }
 
-function explorerImages(){
-  return pieces.map(piece=>explorerAsset(piece.id)?.image||pieceImages.get(piece.id));
+function masterPieceImage(rig,piece){
+  if(!rig.images.has(piece.id)){
+    const image=new Image();
+    image.onload=draw;
+    image.onerror=()=>status('โหลดภาพ '+rig.name+' ไม่สำเร็จ');
+    image.src=piece.src;
+    rig.images.set(piece.id,image);
+  }
+  return rig.images.get(piece.id);
 }
 
-function spriteGroundOffset(brush,width,height,groundLine){
-  const pixels=brush.getImageData(0,0,width,height).data;
+function explorerImages(){
+  const rig=activeMasterRig();
+  return activePieces().map(piece=>explorerAsset(piece.id)?.image||
+    (rig?masterPieceImage(rig,piece):pieceImages.get(piece.id)));
+}
+
+function spriteGroundOffset(brush,width,height,groundLine,foreground){
   let top=height,bottom=-1;
-  for(let i=3;i<pixels.length;i+=4){
-    if(pixels[i]<=20)continue;
-    const y=Math.floor(i/(width*4));
-    top=Math.min(top,y);
-    bottom=y;
+  for(const layer of foreground?[brush,foreground]:[brush]){
+    const pixels=layer.getImageData(0,0,width,height).data;
+    for(let i=3;i<pixels.length;i+=4){
+      if(pixels[i]<=20)continue;
+      const y=Math.floor(i/(width*4));
+      top=Math.min(top,y);
+      bottom=Math.max(bottom,y);
+    }
   }
   return bottom<0?0:clamp(groundLine-bottom,-top,height-1-bottom);
 }
 
-function renderGameSheet(count=Math.min(100,Math.max(1,Math.round(duration()*10))),includeEnd=false,resolution=1,cellWidth=128,groundLine,cellHeight=144){
+function defaultLayerDepth(id){
+  return activePieces().findIndex(piece=>piece.id===id)*10;
+}
+
+function layerDepth(id){
+  const value=pose.layerDepth?.[id];
+  return Number.isFinite(value)?value:defaultLayerDepth(id);
+}
+
+function orderedLayers(){
+  return activePieces().map((piece,index)=>({piece,index}))
+    .filter(({piece})=>piece.id!==weaponPiece.id||!pose.weaponHidden)
+    .sort((a,b)=>layerDepth(a.piece.id)-layerDepth(b.piece.id)||a.index-b.index);
+}
+
+function sheetCanvas(width,height){
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  return canvas;
+}
+
+function fittedSheetFrame(count,includeEnd,resolution,width,height,groundLine){
+  const measure=sheetCanvas(704,704);
+  const brush=measure.getContext('2d',{willReadFrequently:true});
+  const center=measure.width/2;
+  const factor=4,padding=8;
+  let horizontal=width/2,vertical=height/2;
+  for(let i=0;i<count;i++){
+    pose.pieceTransforms=sampleClip(duration()*i/Math.max(1,includeEnd?count-1:count));
+    brush.clearRect(0,0,measure.width,measure.height);
+    renderExplorer(brush,false,.30*resolution/factor,measure.width,measure.height);
+    const pixels=brush.getImageData(0,0,measure.width,measure.height).data;
+    let left=measure.width,right=-1,top=measure.height,bottom=-1;
+    for(let i=3;i<pixels.length;i+=4){
+      if(!pixels[i])continue;
+      const pixel=(i-3)/4,x=pixel%measure.width,y=Math.floor(pixel/measure.width);
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    if(right<0)continue;
+    if(left===0||top===0||right===measure.width-1||bottom===measure.height-1){
+      throw Error('ชิ้นส่วนอยู่ไกลจากกรอบส่งออกมากเกินไปที่เฟรม '+(i+1));
+    }
+    const shift=groundLine===undefined?0:groundLine*resolution-height/2-(bottom-center)*factor;
+    horizontal=Math.max(horizontal,Math.max(center-left,right+1-center)*factor+padding);
+    vertical=Math.max(vertical,Math.abs((top-center)*factor+shift)+padding,
+      Math.abs((bottom+1-center)*factor+shift)+padding);
+  }
+  return {
+    width:horizontal>width/2?Math.ceil(horizontal/8)*16:width,
+    height:vertical>height/2?Math.ceil(vertical/8)*16:height
+  };
+}
+
+function opaqueFrameEdge(brush,width,height){
+  const edges=[[0,0,width,1],[0,height-1,width,1],[0,0,1,height],[width-1,0,1,height]];
+  return edges.some(edge=>{
+    const data=brush.getImageData(...edge).data;
+    for(let i=3;i<data.length;i+=4)if(data[i]>20)return true;
+    return false;
+  });
+}
+
+function renderGameSheet(count=Math.min(100,Math.max(1,Math.round(duration()*10))),includeEnd=false,resolution=1,cellWidth=128,groundLine,cellHeight=144,layerExport,frameMode){
   if(explorerImages().some(image=>!image.naturalWidth))throw Error('รอให้ภาพตัวละครโหลดครบก่อนส่งออก');
-  const width=cellWidth*resolution,height=cellHeight*resolution,sheet=document.createElement('canvas');
-  sheet.width=width*count;sheet.height=height*2;
-  const ctx=sheet.getContext('2d');
+  const baseHeight=cellHeight*resolution;
+  let width=cellWidth*resolution,height=baseHeight;
   const savedTransforms=pose.pieceTransforms;
+  try{
+    if(frameMode==='fit')({width,height}=fittedSheetFrame(count,includeEnd,resolution,width,height,groundLine));
+  }finally{pose.pieceTransforms=savedTransforms;}
+  if(width*count>32767||height*2>32767||width*count*height*2>128000000){
+    throw Error('แผ่นเฟรมใหญ่เกินไปสำหรับไฟล์เดียว · ลดระยะขยับหรือความยาวคลิป');
+  }
+  const sheet=sheetCanvas(width*count,height*2);
+  sheet.dataset.frameSize=width+' × '+height+' px';
+  const ctx=sheet.getContext('2d');
+  const headFrames=layerExport?.headFrames;
+  const needsForeground=layerExport&&orderedLayers().at(-1).piece.id!==1;
+  const frontContext=needsForeground?sheetCanvas(sheet.width,sheet.height).getContext('2d'):null;
+  if(layerExport)layerExport.foreground=frontContext?.canvas??null;
+  function drawTile(context,tile,i,offset){
+    context.drawImage(tile,i*width,offset);
+    context.save();context.translate((i+1)*width,height);context.scale(-1,1);
+    context.drawImage(tile,0,offset);context.restore();
+  }
   const sameEndpoints=includeEnd&&count>1&&JSON.stringify(sampleClip(0))===JSON.stringify(sampleClip(duration()));
   try{
     for(let i=0;i<count;i++){
       if(sameEndpoints&&i===count-1){
         ctx.putImageData(ctx.getImageData(0,0,width,height*2),i*width,0);
+        if(frontContext)frontContext.putImageData(frontContext.getImageData(0,0,width,height*2),i*width,0);
+        if(headFrames)headFrames.push(headFrames[0]);
         break;
       }
       pose.pieceTransforms=sampleClip(duration()*i/Math.max(1,includeEnd?count-1:count));
-      const tile=document.createElement('canvas');
-      tile.width=width;tile.height=height;
-      const brush=tile.getContext('2d',{willReadFrequently:groundLine!==undefined});
-      renderExplorer(brush,false,.30*resolution,width,height);
-      const offset=groundLine===undefined?0:spriteGroundOffset(brush,width,height,groundLine*resolution);
-      ctx.drawImage(tile,i*width,offset);
-      ctx.save();ctx.translate((i+1)*width,height);ctx.scale(-1,1);
-      ctx.drawImage(tile,0,offset);ctx.restore();
+      const tile=sheetCanvas(width,height);
+      const brush=tile.getContext('2d',{willReadFrequently:groundLine!==undefined||Boolean(frameMode)});
+      renderExplorer(brush,false,.30*resolution,width,height,headFrames);
+      const frontBrush=frontContext?sheetCanvas(width,height).getContext('2d',{willReadFrequently:groundLine!==undefined}):null;
+      if(frontBrush)renderExplorer(frontBrush,false,.30*resolution,width,height,null,true);
+      if(frameMode&&!headFrames&&opaqueFrameEdge(brush,width,height)){
+        throw Error('ภาพชนขอบช่องที่เฟรม '+(i+1)+(frameMode==='fixed'?' · ใช้เมนูไฟล์เพื่อดาวน์โหลดแผ่นเฟรมแบบพอดีภาพ':''));
+      }
+      const offset=groundLine===undefined?0:spriteGroundOffset(brush,width,height,groundLine*resolution+(height-baseHeight)/2,frontBrush);
+      if(headFrames)headFrames[i][5]+=offset;
+      drawTile(ctx,tile,i,offset);
+      if(frontBrush)drawTile(frontContext,frontBrush.canvas,i,offset);
     }
   }finally{
     if(savedTransforms)pose.pieceTransforms=savedTransforms;
@@ -183,7 +306,7 @@ function syncTimeline(){
 
 function drawGuides(ctx,scale,w,h){
   if(!floorGuide&&!gridGuide)return;
-  const ox=w/2+pan[0],floor=h/2+(22+174)*scale+pan[1];
+  const ox=w/2+pan[0],floor=h/2+(22+(activeMasterRig()?.floor??174))*scale+pan[1];
   ctx.save();
   ctx.lineWidth=w/view.clientWidth;
   if(gridGuide){
@@ -233,7 +356,7 @@ function syncBridgeControls(){
   el('bridgePanel').hidden=!open;
   el('bridgeSettings').setAttribute('aria-expanded',String(open));
   if(!open)return;
-  const joints=limbJoints.filter(jointAvailable);
+  const joints=activeJoints().filter(jointAvailable);
   const joint=joints.find(j=>j.id===activePiece)??joints.find(j=>j.id===bridgeJointId)??joints[0];
   bridgeJointId=joint?.id??null;
   const mesh=el('meshEnabled')&&joint?jointMeshSettings(bridgeJointId):null;
@@ -279,7 +402,7 @@ function initBridgeControls(){
     bridgePanelOpen=!bridgePanelOpen;
     if(bridgePanelOpen){
       stopPlayback();
-      const available=limbJoints.filter(jointAvailable);
+      const available=activeJoints().filter(jointAvailable);
       choose(available.find(j=>j.id===activePiece)??available.find(j=>j.id===bridgeJointId)??available[0]);
     }
     sync();
@@ -287,7 +410,7 @@ function initBridgeControls(){
   el('bridgeClose').onclick=()=>{bridgePanelOpen=false;sync();el('bridgeSettings').focus();};
   for(const [id,step] of [['bridgePrev',-1],['bridgeNext',1]]){
     el(id).onclick=()=>{
-      const available=limbJoints.filter(jointAvailable);
+      const available=activeJoints().filter(jointAvailable);
       const index=available.findIndex(j=>j.id===bridgeJointId);
       choose(available[(index+step+available.length)%available.length]);
       sync();
@@ -307,7 +430,7 @@ function initBridgeControls(){
     el('meshAll').onclick=()=>{
       const before=copy(pose);
       pose.meshJoints??={};
-      for(const joint of limbJoints.filter(jointAvailable)){
+      for(const joint of activeJoints().filter(jointAvailable)){
         pose.meshJoints[joint.id]={...pose.meshJoints[joint.id],enabled:true};
       }
       record(before);
@@ -391,7 +514,7 @@ function drawLimb(ctx,image,width,height,left,top,joints,points,parent,wireId){
     addRigHandle(ctx,points,id,parent,cx+px,cy+py,inverse);
     parent=id;
   }
-  if(parent===9)addRigTarget(ctx,points,'bladeTip',width,height);
+  if(parent===9&&!activeMasterRig())addRigTarget(ctx,points,'bladeTip',width,height);
   drawSection(previousEdge);
   ctx.restore();
 }
@@ -403,18 +526,44 @@ function addRigHandle(ctx,points,id,parent,x,y,inverse){
 }
 
 function addRigTarget(ctx,points,id,width,height){
-  const {parent,x,y}=rigTargets[id],[px,py]=rigPivot(id);
+  const {parent,x,y}=rigTarget(id),[px,py]=rigPivot(id);
   addRigHandle(ctx,points,id,parent,width*x+px,height*y+py);
 }
 
 function rigColor(id){
-  if(id==='bladeTip')return '#f6d372';
+  if(id==='bladeTip'||id===weaponPiece.id)return '#f6d372';
   if([4,6,7,8,9,12].includes(id))return '#f4ac62';
   if([3,5,10,11,13,14].includes(id))return '#81c9ed';
   return '#f1f1ea';
 }
 
-function renderExplorer(ctx,editing,scale,w,h){
+function moveToPiece(ctx,piece,transform){
+  if(piece.id===2)return;
+  ctx.translate(piece.x+transform.x+transform.orbitX,piece.y+transform.y+transform.orbitY);
+  ctx.rotate(transform.angle*rad);
+}
+
+function applyWeaponParent(ctx,arm,joints){
+  const transform=pieceTransform(arm.id);
+  moveToPiece(ctx,arm,transform);
+  ctx.scale(transform.size/100,transform.size/100);
+  if(!joints.length)return arm.id;
+
+  // Draw the knife behind the glove using the same elbow and wrist transforms.
+  const anchorX=arm.w*arm.px,anchorY=arm.h*arm.py;
+  ctx.translate(-anchorX,-anchorY);
+  for(const joint of joints){
+    const motion=pieceTransform(joint.id);
+    const cx=arm.w*joint.x,cy=arm.h*joint.y;
+    ctx.translate(cx+motion.x+motion.orbitX,cy+motion.y+motion.orbitY);
+    ctx.rotate(motion.angle*rad);
+    ctx.translate(-cx,-cy);
+  }
+  ctx.translate(anchorX,anchorY);
+  return joints.at(-1).id;
+}
+
+function renderExplorer(ctx,editing,scale,w,h,headFrames,foreground=false){
   const images=explorerImages();
   const ready=images.every(image=>image.naturalWidth);
   if(editing){explorerHandles=[];el('preview').disabled=!ready;}
@@ -428,29 +577,41 @@ function renderExplorer(ctx,editing,scale,w,h){
   ctx.translate(root.x+root.orbitX,root.y+root.orbitY);
   ctx.rotate(root.angle*rad);
   const points=[];
-  for(const [index,piece] of pieces.entries()){
+  const ordered=orderedLayers();
+  const body=activePieces();
+  const joints=activeJoints().filter(joint=>!explorerAsset(joint.part));
+  const rightArm=body.find(piece=>piece.id===4);
+  const headIndex=ordered.findIndex(({piece})=>piece.id===1);
+  for(const [drawIndex,{index,piece}] of ordered.entries()){
+    if(foreground&&drawIndex<=headIndex)continue;
+    if(headFrames&&drawIndex>headIndex)break;
     const {id}=piece,transform=pieceTransform(id);
-    const x=id===2?0:piece.x+transform.x+transform.orbitX;
-    const y=id===2?0:piece.y+transform.y+transform.orbitY;
-    const inverse=ctx.getTransform().inverse();
     ctx.save();
-    ctx.translate(x,y);
-    if(id!==2)ctx.rotate(transform.angle*rad);
+    const isWeapon=id===weaponPiece.id;
+    const parent=isWeapon?applyWeaponParent(ctx,rightArm,joints.filter(joint=>joint.part===4)):2;
+    const inverse=ctx.getTransform().inverse();
+    moveToPiece(ctx,piece,transform);
     if(id===2)addRigHandle(ctx,points,id,2,...rootPivot(),inverse);
     const asset=explorerAsset(id),image=images[index];
     ctx.scale(transform.size/100,transform.size/100);
-    if(id!==2)addRigHandle(ctx,points,id,2,...rigPivot(id),inverse);
+    if(id===1&&headFrames){
+      const {a,b,c,d,e,f}=ctx.getTransform();
+      headFrames.push([a,b,c,d,e,f]);
+      ctx.restore();
+      continue;
+    }
+    if(id!==2)addRigHandle(ctx,points,id,parent,...rigPivot(id),inverse);
     const width=asset?piece.w*asset.size/100:piece.w;
     const height=asset?width*image.naturalHeight/image.naturalWidth:piece.h;
     const left=-width*(asset?.px??piece.px),top=-height*(asset?.py??piece.py);
-    const joints=asset?[]:limbJoints.filter(joint=>joint.part===id);
+    const pieceJoints=joints.filter(joint=>joint.part===id);
     const wireId=editing&&!playing&&bridgePanelOpen&&el('meshWire')?.checked?bridgeJointId:null;
-    if(joints.length)drawLimb(ctx,image,width,height,left,top,joints,points,id,wireId);
+    if(pieceJoints.length)drawLimb(ctx,image,width,height,left,top,pieceJoints,points,id,wireId);
     else{
       ctx.drawImage(image,left,top,width,height);
-      if(id===1){
+      if(id===1||isWeapon){
         ctx.translate(left,top);
-        addRigTarget(ctx,points,'headTop',width,height);
+        addRigTarget(ctx,points,id===1?'headTop':'bladeTip',width,height);
       }
     }
     ctx.restore();
@@ -488,7 +649,7 @@ function startExplorerDrag(x,y,ratio,pointerType){
   const handle=hit&&distance(hit)<Math.min(hitDistance,ringHit?6*ratio:Infinity)?hit:ringHit;
   if(!handle)return {mode:'pan',origin:[x,y],initial:[...pan]};
   activePiece=handle.id;
-  const target=rigTargets[handle.id];
+  const target=rigTarget(handle.id);
   const joint=limbJoints.find(joint=>joint.id===(target?.parent??handle.id));
   inspectorGroup=joint?jointGroup(joint):'pieces';
   sync();
@@ -526,26 +687,65 @@ function moveExplorerDrag(action,x,y){
 }
 
 function syncPieceRows(){
+  const rig=activeMasterRig();
+  const body=activePieces();
+  const joints=activeJoints();
+  const labels=new Map([...body,...joints].map(part=>[part.id,part.label]));
   const showingMotions=inspectorGroup==='motions';
-  for(const id of ['pieceRows','inspectorTools','pivotFields'])el(id).hidden=showingMotions;
+  const showingDepth=inspectorGroup==='depth';
+  const showingList=showingMotions||showingDepth;
+  for(const id of ['pieceRows','inspectorTools','pivotFields'])el(id).hidden=showingList;
   if(el('motionPanel'))el('motionPanel').hidden=!showingMotions;
-  document.querySelector('.piece-columns')?.toggleAttribute('hidden',showingMotions);
-  const selectedJoint=limbJoints.find(joint=>joint.id===(rigTargets[activePiece]?.parent??activePiece));
+  if(el('depthPanel')){
+    el('depthPanel').hidden=!showingDepth;
+    for(const input of el('depthRows').querySelectorAll('input')){
+      const id=Number(input.dataset.layer),label=labels.get(id);
+      const row=input.closest('tr');
+      row.hidden=!label;
+      if(!label)continue;
+      if(row.firstElementChild.textContent!==label){
+        row.firstElementChild.textContent=label;
+        input.setAttribute('aria-label','Depth '+label);
+      }
+      input.disabled=playing;
+      if(input!==document.activeElement)input.value=layerDepth(id);
+    }
+    el('resetDepth').disabled=playing||!pose.layerDepth;
+  }
+  const weapon=el('showWeapon');
+  if(weapon){
+    weapon.parentElement.hidden=!rig||inspectorGroup!=='pieces';
+    weapon.checked=!pose.weaponHidden;
+    weapon.disabled=playing;
+  }
+  document.querySelector('.piece-columns')?.toggleAttribute('hidden',showingList);
+  if(!rig&&activePiece===weaponPiece.id)activePiece=1;
+  const selectedJoint=joints.find(joint=>joint.id===(rigTarget(activePiece)?.parent??activePiece));
   if(selectedJoint&&!jointAvailable(selectedJoint))activePiece=selectedJoint.part;
   for(const row of el('pieceRows').children){
     const id=Number(row.dataset.piece),transform=pieceTransform(id);
-    const joint=limbJoints.find(joint=>joint.id===id);
-    row.hidden=joint?inspectorGroup!==jointGroup(joint)||!jointAvailable(joint):inspectorGroup!=='pieces';
+    const joint=joints.find(joint=>joint.id===id),label=labels.get(id);
+    row.hidden=!label||(joint?inspectorGroup!==jointGroup(joint)||!jointAvailable(joint):inspectorGroup!=='pieces');
+    if(!label)continue;
+    const renamed=row.firstElementChild.textContent!==label;
+    if(renamed){
+      row.firstElementChild.textContent=label;
+      row.querySelector('button')?.setAttribute('aria-label','เปลี่ยนภาพ '+label);
+    }
     row.dataset.selected=id===activePiece;
     for(const input of row.querySelectorAll('input')){
       input.disabled=playing;
+      if(renamed){
+        const title=input.type==='range'?'แถบขนาด':numericFields.find(([field])=>field===input.dataset.field)[1];
+        input.setAttribute('aria-label',label+' '+title);
+      }
       if(input.type==='range'||input!==document.activeElement)input.value=Number(transform[input.dataset.field].toFixed(2));
     }
   }
   el('joinEnabled').checked=pose.joinEnabled!==false;
   el('joinReach').value=pose.joinReach??16;
   el('joinValue').textContent=el('joinReach').value;
-  const selectedLabel=rigTargets[activePiece]?.label??[...pieces,...limbJoints].find(piece=>piece.id===activePiece).label;
+  const selectedLabel=rigTarget(activePiece)?.label??labels.get(activePiece);
   el('pivotName').textContent=selectedLabel;
   for(const [index,id] of ['pivotX','pivotY'].entries()){
     const input=el(id);
@@ -557,7 +757,7 @@ function syncPieceRows(){
   for(const button of el('inspectorGroups').children){
     button.setAttribute('aria-pressed',String(button.dataset.group===inspectorGroup));
   }
-  el('noJointArt').hidden=showingMotions||inspectorGroup==='pieces'||limbJoints.some(joint=>jointGroup(joint)===inspectorGroup&&jointAvailable(joint));
+  el('noJointArt').hidden=showingList||inspectorGroup==='pieces'||joints.some(joint=>jointGroup(joint)===inspectorGroup&&jointAvailable(joint));
   syncBridgeControls();
 }
 
@@ -569,7 +769,12 @@ function imageForAsset(asset){
 }
 
 function showAssets(slot,resetSettings=true){
-  const piece=pieces.find(p=>p.id===slot);
+  const rig=activeMasterRig();
+  const body=activePieces();
+  const dropdown=el('assetSlot');
+  const piece=body.find(p=>p.id===slot)??body.find(p=>p.id===1);
+  slot=piece.id;
+  dropdown.replaceChildren(...[...body].sort((a,b)=>a.id-b.id).map(part=>new Option(part.label,part.id)));
   el('assetSlot').value=slot;
   if(resetSettings){
     el('assetSize').value=100;
@@ -579,13 +784,14 @@ function showAssets(slot,resetSettings=true){
   }
   const list=el('assetList');
   list.replaceChildren();
-  const choices=[{src:explorerArt[slot],name:'ภาพเริ่มต้น'},...assets.filter(asset=>asset.slot===slot)];
+  const choices=assets.filter(asset=>asset.slot===slot&&(!rig||!asset.bundled));
+  if(rig||slot!==1||typeof explorerHeads==='undefined')choices.unshift({src:piece.src??explorerArt[slot],name:'ภาพเริ่มต้น'});
   for(const asset of choices){
     const button=document.createElement('button'), image=new Image();
     image.src=asset.src;
     image.alt='';
     button.append(image,document.createTextNode(asset.name));
-    button.setAttribute('aria-pressed',String(asset.id===pose.assetSlots?.[slot]));
+    button.setAttribute('aria-pressed',String((asset.id||undefined)===pose.assetSlots?.[slot]));
     button.onclick=()=>{
       const before=copy(pose);
       pose.assetSlots??={};
@@ -619,7 +825,7 @@ async function importAsset(event){
       canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
     }finally{URL.revokeObjectURL(url);}
     const asset={id:newProjectId(),slot,size,px,py,name:file.name,src:canvas.toDataURL('image/webp',.93)};
-    const next=[...assets.map(({image,...entry})=>entry),asset];
+    const next=[...assets.filter(entry=>!entry.bundled).map(({image,...entry})=>entry),asset];
     localStorage.setItem(assetKey,JSON.stringify(next));
     assets.push(imageForAsset(asset));
     el('assetFile').value='';
@@ -630,9 +836,58 @@ async function importAsset(event){
   }finally{submit.disabled=false;}
 }
 
+function initDepthControls(){
+  const rows=el('depthRows');
+  if(!rows)return;
+  for(const piece of [...pieces,weaponPiece].reverse()){
+    const row=rows.insertRow();
+    row.insertCell().textContent=piece.label;
+    const input=document.createElement('input');
+    input.type='number';input.min=-99;input.max=99;input.step=1;
+    input.dataset.layer=piece.id;
+    input.setAttribute('aria-label','Depth '+piece.label);
+    input.onchange=()=>{
+      const before=copy(pose);
+      if(Number.isFinite(input.valueAsNumber)){
+        const value=clamp(Math.round(input.valueAsNumber),-99,99);
+        const defaultValue=defaultLayerDepth(piece.id);
+        pose.layerDepth??={};
+        if(value===defaultValue)delete pose.layerDepth[piece.id];
+        else pose.layerDepth[piece.id]=value;
+        if(!Object.keys(pose.layerDepth).length)delete pose.layerDepth;
+      }
+      input.value=layerDepth(piece.id);
+      record(before);
+    };
+    row.insertCell().append(input);
+  }
+  el('resetDepth').onclick=()=>{
+    const before=copy(pose);
+    delete pose.layerDepth;
+    record(before);
+  };
+}
+
+const workspaceTabs=[['stageTab','stage'],['partsTab','parts'],['workTab','work']];
+
+function selectWorkspace(panel){
+  document.body.dataset.workspace=panel;
+  for(const [id,value] of workspaceTabs)el(id)?.setAttribute('aria-pressed',String(panel===value));
+}
+
 function initEditor(){
   try{assets=JSON.parse(localStorage.getItem(assetKey)||'[]').map(imageForAsset);}
   catch{status('อ่านคลังแอสเซ็ตไม่ได้');}
+  if(typeof explorerHeads!=='undefined'){
+    const variants=Object.entries(explorerHeads.byBody).flatMap(([body,heads])=>
+      heads.map((head,index)=>({
+        id:body==='male'&&index===0?null:head.id,bundled:true,slot:1,
+        name:(body==='male'?'ชาย ':'หญิง ')+(index+1),
+        size:100*head.width/183,px:head.px,py:head.py,src:head.image.src,image:head.image
+      })));
+    assets.unshift(...variants);
+    explorerHeads.ready.then(draw);
+  }
   function theme(value){
     document.documentElement.dataset.theme=value;
     el('theme').textContent=value==='dim'?'Dim':'Light';
@@ -673,6 +928,7 @@ function initEditor(){
   }
   el('joinEnabled').onchange=e=>setJointBridges(e.target.checked);
   initBridgeControls();
+  initDepthControls();
   el('joinReach').oninput=e=>{el('joinValue').textContent=e.target.value;};
   el('joinReach').onchange=e=>{
     const before=copy(pose);pose.joinReach=e.target.valueAsNumber;record(before);
@@ -714,12 +970,9 @@ function initEditor(){
     else if(pose.rigPivots)delete pose.rigPivots[activePiece];
     record(before);
   };
-  for(const [id,panel] of [['stageTab','stage'],['partsTab','parts']]){
-    el(id).onclick=()=>{
-      document.body.dataset.workspace=panel;
-      el('stageTab').setAttribute('aria-pressed',String(panel==='stage'));
-      el('partsTab').setAttribute('aria-pressed',String(panel==='parts'));
-    };
+  for(const [id,panel] of workspaceTabs){
+    const tab=el(id);
+    if(tab)tab.onclick=()=>selectWorkspace(panel);
   }
   document.addEventListener('keydown',event=>{
     if(event.key==='Enter'&&event.target.matches('main input[type=number]')){
@@ -748,7 +1001,7 @@ function initEditor(){
     columnLabels.append(label);
   }
   el('pieceRows').before(columnLabels);
-  for(const piece of [...pieces,...limbJoints].sort((a,b)=>a.id-b.id)){
+  for(const piece of [...pieces,weaponPiece,...limbJoints].sort((a,b)=>a.id-b.id)){
     const isJoint=Boolean(piece.part);
     const row=document.createElement('div'), name=document.createElement('strong'), button=document.createElement('button');
     row.className='piece-row';
@@ -792,10 +1045,16 @@ function initEditor(){
       row.append(range);
     }
     el('pieceRows').append(row);
-    if(!isJoint)el('assetSlot').add(new Option(piece.label,piece.id));
   }
+  const weapon=el('showWeapon');
+  if(weapon)weapon.onchange=()=>{
+    const before=copy(pose);
+    if(weapon.checked)delete pose.weaponHidden;
+    else pose.weaponHidden=true;
+    record(before);
+  };
   el('assets').onclick=()=>{
-    const id=rigTargets[activePiece]?.parent??activePiece;
+    const id=rigTarget(activePiece)?.parent??activePiece;
     openAssets(limbJoints.find(joint=>joint.id===id)?.part??id);
   };
   el('assetSlot').onchange=e=>showAssets(Number(e.target.value));
@@ -809,8 +1068,9 @@ function initEditor(){
   el('projectState').onchange=e=>{pose.projectState=e.target.value;el('save').click();};
   for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>el(button.dataset.close).close();
   el('scrub').oninput=e=>{stopPlayback();seek(e.target.valueAsNumber);};
+  el('scrub').onchange=rememberWorkspace;
   el('keyTrack').onchange=e=>{
-    if(e.target.value!==''){stopPlayback();seek(Number(e.target.value));}
+    if(e.target.value!==''){stopPlayback();seek(Number(e.target.value));rememberWorkspace();}
   };
   el('clipDuration').onchange=e=>{
     const before=copy(pose);
@@ -820,8 +1080,8 @@ function initEditor(){
     record(before);
   };
   el('addKey').onclick=()=>{
-    const before=copy(pose),time=Number(clipTime.toFixed(2)),parts=captureFrame();
-    pose.keys=[...keys().filter(key=>key!==keyAtTime()),{time,parts}].sort((a,b)=>a.time-b.time);
+    const before=copy(pose);
+    updateCurrentKey();
     record(before);
   };
   el('removeKey').onclick=()=>{
@@ -838,8 +1098,9 @@ function initEditor(){
     sync();
     function step(now){
       const time=offset+(now-start)/1000;
-      if(time>=duration())stopPlayback();
-      seek(time);
+      const length=duration();
+      if(time>=length&&pose.loop!==true)stopPlayback();
+      seek(pose.loop===true?time%length:time);
       if(playing)playbackId=requestAnimationFrame(step);
     }
     playbackId=requestAnimationFrame(step);
@@ -847,8 +1108,9 @@ function initEditor(){
 }
 
 function commitExplorer(before){
-  if(JSON.stringify(before)!==JSON.stringify(pose))updateCurrentKey();
-  record(before);
+  const changed=JSON.stringify(before)!==JSON.stringify(pose);
+  const created=changed&&updateCurrentKey();
+  record(before,created?'เพิ่มคีย์ที่ '+clipTime.toFixed(2)+' วิ':'อัปเดตคีย์');
 }
 
 function newProjectId(){

@@ -1,0 +1,124 @@
+{
+  "source": "FEMALE_MASTER_CHARACTER.png",
+  "canvas": {
+    "width": 941,
+    "height": 1672
+  },
+  "coordinateSystem": "top-left, source pixels; limbs named from character perspective",
+  "drawOrder": [
+    "left-leg",
+    "right-leg",
+    "left-arm",
+    "torso",
+    "weapon",
+    "right-arm",
+    "head"
+  ],
+  "parts": {
+    "head": {
+      "file": "01-head.png",
+      "offset": {
+        "x": 60,
+        "y": 10
+      },
+      "size": {
+        "width": 754,
+        "height": 676
+      },
+      "pivot": {
+        "x": 435,
+        "y": 629
+      }
+    },
+    "torso": {
+      "file": "02-torso.png",
+      "offset": {
+        "x": 284,
+        "y": 610
+      },
+      "size": {
+        "width": 381,
+        "height": 503
+      },
+      "pivot": {
+        "x": 218,
+        "y": 338
+      }
+    },
+    "left-arm": {
+      "file": "03-left-arm.png",
+      "offset": {
+        "x": 568,
+        "y": 739
+      },
+      "size": {
+        "width": 236,
+        "height": 466
+      },
+      "pivot": {
+        "x": 41,
+        "y": 51
+      }
+    },
+    "right-arm": {
+      "file": "04-right-arm.png",
+      "offset": {
+        "x": 142,
+        "y": 711
+      },
+      "size": {
+        "width": 309,
+        "height": 465
+      },
+      "pivot": {
+        "x": 252,
+        "y": 59
+      }
+    },
+    "left-leg": {
+      "file": "05-left-leg.png",
+      "offset": {
+        "x": 460,
+        "y": 1007
+      },
+      "size": {
+        "width": 315,
+        "height": 639
+      },
+      "pivot": {
+        "x": 100,
+        "y": 49
+      }
+    },
+    "right-leg": {
+      "file": "06-right-leg.png",
+      "offset": {
+        "x": 205,
+        "y": 1017
+      },
+      "size": {
+        "width": 331,
+        "height": 647
+      },
+      "pivot": {
+        "x": 218,
+        "y": 46
+      }
+    },
+    "weapon": {
+      "file": "07-weapon.png",
+      "offset": {
+        "x": 150,
+        "y": 1053
+      },
+      "size": {
+        "width": 251,
+        "height": 282
+      },
+      "pivot": {
+        "x": 64,
+        "y": 71
+      }
+    }
+  }
+}

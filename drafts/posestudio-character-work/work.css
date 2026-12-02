@@ -1,0 +1,17 @@
+main {grid-template-columns:minmax(224px,290px) minmax(190px,1fr) minmax(176px,246px)}
+.sources,.stage {gap:.5rem}
+.sources select {display:block;width:100%;margin-top:.25rem;background:#192429;color:inherit;padding:.3rem;border:1px solid #536a6e;border-radius:7px}
+.character-choice {margin-top:.2rem}
+#create,#finish:not(:disabled) {background:#28534e;border-color:#76a79b}
+#workList {display:grid;align-content:start;gap:.5rem;overflow:auto;min-height:0;margin-top:.55rem}
+.job {display:grid;grid-template-columns:38px minmax(0,1fr);gap:.25rem .5rem;align-items:center;border:1px solid #536268;border-radius:10px;padding:.35rem}
+.job img {width:38px;height:38px;object-fit:contain;border-radius:8px;background:#182429}
+.job .pick {text-align:left;border-radius:8px;overflow-wrap:anywhere}
+.job .export {grid-column:2;font-size:.8rem;justify-self:start}
+.job small {display:block;color:#adc2c0}
+#templates {flex:0 1 auto}
+@media(max-width:750px){
+  main {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage {grid-row:1;grid-column:1/-1}
+  #workList {max-height:275px}
+}

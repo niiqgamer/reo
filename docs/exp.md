@@ -9,7 +9,7 @@ Base EXP ใช้ตาราง Normal ของ iRO Renewal ทุกสา�
 
 ## รางวัล Field 01
 
-มอนปกติให้ Base EXP 150–180 และ Job EXP 40–74 ต่อตัว มอน Elite ให้ Base EXP 3 เท่าและ Job EXP 2 เท่าของสายพันธุ์เดียวกัน [รางวัลรายตัว](monster.md)
+มอนปกติให้ Base EXP 300–360 และ Job EXP 80–148 ต่อตัว มอน Elite ให้ Base EXP 900–1,080 และ Job EXP 160–296 ต่อตัว [รางวัลรายตัว](monster.md)
 
 ## แต้มสเตตัสและแต้มสกิล
 

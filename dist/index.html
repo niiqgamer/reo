@@ -10,11 +10,19 @@
   <script src="equipment-items.js" defer></script>
   <script src="avatar-layout.js" defer></script>
   <script src="editorial-female-art.js" defer></script>
+  <script src="explorer-heads.js" defer></script>
+  <script src="sprites/editorial-avatar/idle1-head.js" defer></script>
+  <script src="sprites/editorial-avatar/walk1-head.js" defer></script>
+  <script src="sprites/editorial-avatar/attack1-head.js" defer></script>
+  <script src="sprites/editorial-avatar/beginner-sit-head.js" defer></script>
+  <script src="sprites/editorial-avatar/combo1-head.js" defer></script>
   <script src="editorial-avatar.js" defer></script>
   <script src="paper-doll.js" defer></script>
   <script src="avatar.js" defer></script>
   <script src="progression.js" defer></script>
   <script src="profile.js" defer></script>
+  <script src="game-sound.js" defer></script>
+  <script src="game-music.js" defer></script>
   <script src="combat-effects.js" defer></script>
   <script src="combat.js" defer></script>
   <script src="status.js" defer></script>
@@ -51,6 +59,10 @@
           <button class="guest-entry" type="button" id="guest-entry" data-text="guestLogin"></button>
           <p class="launch-message" data-launch-message aria-live="polite" hidden></p>
         </form>
+        <label class="login-music" for="login-bgm-volume">
+          <span data-text="bgmVolume">Music Volume</span>
+          <input id="login-bgm-volume" data-bgm-volume type="range" min="0" max="100" value="40">
+        </label>
         <button class="reset-save-link" id="open-save-reset" type="button" data-text="resetSaves"></button>
         <p class="launch-message" id="save-reset-status" role="status" hidden></p>
       </div>
@@ -85,10 +97,7 @@
             <label><input type="radio" name="body" value="male" checked><span data-text="male"></span></label>
             <label><input type="radio" name="body" value="female"><span data-text="female"></span></label>
           </fieldset>
-          <label><span data-text="hairstyle"></span><select name="style" id="hairstyles"></select></label>
-          <label id="face-choices"><span data-text="faceLabel"></span><select name="face"></select></label>
-          <fieldset id="hair-colors"><legend data-text="hairColor"></legend><div class="swatches"></div></fieldset>
-          <fieldset id="eye-colors"><legend data-text="eyeColor"></legend><div class="swatches"></div></fieldset>
+          <fieldset><legend data-text="hairstyle"></legend><div id="head-styles" class="head-styles"></div></fieldset>
           <button class="primary" type="submit" data-text="createCharacter"></button>
           <button type="button" id="back-to-roster" data-launch="select-character" data-text="backToSelect"></button>
           <p class="launch-message" data-launch-message aria-live="polite" hidden></p>
@@ -175,6 +184,8 @@
           </select>
           <span data-text="appearance"></span><button id="theme" data-label="theme" type="button"></button>
           <label for="combat-shake" data-text="combatShake">Camera Shake</label><input id="combat-shake" type="checkbox" checked>
+          <label for="sfx-volume" data-text="sfxVolume">Sound Effects</label><input id="sfx-volume" type="range" min="0" max="100" value="65">
+          <label for="bgm-volume" data-text="bgmVolume">Music Volume</label><input id="bgm-volume" data-bgm-volume type="range" min="0" max="100" value="40">
           <span data-text="layout"></span><button id="orientation" data-label="orientation" type="button"></button>
           <span data-text="skills"></span><button id="edit-slot" data-text="editSlots" aria-pressed="false" type="button"></button>
           <button class="settings-wide" id="return-roster" type="button" data-text="backToSelect"></button>
@@ -420,14 +431,33 @@
         <div class="experience-track"><progress id="job-exp" aria-label="Job EXP" value="0" max="100">0%</progress><span aria-hidden="true"></span></div>
       </div>
       </div>
-        <div class="idle-control">
-          <button class="idle-button" type="button" disabled>
-            <span class="idle-play" aria-hidden="true"></span>
-            <span>Idle</span>
+        <div class="auto-control">
+          <button class="auto-button" id="auto-toggle" type="button" aria-pressed="false" disabled>
+            <span class="auto-play" aria-hidden="true"></span>
+            <span>Auto</span>
           </button>
-          <button class="idle-settings" type="button" aria-label="Idle / Auto Battle Settings" disabled>⚙︎</button>
+          <button class="auto-gear" id="auto-gear" type="button" data-label="autoSettings" aria-controls="auto-settings" aria-expanded="false">⚙︎</button>
         </div>
     </footer>
+    <section class="auto-settings-panel" id="auto-settings" aria-labelledby="auto-settings-title" hidden>
+      <header>
+        <h2 id="auto-settings-title" data-text="autoSettings"></h2>
+        <button class="close" id="close-auto-settings" type="button" data-label="close">×</button>
+      </header>
+      <div class="auto-setting">
+        <h3>Auto <span class="auto-badge" id="auto-state" role="status"></span></h3>
+        <p data-text="autoRules"></p>
+        <p class="auto-limit" data-text="autoStopRules"></p>
+      </div>
+      <div class="auto-setting">
+        <h3>Offline Auto <span class="auto-badge auto-vip">VIP</span></h3>
+        <p data-text="autoOfflineRules"></p>
+        <p class="auto-rewards" data-text="autoOfflineRewards"></p>
+        <p class="auto-limit" data-text="autoOfflineBoss"></p>
+        <button class="auto-offline" type="button" aria-describedby="auto-offline-status" disabled>Offline Auto</button>
+        <p class="auto-limit" id="auto-offline-status" data-text="autoOfflineUnavailable"></p>
+      </div>
+    </section>
     <dialog class="archetype-dialog" id="archetype-dialog" aria-labelledby="archetype-title" aria-describedby="archetype-message">
       <form id="archetype-form">
         <h2 id="archetype-title">Iona</h2>
