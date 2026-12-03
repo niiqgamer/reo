@@ -87,7 +87,10 @@
   .item-picker summary::after { content: '▾'; margin-left: auto; }
   .item-picker[open] summary { border-color: #60816d; }
   .item-picker .choices { position: absolute; z-index: 2; top: calc(100% + 3px); left: 0; right: 0; background: #fbf6eb; border: 1px solid #bfbba8; border-radius: 8px; padding: 3px; box-shadow: 0 8px 16px #3441352b; }
-  .item-picker:nth-last-child(-n+3) .choices { top: auto; bottom: calc(100% + 3px); }
+  .drop-slot { display: grid; grid-template-columns: minmax(0, 1fr) 64px 14px; align-items: center; gap: 4px; }
+  .drop-slot .drop-rate { padding-inline: 5px; text-align: right; }
+  .drop-slot small { color: #9a6b12; font-weight: 700; }
+  .drop-slot:nth-last-child(-n+3) .choices { top: auto; bottom: calc(100% + 3px); }
   .item-picker button { border-color: transparent; padding: 3px 4px; }
   .item-picker button:hover, .item-picker button[aria-pressed='true'] { background: #e2e9db; }
   .item-icon { width: 29px; height: 29px; border-radius: 6px; object-fit: contain; background: #eee3ca; flex: none; }
@@ -134,7 +137,7 @@
     .secondary-bottom { grid-template-columns: 1fr; gap: 5px; margin-top: 5px; }
     .computed { grid-template-columns: 1fr 1fr; gap: 5px; }
     .drop-grid { grid-template-columns: 1fr; }
-    .item-picker:nth-last-child(-n+4) .choices { top: auto; bottom: calc(100% + 3px); }
+    .drop-slot:nth-last-child(-n+4) .choices { top: auto; bottom: calc(100% + 3px); }
     .spawn-layout { grid-template-columns: 1fr; gap: 4px; }
     .spawn-side { gap: 4px; }
     canvas { width: min(100%, 245px); }
@@ -325,6 +328,7 @@
       ...Object.fromEntries(flags.map(flag => [flag, false])),
       normalCount: monster.nests?.length || 1, eliteCount: monster.eliteNests?.length ?? 0, nests: [], eliteNests: [],
       drops: Array.from({length: dropSlots}, (_, i) => i === 0 ? (monster.loot ?? '') : ''),
+      dropRates: Array.from({length: dropSlots}, (_, i) => i === 0 && monster.loot ? 100 : 0),
       ...monster,
     };
   }
@@ -333,9 +337,13 @@
   try { stored = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
   const drafts = new Map(Object.entries(stored).map(([id, monster]) => [id, defaults(monster)]));
   const pending = new Map();
-  const originals = new Map(species.map(({names: saved, ...monster}) => {
+  // monsters.js keeps drops as [{id, rate}]; the editor works with two parallel 5-slot lists.
+  const padSlots = (list, empty) => Array.from({length: dropSlots}, (_, i) => list[i] ?? empty);
+  const originals = new Map(species.map(({names: saved, drops: table, ...monster}) => {
     const [nameTh, nameEn, nameJa = ''] = names[monster.id] ?? [monster.id, monster.id];
-    return [monster.id, defaults({ nameTh, nameEn, nameJa, ...saved, ...monster, sourceArt: monster.id, status: monster.status ?? '',
+    const dropTable = Array.isArray(table) && typeof table[0] === 'object'
+      ? { drops: padSlots(table.map(({id}) => id), ''), dropRates: padSlots(table.map(({rate}) => rate), 0) } : {};
+    return [monster.id, defaults({ nameTh, nameEn, nameJa, ...saved, ...monster, ...dropTable, sourceArt: monster.id, status: monster.status ?? '',
       eliteStatus: monster.eliteStatus ?? monster.status ?? '' })];
   }));
   let key;
@@ -513,8 +521,32 @@
       }
       summary.addEventListener('click', () => closeDrops(picker));
       picker.append(summary, choices);
-      dropGrid.append(picker);
+      const rate = document.createElement('input');
+      rate.type = 'number';
+      rate.min = 0;
+      rate.max = 100;
+      rate.step = 'any';
+      rate.className = 'drop-rate';
+      rate.value = working.dropRates[slot];
+      rate.setAttribute('aria-label', `อัตราดรอปช่อง ${slot + 1} (%)`);
+      rate.title = 'อัตราดรอป % · ต่ำกว่า 1% เป็นของหายาก มีแสงทองและประกาศ';
+      const mark = document.createElement('small');
+      const paintMark = () => { mark.textContent = rate.valueAsNumber > 0 && rate.valueAsNumber < 1 ? '★' : '%'; };
+      paintMark();
+      rate.addEventListener('input', () => {
+        working.dropRates[slot] = rate.valueAsNumber;
+        paintMark();
+        edited();
+      });
+      const row = document.createElement('div');
+      row.className = 'drop-slot';
+      row.append(picker, rate, mark);
+      dropGrid.append(row);
     }
+  }
+
+  function dropRatesAreValid() {
+    return working.dropRates.every(rate => Number.isFinite(rate) && rate >= 0 && rate <= 100);
   }
 
   function closeDrops(except = null) {
@@ -760,6 +792,11 @@
       editor.elements.byteMax.focus();
       return say('Bytes สูงสุดต้องไม่น้อยกว่าค่าต่ำสุด', true);
     }
+    if (!dropRatesAreValid()) {
+      showSection('rewards');
+      dropGrid.querySelector('.drop-rate:invalid, .drop-rate')?.focus();
+      return say('อัตราดรอปต้องอยู่ระหว่าง 0–100%', true);
+    }
     for (const kind of Object.keys(kinds)) {
       if (working[countField[kind]] >= working[kind].length) continue;
       showSection('spawns');
@@ -787,7 +824,7 @@
   const fileGroups = [
     ['id', 'names'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
     ['hp', 'def', 'mdef', 'range', 'attack', 'matk', 'damage'], ['status', 'statusChance', 'eliteStatus', 'eliteStatusChance'],
-    flags, ['base', 'job', 'byteMin', 'byteMax', 'loot', 'drops'], ['normalCount', 'eliteCount'], ['nests'], ['eliteNests'],
+    flags, ['base', 'job', 'byteMin', 'byteMax', 'drops'], ['normalCount', 'eliteCount'], ['nests'], ['eliteNests'],
   ];
 
   function monstersFile(list) {
@@ -796,7 +833,9 @@
         ...monster,
         names: { nameTh: monster.nameTh, nameEn: monster.nameEn, nameJa: monster.nameJa },
         damage: monster.attackType === 'magic' ? monster.matk : monster.attack,
-        loot: monster.drops.find(id => gameItems.has(id)),
+        drops: monster.drops
+          .map((id, i) => ({ id, rate: Number(monster.dropRates?.[i] ?? 0) }))
+          .filter(drop => gameItems.has(drop.id) && drop.rate > 0),
       };
       const lines = fileGroups.map(group => group.map(name => `${name}: ${JSON.stringify(record[name])}`).join(', '));
       return `  {\n    ${lines.join(',\n    ')},\n  },`;
@@ -870,8 +909,6 @@
     if (pending.size) return say('บันทึกดราฟท์ที่ยังแก้ค้างไว้ก่อนนำเข้าเกม', true);
     if (!window.showDirectoryPicker && folderPicker === distFolder) return say('เบราว์เซอร์นี้เขียนไฟล์ไม่ได้ ใช้ Chrome หรือ Edge', true);
     const list = [...allMonsters().values()];
-    const noLoot = list.find(monster => !monster.drops.some(id => gameItems.has(id)));
-    if (noLoot) return say(`${title(noLoot)} ต้องมีไอเท็มดรอปที่มีในเกมอย่างน้อย 1 ชิ้น`, true);
     const noArt = list.find(monster => !monster.sourceArt && !monster.normalArt);
     if (noArt) return say(`ใส่ภาพของ ${title(noArt)} ก่อนนำเข้าเกม`, true);
     if (!confirm(`นำเข้ามอนสเตอร์ ${list.length} สายพันธุ์ไปที่เกมจริง?\nไฟล์ dist/monsters.js และภาพมอนสเตอร์จะถูกเขียนทับ`)) return;

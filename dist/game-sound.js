@@ -51,7 +51,32 @@ function soundPlayer(cue) {
   return soundPlayers.get(cue);
 }
 
+// Cues drawn with Web Audio instead of a file. "pickup" is the three-note sparkle chosen for picking up ground items.
+const synthCues = {
+  pickup: { gain: .16, notes: [[0, 1047], [.05, 1319], [.1, 1568]], length: .18 },
+};
+let synthContext = null;
+
+function playSynth({ gain, notes, length }) {
+  synthContext ??= new AudioContext();
+  const audio = synthContext;
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  for (const [delay, frequency] of notes) {
+    const start = audio.currentTime + delay;
+    const oscillator = audio.createOscillator();
+    const envelope = audio.createGain();
+    oscillator.frequency.setValueAtTime(frequency, start);
+    envelope.gain.setValueAtTime(.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(gain * soundVolume, start + .01);
+    envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
+    oscillator.connect(envelope).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + length + .02);
+  }
+}
+
 function playSfx(cue) {
+  if (soundVolume && !document.hidden && Object.hasOwn(synthCues, cue)) return playSynth(synthCues[cue]);
   if (!soundVolume || document.hidden || !Object.hasOwn(soundCues, cue)) return;
   const audio = soundPlayer(cue);
   if (!audio.paused) {

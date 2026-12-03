@@ -65,13 +65,17 @@ function postChat(channel, body, name = "") {
   } else if (chatTab === "all" || chatTab === channel) renderChatLog();
 }
 
-function postCombatRewards(bytes, exp, jobExp, item, quantity) {
+function postCombatRewards(bytes, exp, jobExp) {
   const format = value => combatNumberFormat.format(value);
   postChat("notice", () => chatFormat(chatStrings().chatBytes, { n: format(bytes) }));
   // EXP is 0 once a level cap is reached, so that line is skipped.
   if (exp) postChat("notice", () => `EXP +${format(exp)}`);
   if (jobExp) postChat("notice", () => `Job EXP +${format(jobExp)}`);
-  postChat("notice", () => chatFormat(chatStrings().chatItem, { item: chatStrings()[item] ?? item, n: format(quantity) }));
+}
+
+// Items reach the bag when the player picks them up from the ground (ground-items.js).
+function postItemPickup(item, quantity) {
+  postChat("notice", () => chatFormat(chatStrings().chatItem, { item: chatStrings()[item] ?? item, n: combatNumberFormat.format(quantity) }));
 }
 
 function postLevelUp(levelKey, pointsKey, level, points) {

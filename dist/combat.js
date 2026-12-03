@@ -101,6 +101,7 @@ const fieldMonsters = species.flatMap(kind => {
     kind, x, y, homeX: x, homeY: y, index, elite, maxHp, hp: maxHp, returnsAt: 0, hitUntil: 0,
     engaged: false, strikeAt: 0, nextAttack: 0, nextRoute: 0, chaseRoute: [], statuses: new Map(),
     facing: index % 2 ? -1 : 1, gaitDistance: 0, lastMoveAt: -Infinity, wanderTarget: null, nextWanderAt: null,
+    stolen: [], lootTarget: null, damageBy: new Map(),
   };
 });
 
@@ -119,6 +120,7 @@ function updateDummyDps() {
 
 function resetMonsters() {
   clearCombatEffects();
+  clearGroundItems();
   for (const monster of fieldMonsters) respawnMonster(monster);
 }
 
@@ -183,17 +185,17 @@ function paintProgress() {
   }
   const items = document.querySelector("#loot-list");
   items.replaceChildren();
-  for (const kind of species) {
-    if (!kind.loot) continue;
-    const count = progress.items[kind.loot];
+  const lootIds = new Set(species.flatMap(kind => (kind.drops ?? [{ id: kind.loot }]).map(({ id }) => id)).filter(Boolean));
+  for (const id of lootIds) {
+    const count = progress.items[id];
     if (!Number.isFinite(count) || count < 1) continue;
     const item = document.createElement("li");
     const icon = document.createElement("img");
-    icon.src = editorialSprites + "loot/" + kind.loot + ".png";
+    icon.src = editorialSprites + "loot/" + id + ".png";
     icon.alt = "";
     icon.width = 22;
     icon.height = 22;
-    item.append(icon, strings[kind.loot] + " × " + count);
+    item.append(icon, (strings[id] ?? id) + " × " + count);
     items.append(item);
   }
   document.querySelector("#inventory-empty").hidden = items.children.length > 0;
@@ -219,8 +221,9 @@ function awardCombat(monster) {
   const byteAward = rollBytes(kind) * rewardMultiplier;
   progress.kills++;
   progress.byte += byteAward;
-  const lootCount = elite ? 2 : 1;
-  progress.items[kind.loot] = (Number(progress.items[kind.loot]) || 0) + lootCount;
+  // Loot and anything a Looter stole fall on the ground; see ground-items.js.
+  dropGroundItems(monster.x, monster.y, [...rollDrops(kind, elite), ...monster.stolen], lootOwner(monster));
+  monster.stolen = [];
   const baseGained = progress.baseLevel > oldBase;
   const jobGained = progress.jobLevel > oldJob;
   const strings = translations[language.value];
@@ -242,7 +245,7 @@ function awardCombat(monster) {
     queueLevelUp("job", progress.jobLevel, points);
     rewards.push(`${strings.jobLevel} ${progress.jobLevel} · +${points} ${strings.skillPoints}`);
   }
-  postCombatRewards(byteAward, baseAward, jobAward, kind.loot, lootCount);
+  postCombatRewards(byteAward, baseAward, jobAward);
   if (rewards.length) showAction(rewards.join(" · "));
   if (baseGained) postLevelUp("baseLevel", "statPoints", progress.baseLevel, statBudget(progress.baseLevel) - statBudget(oldBase));
   if (jobGained) postLevelUp("jobLevel", "skillPoints", progress.jobLevel, progress.jobLevel - oldJob);
@@ -398,8 +401,10 @@ function updateAutoTarget() {
   nextAutoSearch = frameTime + 200;
   let nearest = null;
   let nearestDistance = Infinity;
+  // Monsters already fighting the player come first, so Auto turns on whatever is attacking.
+  const fighting = zoneCombatTargets().some(monster => monster.hp && monster.engaged);
   for (const monster of zoneCombatTargets()) {
-    if (!monster.hp || (autoUnreachableUntil.get(monster) ?? 0) > frameTime) continue;
+    if (!monster.hp || (fighting && !monster.engaged) || (autoUnreachableUntil.get(monster) ?? 0) > frameTime) continue;
     const distance = Math.hypot(monster.x - player.x, monster.y - player.y);
     if (distance >= nearestDistance) continue;
     nearest = monster;
@@ -531,6 +536,12 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
     if (target.hp < target.maxHp * .99) target.hp = target.maxHp;
     return true;
   }
+  // Damage per player decides who owns the drops (ground-items.js). In this client every hit, status ticks
+  // included, comes from the local player; other players' damage will be added here when the game goes online.
+  const dealt = Math.min(target.hp, amount);
+  if (activeCharacter && (source === player || !source)) {
+    target.damageBy.set(activeCharacter.id, (target.damageBy.get(activeCharacter.id) ?? 0) + dealt);
+  }
   target.hp = Math.max(0, target.hp - amount);
   target.hitUntil = frameTime + 160;
   if (target.hp) {
@@ -568,6 +579,34 @@ function respawnMonster(monster) {
   monster.lastMoveAt = -Infinity;
   monster.wanderTarget = null;
   monster.nextWanderAt = null;
+  monster.stolen = [];
+  monster.lootTarget = null;
+  monster.chaseRoute = [];
+  monster.damageBy.clear();
+}
+
+// Run-away: below half HP the monster backs off from the player at a slow trot inside its territory.
+// Returns false when it is cornered, so it turns and fights.
+const runAwaySpeed = 1.6;
+
+function fleeMonster(monster, home, delta) {
+  monster.strikeAt = 0;
+  if (frameTime >= monster.nextRoute || !monster.chaseRoute.length) {
+    monster.nextRoute = frameTime + 500;
+    monster.chaseRoute = [];
+    const away = Math.atan2(monster.y - player.y, monster.x - player.x);
+    for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6]) {
+      const point = { x: monster.x + Math.cos(away + turn) * 1.5, y: monster.y + Math.sin(away + turn) * 1.5 };
+      if (tileDistance(home, point) <= monsterLeash && clearPath(monster, point)) {
+        monster.chaseRoute = [point];
+        break;
+      }
+    }
+  }
+  const point = monster.chaseRoute[0];
+  if (!point) return false;
+  if (moveMonsterToward(monster, point, delta, runAwaySpeed)) monster.chaseRoute.shift();
+  return true;
 }
 
 function faceMonster(monster, dx, dy) {
@@ -649,8 +688,12 @@ function updateMonster(monster, delta) {
     if (monster.elite) playSfx("elite-alert");
   }
   if (combatImmobilized(monster)) return true;
+  // Immobile monsters (nests, eggs, cocoons) never move; they only strike what is already in range.
+  const immobile = monster.kind.immobile;
 
   if (!monster.engaged) {
+    if (immobile) return true;
+    if (monster.kind.looter && updateLooter(monster, home, delta)) return true;
     if (tileDistance(monster, home) > 1 || Math.hypot(monster.x - home.x, monster.y - home.y) > 1.2) {
       if (frameTime >= monster.nextRoute) {
         monster.nextRoute = frameTime + 500;
@@ -663,8 +706,11 @@ function updateMonster(monster, delta) {
     return true;
   }
 
+  if (!immobile && monster.kind.runAway && monster.hp < monster.maxHp * .5 && fleeMonster(monster, home, delta)) return true;
+
   if (!canStrike(monster, player, range)) {
     monster.strikeAt = 0;
+    if (immobile) return true;
     if (frameTime >= monster.nextRoute) {
       monster.nextRoute = frameTime + 400;
       monster.chaseRoute = findRoute(player, monster, point => canStrike(point, player, range));
@@ -748,6 +794,7 @@ function updateCombat(delta) {
     updateDummyDps();
   } else {
     if (!updateCombatStatuses(player)) return;
+    updateGroundItems();
     for (const monster of fieldMonsters) {
       if (!updateMonster(monster, delta)) return;
     }
@@ -780,6 +827,7 @@ function updateCombat(delta) {
     return;
   }
   if (combatImmobilized(player)) return;
+  if (zone === field && updateItemPickup()) return;
   updateAutoTarget();
   if (!attackTarget) return;
   const monster = attackTarget;

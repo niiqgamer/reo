@@ -356,6 +356,17 @@ button { background: none; border: 0; }
 .auto-badge.is-running { background: #d2e2d2; color: #294b39; }
 .auto-vip { background: #f4d993; color: #684712; }
 .auto-limit { color: var(--muted); }
+.server-announcement {
+  position: absolute; z-index: 6; top: 12px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 640px); margin: 0;
+  padding: 7px 18px; border: 1px solid #e0b24a; border-radius: 999px; background: #3b2c1dee; color: #ffe08a;
+  font-weight: 700; text-align: center; pointer-events: none; text-shadow: 0 1px 0 #00000080;
+}
+.server-announcement.is-showing { animation: server-announcement 6.5s ease forwards; }
+@keyframes server-announcement { 0% { opacity: 0; translate: 0 -8px; } 6%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .server-announcement.is-showing { animation: none; } }
+.auto-pickup { margin: 0; padding-inline: 0; border-width: 1px 0 0; border-style: solid; border-color: var(--line); min-width: 0; }
+.auto-pickup legend { padding: 0; float: left; width: 100%; margin-bottom: 4px; }
+.auto-pickup label { display: flex; align-items: center; gap: 6px; margin-block: 3px; clear: both; cursor: pointer; }
 .auto-rewards { color: var(--accent); font-weight: 700; }
 .auto-offline {
   width: 100%;

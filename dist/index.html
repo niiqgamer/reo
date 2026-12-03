@@ -22,6 +22,7 @@
   <script src="game-music.js" defer></script>
   <script src="combat-effects.js" defer></script>
   <script src="combat.js" defer></script>
+  <script src="ground-items.js" defer></script>
   <script src="status.js" defer></script>
   <script src="chat.js" defer></script>
   <script src="monster-panel.js" defer></script>
@@ -141,6 +142,7 @@
         <div class="scene-loading-detail"><span id="scene-loading-step"></span><span id="scene-loading-percent">0%</span></div>
       </div>
     </div>
+    <p class="server-announcement" id="server-announcement" role="status" hidden></p>
     <section class="location" id="location" aria-live="polite" hidden>
       <span class="location-mark" aria-hidden="true">◆</span>
       <p id="location-direction"></p>
@@ -446,6 +448,13 @@
         <p data-text="autoRules"></p>
         <p class="auto-limit" data-text="autoStopRules"></p>
       </div>
+      <fieldset class="auto-setting auto-pickup">
+        <legend><h3 data-text="autoPickup"></h3></legend>
+        <label><input type="radio" name="auto-pickup" value="none"> <span data-text="autoPickupNone"></span></label>
+        <label><input type="radio" name="auto-pickup" value="all"> <span data-text="autoPickupAll"></span></label>
+        <label><input type="radio" name="auto-pickup" value="own" checked> <span data-text="autoPickupOwn"></span></label>
+        <p class="auto-limit" data-text="autoPickupRules"></p>
+      </fieldset>
       <div class="auto-setting">
         <h3>Offline Auto <span class="auto-badge auto-vip">VIP</span></h3>
         <p data-text="autoOfflineRules"></p>

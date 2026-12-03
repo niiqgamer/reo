@@ -14,6 +14,9 @@ const translations = {
     homes: "เขตที่พัก", main: "เมนูหลัก", appearance: "แสงหน้าจอ", combatShake: "สั่นกล้องตอนโจมตี", layout: "แนวจอ", skills: "สกิล",
     sfxVolume: "ระดับเสียงเอฟเฟกต์",
     bgmVolume: "ระดับเสียงเพลง",
+    autoPickup: "การเก็บไอเท็ม", autoPickupNone: "ไม่เก็บไอเท็มเลย", autoPickupAll: "เก็บไอเท็มทุกชิ้นที่มองเห็น", autoPickupOwn: "เก็บเฉพาะไอเท็มของตัวเอง",
+    autoPickupRules: "Auto สู้มอนสเตอร์ก่อนเสมอ แล้วค่อยเก็บของ ถ้ามีมอนมาตีระหว่างเก็บจะหันไปสู้ก่อน ไอเท็มตกพื้นอยู่ 30 วินาที 20 วินาทีแรกเก็บได้เฉพาะเจ้าของ",
+    rareDropAnnounce: "ยินดีด้วย! {name} ได้รับ {item} โอกาส {rate}", lootNotYours: "ไอเท็มนี้เป็นของผู้เล่นอื่นอีก {n} วินาที",
     autoSettings: "Auto Setting", autoOn: "กำลังทำงาน", autoOff: "ปิด", autoTown: "ใช้ Auto ได้เฉพาะในแมพล่า",
     autoRules: "ผู้เล่นทุกคนใช้ Auto โจมตีมอนสเตอร์ในแมพล่าได้", autoStopRules: "หยุดเมื่อเปลี่ยนแมพ ตาย หรือใช้ไอเท็มกลับเมือง",
     autoOfflineRules: "ฟาร์มต่อหลังปิดเกมสูงสุด 8 ชั่วโมง", autoOfflineRewards: "EXP · Job EXP · Bytes · ไอเท็ม 100%",
@@ -53,6 +56,9 @@ const translations = {
     homes: "Residential District", main: "Main Menu", appearance: "Appearance", combatShake: "Combat Camera Shake", layout: "Layout", skills: "Skills",
     sfxVolume: "Sound Effects Volume",
     bgmVolume: "Music Volume",
+    autoPickup: "Item pickup", autoPickupNone: "Don't pick up items", autoPickupAll: "Pick up every item in sight", autoPickupOwn: "Pick up only your own items",
+    autoPickupRules: "Auto always fights first and picks up afterwards, and turns to fight if a monster attacks while picking up. Items stay on the ground for 30 seconds; only the owner can take them in the first 20.",
+    rareDropAnnounce: "Congratulations! {name} obtained {item} at {rate} chance", lootNotYours: "This item belongs to another player for {n} more seconds",
     autoSettings: "Auto Setting", autoOn: "Active", autoOff: "Off", autoTown: "Auto is available in hunting areas",
     autoRules: "All players can use Auto to attack monsters in hunting areas.", autoStopRules: "Stops when you change maps, are defeated, or use a town-return item.",
     autoOfflineRules: "Keep farming for up to 8 hours after closing the game.", autoOfflineRewards: "100% EXP, Job EXP, Bytes and items",
@@ -92,6 +98,9 @@ const translations = {
     homes: "居住区", main: "メインメニュー", appearance: "明るさ", combatShake: "戦闘時の画面揺れ", layout: "画面向き", skills: "スキル",
     sfxVolume: "効果音の音量",
     bgmVolume: "BGMの音量",
+    autoPickup: "アイテム拾い", autoPickupNone: "アイテムを拾わない", autoPickupAll: "見えるアイテムをすべて拾う", autoPickupOwn: "自分のアイテムだけ拾う",
+    autoPickupRules: "自動戦闘は常に戦闘を優先し、後でアイテムを拾います。拾っている間に攻撃されたら先に戦います。アイテムは地面に30秒残り、最初の20秒は持ち主だけが拾えます。",
+    rareDropAnnounce: "おめでとう！{name}が{item}を獲得しました（確率 {rate}）", lootNotYours: "このアイテムはあと{n}秒、他のプレイヤーのものです",
     autoSettings: "自動戦闘設定", autoOn: "稼働中", autoOff: "停止中", autoTown: "狩場で自動戦闘を利用できます",
     autoRules: "狩場ではすべてのプレイヤーが自動戦闘を利用できます。", autoStopRules: "マップ移動、戦闘不能、帰還アイテムの使用で停止します。",
     autoOfflineRules: "ゲーム終了後も最大8時間の狩りが可能。", autoOfflineRewards: "EXP・Job EXP・Bytes・アイテムを100%獲得",
@@ -1213,6 +1222,7 @@ function drawScene() {
     ...scenery,
     ...alive.map(monsterVisual),
     ...(zone === field ? dyingMonsterVisuals(view) : []),
+    ...(zone === field ? groundItemVisuals(view) : []),
     { depth: player.x + player.y, draw: drawPlayer },
   ];
   const playerDepth = player.x + player.y;
@@ -1434,6 +1444,7 @@ canvas.addEventListener("contextmenu", event => {
 canvas.addEventListener("pointerdown", event => {
   if (!activeCharacter || sceneLoading || !event.isPrimary || event.button !== 0) return;
   setAutoActive(false);
+  cancelPickup();
   approachingIona = false;
   setSitting(false,true);
   const rect = canvas.getBoundingClientRect();
@@ -1446,6 +1457,11 @@ canvas.addEventListener("pointerdown", event => {
 
   clearCombatTarget();
   unlockTarget();
+  const item = zone === field ? groundItemAt(centerX + offsetX, centerY + offsetY) : null;
+  if (item) {
+    if (!startPickup(item)) playSfx("deny");
+    return;
+  }
   const [warpX, warpY] = project(zone.portal.x, zone.portal.y);
   const touchingPortal = Math.abs(centerX + offsetX - warpX) < 53 && centerY + offsetY > warpY - 97 && centerY + offsetY < warpY + 16;
   const ax = offsetX / halfWidth;
@@ -1454,6 +1470,22 @@ canvas.addEventListener("pointerdown", event => {
   route = findRoute(destination);
   marker = route.at(-1) ?? null;
 });
+
+// The grab cursor shows while the mouse is over an item on the ground (ground-items.js).
+canvas.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || !activeCharacter || sceneLoading || zone !== field || !groundItems.length) {
+    setGrabCursor(false);
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const [shakeX, shakeY] = combatCameraOffset();
+  const offsetX = (event.clientX - rect.left - viewport.width / 2 - shakeX) / viewport.zoom;
+  const offsetY = (event.clientY - rect.top - viewport.height / 2 - shakeY) / viewport.zoom;
+  const [centerX, centerY] = project(player.x, player.y);
+  setGrabCursor(Boolean(groundItemAt(centerX + offsetX, centerY + offsetY))
+    && !monsterAt(centerX + offsetX, centerY + offsetY));
+});
+canvas.addEventListener("pointerleave", () => setGrabCursor(false));
 
 canvas.addEventListener("wheel", event => {
   if (!activeCharacter || sceneLoading || !event.deltaY || event.ctrlKey) return;
@@ -1651,6 +1683,7 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   route = [];
   marker = null;
   approachingIona = false;
+  cancelPickup();
   clearCombatTarget();
   unlockTarget(true);
   clearCombatEffects();
@@ -2188,9 +2221,10 @@ window.addEventListener("keydown", event => {
     cycleTarget(event.shiftKey);
     return;
   }
-  if (event.key === "Escape" && !event.defaultPrevented && (autoActive || lockedTarget || attackTarget)
+  if (event.key === "Escape" && !event.defaultPrevented && (autoActive || lockedTarget || attackTarget || pickupTarget)
     && !event.target.closest?.("input, select, textarea, .panel, .menu-items")) {
     event.preventDefault();
+    cancelPickup();
     if (setAutoActive(false)) return;
     clearCombatTarget();
     unlockTarget();
@@ -2824,6 +2858,10 @@ document.addEventListener("visibilitychange", () => {
 updateLayout();
 setupLauncher();
 setupStats();
+setupAutoPickupSetting();
+// Items can vanish or be stolen under a still mouse, so the grab cursor is rechecked by the next move only;
+// clear it when the item under it is gone.
+setInterval(() => { if (!groundItems.length) setGrabCursor(false); }, 500);
 translate();
 resizeScene();
 resumeActiveSession();
