@@ -11,6 +11,7 @@ const groundItemLife = 30000;
 const groundItemOwnerTime = 20000;
 const groundItemBlink = 5000;
 const groundItemReach = 1;
+const pickupDuration = 300;
 const lootOwnerShare = .9;
 const rareDropRate = 1;
 const looterSight = 6;
@@ -22,6 +23,8 @@ const groundItemImages = new Map();
 const autoSkippedItems = new WeakSet();
 let pickupTarget = null;
 let pickupByAuto = false;
+// The bend-down action: the item reaches the bag when pickupDuration has passed since startedAt.
+let pickupAction = null;
 let autoPickupMode = autoPickupModes.includes(localStorage.getItem(autoPickupKey)) ? localStorage.getItem(autoPickupKey) : "own";
 
 function groundItemImage(id) {
@@ -77,6 +80,7 @@ function cancelPickup() {
   if (!pickupTarget) return;
   pickupTarget = null;
   pickupByAuto = false;
+  pickupAction = null;
   route = [];
   marker = null;
 }
@@ -191,9 +195,22 @@ function updateItemPickup() {
     cancelPickup();
     return false;
   }
-  if (withinPickupReach(pickupTarget)) {
-    collectGroundItem(pickupTarget);
+  if (pickupAction?.item === pickupTarget) {
+    if (frameTime - pickupAction.startedAt < pickupDuration) return true;
+    const item = pickupTarget;
+    pickupTarget = null;
+    pickupByAuto = false;
+    pickupAction = null;
+    collectGroundItem(item);
     return false;
+  }
+  if (withinPickupReach(pickupTarget)) {
+    route = [];
+    marker = null;
+    const dx = pickupTarget.x - player.x, dy = pickupTarget.y - player.y;
+    if (Math.hypot(dx, dy) > .05) player.direction = directionFor(dx, dy);
+    pickupAction = { item: pickupTarget, startedAt: frameTime };
+    return true;
   }
   if (!route.length && !startPickup(pickupTarget, pickupByAuto)) return false;
   return true;

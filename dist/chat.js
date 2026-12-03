@@ -74,8 +74,25 @@ function postCombatRewards(bytes, exp, jobExp) {
 }
 
 // Items reach the bag when the player picks them up from the ground (ground-items.js).
+// Pickups of the same item in a row, each within chatPickupMerge ms, share one line: "x13" instead of 13 lines.
+const chatPickupMerge = 1500;
 function postItemPickup(item, quantity) {
-  postChat("notice", () => chatFormat(chatStrings().chatItem, { item: chatStrings()[item] ?? item, n: combatNumberFormat.format(quantity) }));
+  const last = chatMessages.at(-1);
+  const now = performance.now();
+  if (last?.pickup?.item === item && now - last.pickup.at <= chatPickupMerge) {
+    last.pickup.n += quantity;
+    last.pickup.at = now;
+    if (last.feedLine?.isConnected) {
+      last.feedLine.textContent = last.body();
+      clearTimeout(last.feedTimer);
+      last.feedTimer = setTimeout(() => last.feedLine.remove(), chatFeedTime);
+    }
+    if (chatMode !== "min" && (chatTab === "all" || chatTab === "notice")) renderChatLog();
+    return;
+  }
+  const pickup = { item, n: quantity, at: now };
+  postChat("notice", () => chatFormat(chatStrings().chatItem, { item: chatStrings()[item] ?? item, n: combatNumberFormat.format(pickup.n) }));
+  chatMessages.at(-1).pickup = pickup;
 }
 
 function postLevelUp(levelKey, pointsKey, level, points) {
@@ -87,7 +104,8 @@ function showChatFeed(message) {
   line.textContent = message.body();
   chatFeed.append(line);
   while (chatFeed.children.length > chatFeedLimit) chatFeed.firstElementChild.remove();
-  setTimeout(() => line.remove(), chatFeedTime);
+  message.feedLine = line;
+  message.feedTimer = setTimeout(() => line.remove(), chatFeedTime);
 }
 
 function renderChatBadge() {

@@ -83,6 +83,28 @@ function sitMasterPose(phase,rig,legs){
   return parts;
 }
 
+// ก้มหยิบ (B): squat by 42% of the clip, hold the free hand at the ground until 62%, then stand.
+// The game plays it once per picked item (pickupDuration 300 ms in dist/ground-items.js).
+function pickupMasterPose(phase,legs){
+  const ease=(start,end)=>{
+    const t=clamp((phase-start)/(end-start),0,1);
+    return t*t*(3-2*t);
+  };
+  const d=ease(0,.42)-ease(.62,1);
+  const parts={
+    2:{x:6*d,y:86*d,angle:18*d},
+    1:{angle:14*d},
+    3:{angle:-34*d},
+    10:{angle:-10*d},
+    4:{angle:-12*d},
+    7:{angle:-24*d},
+    [weaponPiece.id]:{angle:-30*d}
+  };
+  aimMasterLeg(parts,legs[0],12*d,0,0);
+  aimMasterLeg(parts,legs[1],-6*d,0,0);
+  return parts;
+}
+
 // Foot targets are relative to standing ground contact. The front boot stays at
 // its new contact point while the hips and knife continue driving forward.
 const masterStrikeForms={
@@ -153,6 +175,7 @@ function masterMotionDrafts(){
     return [
       {id:'walk',title:'เดิน',duration:.96,loop:true,keys:sampledMasterMotion(.96,24,phase=>walkMasterPose(phase%1,legs))},
       {id:'sit',title:'นั่ง',duration:.90,keys:sampledMasterMotion(.90,24,phase=>sitMasterPose(phase,rig,legs))},
+      {id:'pickup',title:'ก้มหยิบ',duration:.30,keys:sampledMasterMotion(.30,12,phase=>pickupMasterPose(phase,legs))},
       {id:'attack',title:'โจมตี',duration:.83,keys:strikeKeys(masterAttackTiming)},
       {id:'combo-1',title:'คอมโบ-1',duration:2,layerDepth:{15:70,4:80},keys:strikeKeys(masterComboTiming)}
     ].map(({id,title,...motion})=>({

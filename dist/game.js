@@ -895,7 +895,7 @@ function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
     const cycle = slot==="walk" ? phase : reduceMotion?.matches ? 0 : (frameTime-idle1StartedAt)/(1000*clip.duration);
     t = Math.floor((cycle%1)*clip.frames.length)/(clip.frames.length-1);
   } else {
-    t = slot==="sit" ? sitAmount : (frameTime-strike.startedAt)/strike.motion.length;
+    t = slot==="sit" ? sitAmount : slot==="pickup" ? phase : (frameTime-strike.startedAt)/strike.motion.length;
   }
   return drawStarterFrame(playerBrush,look,direction,slot,t,132,176,.5);
 }
@@ -909,15 +909,18 @@ function drawPlayer() {
   const look = { ...activeCharacter?.look, job: progress.job, weapon: progress.weapon };
   const walking = route.length > 0 && !reduceMotion?.matches;
   const strike = playerStrike && !reduceMotion?.matches ? playerStrike : null;
+  // ก้มหยิบ: the v.2 pickup clip plays once per item while pickupAction runs (ground-items.js).
+  const picking = pickupAction && !strike && !reduceMotion?.matches;
   const pose = strike ? (progress.weapon === "unarmed" ? "unarmed" : "armed") :
-    sitAmount > 0 ? "sit" : walking ? "walk" : "idle";
+    sitAmount > 0 ? "sit" : picking ? "pickup" : walking ? "walk" : "idle";
   const phase = strike ? editorialAvatar.strikeProgress(strike,frameTime-strike.startedAt) :
-    pose === "sit" ? .25*sitAmount : walking ? (player.phase/(wearsStarterDagger(look,look.job,look.weapon) ? 8.64 : 4))%1 : 0;
+    pose === "sit" ? .25*sitAmount : picking ? clamp((frameTime-pickupAction.startedAt)/pickupDuration,0,1) :
+    walking ? (player.phase/(wearsStarterDagger(look,look.job,look.weapon) ? 8.64 : 4))%1 : 0;
   const direction = strike?.direction ?? player.direction;
   playerBrush.clearRect(0,0,playerArtWidth,playerArtHeight);
   const posed = editorialAvatar.usesRig(look) && (
     drawPlayerDaggerMotion(look,direction,pose,strike,phase) ||
-    editorialAvatar.drawAvatar(playerBrush,look,132,176,rigWorldScale*2,direction,pose,phase));
+    editorialAvatar.drawAvatar(playerBrush,look,132,176,rigWorldScale*2,direction,picking ? "idle" : pose,picking ? 0 : phase));
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(playerDisplayScale,playerDisplayScale);

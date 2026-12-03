@@ -14,7 +14,7 @@ async function exportRig() {
     for (const body of ['male','female']) {
       const folder = path.join(output,body);
       await fs.mkdir(folder,{recursive:true});
-      for (const [slot,count] of Object.entries({idle:28,walk:24,sit:25,attack:23,'combo-1':51})) {
+      for (const [slot,count] of Object.entries({idle:28,walk:24,sit:25,pickup:13,attack:23,'combo-1':51})) {
         const result = await page.evaluate(async ({body,slot,count}) => {
           const id = 'reo-explorer-'+body+'-v2-'+slot+(slot==='idle'?'':'-draft');
           pose = copy(library.find(entry=>entry.id===id).pose);
