@@ -132,7 +132,12 @@ async function publishCurrentMotion(){
       if(frontSheet)await writeMotionFile(gameArt,base+'-front.png',frontSheet);
       await writeMotionFile(gameArt,base+'-head.js',headFrameScript(base,layers.headFrames,Boolean(frontSheet)));
     }
-    status(goesInGame?'ส่งออกชุด v.1 แล้ว · '+data.name:'เก็บไฟล์ใน REO แล้ว · '+data.name);
+    let message=goesInGame?'ส่งออกชุด v.1 แล้ว · '+data.name:'เก็บไฟล์ใน REO แล้ว · '+data.name;
+    if(savedLocally&&isCharacterWork(data)){
+      try{markCharacterWorkExported(data.id);}
+      catch{message+=' · บันทึกสถานะ Export ไม่สำเร็จ';}
+    }
+    status(message);
   }catch(error){
     if(error.name==='AbortError'&&!sourceWritten){
       status(savedLocally?'บันทึกใน PoseStudio แล้ว · ยกเลิกการส่ง':'ยกเลิกการส่ง · ดาวน์โหลดคลิปได้จากเมนูไฟล์');
@@ -181,7 +186,8 @@ function readMotionRecord(data){
   }
   if(clip.characterWork!==undefined){
     const work=clip.characterWork;
-    const matchingCharacter=rig?work?.rigId===clip.rigId:
+    const matchingCharacter=rig?work?.rigId===clip.rigId&&
+      (work.headId===undefined||rig.headAssets.some(head=>head.id===work.headId)):
       Object.values(explorerHeads.byBody).flat().some(head=>head.id===work?.headId);
     if(!work||typeof work.sourceId!=='string'||typeof work.sourceName!=='string'||
         !work.sourceName.trim()||!matchingCharacter){
@@ -189,10 +195,12 @@ function readMotionRecord(data){
     }
   }
   const images=data.assets.map(asset=>{
+    const embeddedImage=/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+$/;
     if(typeof asset?.id!=='string'||typeof asset.name!=='string'||
        !clipPieces.some(piece=>piece.id===asset.slot)||!Number.isFinite(asset.size)||asset.size<=0||
        ![asset.px,asset.py].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||
-       !/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+$/.test(asset.src)){
+       !embeddedImage.test(asset.src)||
+       (asset.backSrc!==undefined&&(asset.slot!==1||!embeddedImage.test(asset.backSrc)))){
       throw Error('ข้อมูลภาพประกอบในไฟล์ไม่ถูกต้อง');
     }
     return asset;
@@ -207,7 +215,7 @@ async function openMotionFile(file){
     const {entry,images}=readMotionRecord(JSON.parse(await file.text()));
     const additions=images.filter(image=>!assets.some(asset=>asset.id===image.id));
     if(additions.length){
-      const entries=assets.filter(asset=>!asset.bundled).map(({image,...asset})=>asset);
+      const entries=assets.filter(asset=>!asset.bundled).map(({image,backImage,...asset})=>asset);
       localStorage.setItem(assetKey,JSON.stringify([...entries,...additions]));
       assets.push(...additions.map(imageForAsset));
     }

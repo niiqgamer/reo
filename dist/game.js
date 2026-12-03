@@ -831,24 +831,39 @@ function starterMotionSet(body) {
     return image;
   };
   const head = {...source.head,image:load("head")};
+  const variants = explorerV2HeadVariants[body];
+  const options = explorerHeads.byBody[body];
+  const heads = options.map((legacy,style) => {
+    if (!style) return head;
+    const variant = variants?.[style];
+    if (!variant) return {...legacy,width:legacy.width*head.width/options[0].width};
+    return {
+      ...variant,image:load(variant.file),
+      back:variant.backFile ? {...variant,image:load(variant.backFile)} : null,
+      preview:variant.previewFile ? load(variant.previewFile) : null
+    };
+  });
   const clips = Object.fromEntries(Object.entries(source.clips).map(([slot,clip]) => [
     slot,{...clip,image:load(slot),front:clip.front ? load(slot+"-front") : null}
   ]));
-  const set = {head,clips};
+  const set = {heads,clips};
   starterMotionSets.set(body,set);
-  Promise.all([head.image.decode(),clips.idle.image.decode()]).then(refreshLauncherAppearance,()=>{});
+  Promise.allSettled([
+    ...heads.flatMap(item=>[item.image,item.back?.image,item.preview].filter(Boolean).map(image=>image.decode())),
+    clips.idle.image.decode()
+  ]).then(refreshLauncherAppearance);
   return set;
 }
 
 function starterHead(look,set) {
-  const selected = explorerHeads.chosen(look);
-  return selected && selected !== explorerHeads.byBody[look.body][0] ? selected : set.head;
+  return set.heads[look.style] ?? set.heads[0];
 }
 
 function drawStarterFrame(brush,look,direction,slot,progression,x,ground,scale) {
   const set = starterMotionSet(look.body), clip = set.clips[slot];
   const head = starterHead(look,set);
-  if (!clip.image.naturalWidth || !head.image.naturalWidth || (clip.front && !clip.front.naturalWidth)) return false;
+  if (!clip.image.naturalWidth || !head.image.naturalWidth ||
+      (head.back && !head.back.image.naturalWidth) || (clip.front && !clip.front.naturalWidth)) return false;
   const index = Math.round(clamp(progression,0,1)*(clip.frames.length-1));
   const {width,height,columns} = clip;
   const draw = image => brush.drawImage(image,index%columns*width,Math.floor(index/columns)*height,width,height,0,0,width,height);
@@ -856,11 +871,19 @@ function drawStarterFrame(brush,look,direction,slot,progression,x,ground,scale) 
   brush.translate(x,ground);
   brush.scale(direction === avatarFacing.left ? -scale : scale,scale);
   brush.translate(-width/2,-clip.floor);
+  const frame = clip.frames[index];
+  if (head.back) {
+    brush.save();
+    brush.transform(...frame);
+    // Match the rear-hair tilt in PoseStudio using the combined head and torso rotation.
+    brush.transform(1,0,clamp(-Math.atan2(frame[1],frame[0])*.3,-.08,.08),1,0,0);
+    explorerHeads.paint(brush,head.back);
+    brush.restore();
+  }
   draw(clip.image);
   brush.save();
-  brush.transform(...clip.frames[index]);
-  const headScale = head===set.head ? 1 : set.head.width/explorerHeads.byBody[look.body][0].width;
-  explorerHeads.paint(brush,head,headScale);
+  brush.transform(...frame);
+  explorerHeads.paint(brush,head);
   brush.restore();
   if (clip.front) draw(clip.front);
   brush.restore();
@@ -871,12 +894,19 @@ function drawExplorerStarterPreview(brush, look, direction, portrait) {
   if (!wearsStarterDagger(look, look?.job ?? "beginner", look?.weapon ?? "dagger")) return false;
   const {width,height} = brush.canvas;
   if (portrait) {
-    const head = starterHead(look,starterMotionSet(look.body));
-    if (!head.image.naturalWidth) return false;
+    const set = starterMotionSet(look.body), head = starterHead(look,set);
+    const image = head.preview ?? head.image;
+    if (!image.naturalWidth) return false;
+    let neckY = height*.82, scale = Math.min(width,height)*.90/head.width;
+    if (head.file && look.body === "female") {
+      const imageHeight = head.width*image.naturalHeight/image.naturalWidth;
+      scale = Math.min(Math.min(width,height)*.90/set.heads[0].width,height*.94/imageHeight);
+      neckY = clamp(neckY,head.py*imageHeight*scale,height-(1-head.py)*imageHeight*scale);
+    }
     brush.save();
-    brush.translate(width/2,height*.82);
+    brush.translate(width/2,neckY);
     if (direction===avatarFacing.left) brush.scale(-1,1);
-    explorerHeads.paint(brush,head,Math.min(width,height)*.90/head.width);
+    explorerHeads.paint(brush,{...head,image},scale);
     brush.restore();
     return true;
   }

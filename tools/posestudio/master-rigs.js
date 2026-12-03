@@ -27,7 +27,8 @@ const masterRigSettings = {
 };
 
 const masterRigs = typeof masterRigData==='undefined'?new Map():new Map(Object.entries(masterRigSettings).map(([sex, settings]) => {
-  const {drawOrder,parts} = masterRigData[sex];
+  const {drawOrder,parts,headVariants=[]} = masterRigData[sex];
+  const rigId = sex+'-v2';
   const scale = .25;
   const position = part => [part.offset.x + part.pivot.x, part.offset.y + part.pivot.y];
   const [rootX,rootY] = position(parts.torso);
@@ -54,8 +55,14 @@ const masterRigs = typeof masterRigData==='undefined'?new Map():new Map(Object.e
     return [id,{...relativePoint(name,[x,y]),slope:slope*size.width/size.height,separateWeapon:true}];
   }));
   const floor = Math.max(...['left-leg','right-leg'].map(name => parts[name].offset.y + parts[name].size.height));
-  return [sex+'-v2',{
+  const headAssets = headVariants.map(({number,src,backSrc,width,pivot,size})=>({
+    id:rigId+'-hair-'+number, rigId, slot:1, name:settings.name+' · ทรง '+number,
+    src, size:100*width/parts.head.size.width, px:pivot[0]/size[0], py:pivot[1]/size[1],
+    ...(backSrc ? {backSrc} : {})
+  }));
+  return [rigId,{
     name:settings.name, sprites, joints, floor:(floor-rootY)*scale, images:new Map(),
+    headAssets,
     targets:{
       headTop:{parent:1,...relativePoint('head',settings.headTop)},
       bladeTip:{parent:weaponPiece.id,...relativePoint('weapon',settings.bladeTip)}

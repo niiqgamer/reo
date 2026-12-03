@@ -5,11 +5,16 @@ const directory = path.join(__dirname, 'assets', 'master-rig');
 const rigs = Object.fromEntries(['male', 'female'].map(sex => {
   const folder = path.join(directory, sex);
   const layout = JSON.parse(fs.readFileSync(path.join(folder, 'rig-layout.json'), 'utf8'));
+  const pngSource = file => 'data:image/png;base64,' + fs.readFileSync(path.join(folder, file)).toString('base64');
   const parts = Object.fromEntries(Object.entries(layout.parts).map(([name, part]) => [
     name,
-    {...part, src: 'data:image/png;base64,' + fs.readFileSync(path.join(folder, part.file)).toString('base64')}
+    {...part, src: pngSource(part.file)}
   ]));
-  return [sex, {...layout, parts}];
+  const headVariants = layout.headVariants?.map(head => ({
+    ...head, src: pngSource(head.file),
+    ...(head.backFile ? {backSrc: pngSource(head.backFile)} : {})
+  }));
+  return [sex, {...layout, parts, headVariants}];
 }));
 
 // Inline PNGs allow Canvas export even when PoseStudio is opened from file://.

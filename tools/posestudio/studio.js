@@ -111,6 +111,7 @@ function installMotionProjects(){
     else next.entries.push(entry);
     changed=true;
   }
+  if(installMasterHairWorks(next,installed,masters))changed=true;
   if(!changed)return;
   next.installedPresets=[...installed];
   try{writeCollection(next);}
@@ -373,6 +374,7 @@ function showMotionList(){
   el('addMotion').disabled=!activeProjectId;
   el('removeMotion').disabled=!motions.some(entry=>entry.id===savedId&&entry.projectId===activeProjectId);
   const list=el('motionList');
+  const scrollTop=list.scrollTop;
   list.replaceChildren();
   for(const entry of motions){
     const button=document.createElement('button');
@@ -397,6 +399,7 @@ function showMotionList(){
     list.append(button);
   }
   if(!motions.length)list.textContent='ยังไม่มีโมชันที่บันทึก';
+  list.scrollTop=scrollTop;
   showCharacterWork();
 }
 el('fresh').onclick=()=>openPose(null);
@@ -427,7 +430,7 @@ function motionData(){
   const selected=Object.values(pose.assetSlots||{});
   return {
     name,id:savedId,time:clipTime,pose:{...copy(pose),duration:duration()},
-    assets:assets.filter(asset=>selected.includes(asset.id)).map(({image,bundled,...asset})=>asset)
+    assets:assets.filter(asset=>selected.includes(asset.id)).map(({image,backImage,bundled,...asset})=>asset)
   };
 }
 el('downloadClip')?.addEventListener('click',()=>{
@@ -435,6 +438,12 @@ el('downloadClip')?.addEventListener('click',()=>{
   downloadFile(new Blob([JSON.stringify(data)],{type:'application/json'}),data.name+'.json');
 });
 function motionSheet(name,layerExport,frameMode,sourceName){
+  const masterSlot=pose.rigId&&pose.characterWork?.sourceId.match(
+    /-(idle|walk|sit|pickup|attack|combo-1)(?:-draft)?(?:-r2)?$/)?.[1];
+  if(frameMode==='fit'&&masterSlot){
+    const frames={idle:28,walk:24,sit:25,pickup:13,attack:23,'combo-1':51};
+    return renderGameSheet(frames[masterSlot],!pose.loop,2,128,undefined,144,layerExport,frameMode);
+  }
   const clip=name.toLowerCase();
   const source=sourceName?.toLowerCase();
   const formats={
@@ -451,6 +460,7 @@ function motionSheet(name,layerExport,frameMode,sourceName){
 }
 
 async function downloadPoseSheet(entry){
+  await Promise.all(explorerImages(entry.pose).map(image=>image.decode()));
   const previous=pose;
   let sheet;
   try{
@@ -463,10 +473,15 @@ async function downloadPoseSheet(entry){
 
 el('downloadSheet')?.addEventListener('click',async()=>{
   const message=el('fileStatus'),button=el('downloadSheet');
+  const data=motionData();
   button.disabled=true;
   try{
-    const size=await downloadPoseSheet(motionData());
+    const size=await downloadPoseSheet(data);
     message.textContent='ดาวน์โหลดแล้ว · ขนาดต่อเฟรม '+size;
+    if(data.id&&isCharacterWork(data)){
+      try{markCharacterWorkExported(data.id);}
+      catch{message.textContent+=' · บันทึกสถานะ Export ไม่สำเร็จ';}
+    }
   }catch(error){message.textContent=error.message;}
   finally{button.disabled=false;}
 });

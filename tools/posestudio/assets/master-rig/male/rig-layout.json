@@ -14,6 +14,12 @@
     "right-arm",
     "head"
   ],
+  "headVariants": [
+    {"number": 2, "file": "MALE_MASTER_HAIR_2.png", "width": 648.5, "pivot": [292, 512], "size": [630, 577]},
+    {"number": 3, "file": "MALE_MASTER_HAIR_3.png", "width": 703.4, "pivot": [318, 559], "size": [613, 584]},
+    {"number": 4, "file": "MALE_MASTER_HAIR_4.png", "width": 728.1, "pivot": [335, 516], "size": [629, 586]},
+    {"number": 5, "file": "MALE_MASTER_HAIR_5.png", "width": 669.4, "pivot": [314, 553], "size": [651, 583]}
+  ],
   "parts": {
     "head": {
       "file": "01-head.png",

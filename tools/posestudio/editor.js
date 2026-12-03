@@ -117,8 +117,8 @@ function seek(time){
   sync();
 }
 
-function explorerAsset(id){
-  return assets.find(asset=>asset.id===pose.assetSlots?.[id]);
+function explorerAsset(id,clip=pose){
+  return assets.find(asset=>asset.id===clip.assetSlots?.[id]&&(!asset.rigId||asset.rigId===clip.rigId));
 }
 
 function masterPieceImage(rig,piece){
@@ -132,10 +132,13 @@ function masterPieceImage(rig,piece){
   return rig.images.get(piece.id);
 }
 
-function explorerImages(){
-  const rig=activeMasterRig();
-  return activePieces().map(piece=>explorerAsset(piece.id)?.image||
+function explorerImages(clip=pose){
+  const rig=masterRigFor(clip.rigId);
+  const images=(rig?.sprites??pieces).map(piece=>explorerAsset(piece.id,clip)?.image||
     (rig?masterPieceImage(rig,piece):pieceImages.get(piece.id)));
+  const backHair=explorerAsset(1,clip)?.backImage;
+  if(backHair)images.push(backHair);
+  return images;
 }
 
 function spriteGroundOffset(brush,width,height,groundLine,foreground){
@@ -582,6 +585,19 @@ function renderExplorer(ctx,editing,scale,w,h,headFrames,foreground=false){
   const joints=activeJoints().filter(joint=>!explorerAsset(joint.part));
   const rightArm=body.find(piece=>piece.id===4);
   const headIndex=ordered.findIndex(({piece})=>piece.id===1);
+  const headAsset=explorerAsset(1);
+  if(!foreground&&headAsset?.backImage){
+    const head=ordered[headIndex].piece, motion=pieceTransform(1);
+    const width=head.w*headAsset.size/100;
+    const height=width*headAsset.image.naturalHeight/headAsset.image.naturalWidth;
+    ctx.save();
+    moveToPiece(ctx,head,motion);
+    ctx.scale(motion.size/100,motion.size/100);
+    // The neck stays anchored while the ends trail the tilt of the rig.
+    ctx.transform(1,0,clamp(-(root.angle+motion.angle)*rad*.3,-.08,.08),1,0,0);
+    ctx.drawImage(headAsset.backImage,-width*headAsset.px,-height*headAsset.py,width,height);
+    ctx.restore();
+  }
   for(const [drawIndex,{index,piece}] of ordered.entries()){
     if(foreground&&drawIndex<=headIndex)continue;
     if(headFrames&&drawIndex>headIndex)break;
@@ -763,9 +779,13 @@ function syncPieceRows(){
 
 function imageForAsset(asset){
   const image=new Image();
-  image.src=asset.src;
   image.onload=draw;
-  return {...asset,image};
+  image.src=asset.src;
+  if(!asset.backSrc)return {...asset,image};
+  const backImage=new Image();
+  backImage.onload=draw;
+  backImage.src=asset.backSrc;
+  return {...asset,image,backImage};
 }
 
 function showAssets(slot,resetSettings=true){
@@ -784,7 +804,8 @@ function showAssets(slot,resetSettings=true){
   }
   const list=el('assetList');
   list.replaceChildren();
-  const choices=assets.filter(asset=>asset.slot===slot&&(!rig||!asset.bundled));
+  const choices=assets.filter(asset=>asset.slot===slot&&
+    (asset.rigId?asset.rigId===pose.rigId:!rig||!asset.bundled));
   if(rig||slot!==1||typeof explorerHeads==='undefined')choices.unshift({src:piece.src??explorerArt[slot],name:'ภาพเริ่มต้น'});
   for(const asset of choices){
     const button=document.createElement('button'), image=new Image();
@@ -825,7 +846,7 @@ async function importAsset(event){
       canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
     }finally{URL.revokeObjectURL(url);}
     const asset={id:newProjectId(),slot,size,px,py,name:file.name,src:canvas.toDataURL('image/webp',.93)};
-    const next=[...assets.filter(entry=>!entry.bundled).map(({image,...entry})=>entry),asset];
+    const next=[...assets.filter(entry=>!entry.bundled).map(({image,backImage,...entry})=>entry),asset];
     localStorage.setItem(assetKey,JSON.stringify(next));
     assets.push(imageForAsset(asset));
     el('assetFile').value='';
@@ -878,6 +899,11 @@ function selectWorkspace(panel){
 function initEditor(){
   try{assets=JSON.parse(localStorage.getItem(assetKey)||'[]').map(imageForAsset);}
   catch{status('อ่านคลังแอสเซ็ตไม่ได้');}
+  if(typeof masterRigs!=='undefined'){
+    for(const rig of masterRigs.values()){
+      assets.unshift(...rig.headAssets.map(asset=>imageForAsset({...asset,bundled:true})));
+    }
+  }
   if(typeof explorerHeads!=='undefined'){
     const variants=Object.entries(explorerHeads.byBody).flatMap(([body,heads])=>
       heads.map((head,index)=>({

@@ -120,5 +120,62 @@
         "y": 71
       }
     }
-  }
+  },
+  "headVariants": [
+    {
+      "number": 2,
+      "file": "MASTER_HAIR_2.png",
+      "size": [
+        474,
+        439
+      ],
+      "width": 616.2,
+      "pivot": [
+        259.231,
+        381.738
+      ]
+    },
+    {
+      "number": 3,
+      "file": "MASTER_HAIR_3.png",
+      "size": [
+        474,
+        541
+      ],
+      "width": 628.776,
+      "pivot": [
+        270.826,
+        379.508
+      ],
+      "backFile": "HAIR_3_BACK.png"
+    },
+    {
+      "number": 4,
+      "file": "MASTER_HAIR_4.png",
+      "size": [
+        557,
+        589
+      ],
+      "width": 716.931,
+      "pivot": [
+        320.033,
+        400.104
+      ],
+      "backFile": "HAIR_4_BACK.png"
+    },
+    {
+      "number": 5,
+      "file": "MASTER_HAIR_5.png",
+      "size": [
+        537,
+        627
+      ],
+      "width": 684.412,
+      "pivot": [
+        334.035,
+        398.269
+      ],
+      "backFile": "HAIR_5_BACK.png"
+    }
+  ]
 }

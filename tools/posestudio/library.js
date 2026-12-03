@@ -52,6 +52,7 @@ function saveToCollection({thumbnail,message}={}){
       stored.projects[0]??{id:newProjectId(),name:starterProject.name};
     const projects=stored.projects.length?stored.projects:[project];
     const entry={id,projectId:project.id,name,pose:copy(pose),time:clipTime,thumbnail:thumbnail??previous?.thumbnail};
+    if(previous?.exported&&isCharacterWork(entry))entry.exported=true;
     const entries=previous?stored.entries.map(item=>item.id===id?entry:item):[entry,...stored.entries];
     writeCollection({...stored,projects,entries});
     activeProjectId=project.id;savedId=id;

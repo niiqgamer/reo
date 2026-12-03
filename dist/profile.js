@@ -559,7 +559,7 @@ function updateHairstyleOptions(form) {
   group.dataset.body = body;
   group.dataset.locale = locale;
   group.replaceChildren();
-  for (const [index, head] of explorerHeads.byBody[body].entries()) {
+  for (const [index, head] of starterMotionSet(body).heads.entries()) {
     const label = document.createElement("label");
     const input = document.createElement("input");
     const image = document.createElement("img");
@@ -569,7 +569,7 @@ function updateHairstyleOptions(form) {
     input.defaultChecked = index === 0;
     input.checked = index === style;
     input.setAttribute("aria-label", translations[locale].hairstyle + " " + (index + 1));
-    image.src = index === 0 ? starterMotionSet(body).head.image.src : head.image.src;
+    image.src = (head.preview ?? head.image).src;
     image.alt = "";
     label.append(input, image);
     group.append(label);

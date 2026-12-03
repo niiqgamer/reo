@@ -1,6 +1,7 @@
 'use strict';
 
 let selectedSharedTemplateId=null;
+const exportingCharacterWorks=new Set();
 
 function isCharacterWork(entry){
   return Boolean(entry?.pose?.characterWork);
@@ -32,12 +33,54 @@ function legacyCharacterWork(){
 }
 
 function characterWorkData(source,head){
-  return {sourceId:source.id,sourceName:source.name,...(head?{headId:head.id}:{rigId:source.pose.rigId})};
+  return {
+    sourceId:source.id,sourceName:source.name,
+    ...(source.pose.rigId?{rigId:source.pose.rigId}:{}),
+    ...(head?{headId:head.id}:{})
+  };
+}
+
+function buildCharacterWork(template,{head,name},id,projectId){
+  const nextPose=copy(template.pose);
+  if(head){
+    nextPose.assetSlots??={};
+    if(head.id==='boy-1')delete nextPose.assetSlots[1];
+    else nextPose.assetSlots[1]=head.id;
+  }
+  nextPose.projectState='working';
+  nextPose.characterWork=characterWorkData(template,head);
+  return {id,projectId,pose:nextPose,time:0,name:head?name+' + '+template.name:template.name};
+}
+
+function installMasterHairWorks(collection,installed,projects){
+  let changed=false;
+  for(const project of projects){
+    const rig=masterRigFor(project.rigId);
+    if(!rig?.headAssets.length||project.keys.length<2)continue;
+    const template=collection.entries.find(entry=>entry.id===project.id+'-r2')??
+      collection.entries.find(entry=>entry.id===project.id);
+    if(!template)continue;
+    for(const head of rig.headAssets){
+      const id=project.id+'-'+head.id;
+      if(installed.has(id))continue;
+      installed.add(id);
+      changed=true;
+      const existing=collection.entries.some(entry=>entry.projectId===template.projectId&&
+        entry.pose.characterWork?.sourceId===template.id&&entry.pose.characterWork.headId===head.id);
+      if(!existing){
+        collection.entries.push(buildCharacterWork(template,{head,name:head.name},id,template.projectId));
+      }
+    }
+  }
+  return changed;
 }
 
 function workCharacterOptions(template){
   const rig=masterRigFor(template?.pose.rigId);
-  if(rig)return [{id:template.pose.rigId,name:rig.name}];
+  if(rig)return [
+    {id:template.pose.rigId,name:rig.name},
+    ...rig.headAssets.map(head=>({id:head.id,name:head.name,head}))
+  ];
   return Object.entries(explorerHeads.byBody).flatMap(([body,heads])=>
     heads.map((head,index)=>({id:head.id,head,name:(body==='male'?'ชาย':'หญิง')+'ทรง '+(index+1)})));
 }
@@ -52,16 +95,18 @@ function showCharacterWork(){
   if(options.length!==chooser.options.length||options.some(({id},index)=>id!==chooser.options[index].value)){
     chooser.replaceChildren(...options.map(({id,name})=>new Option(name,id)));
   }
-  chooser.value=options.some(({id})=>id===selected)?selected:options.length===1?options[0].id:'boy-2';
+  chooser.value=options.some(({id})=>id===selected)?selected:source?.pose.rigId??'boy-2';
   chooser.disabled=el('startCharacterWork').disabled=!source||!activeProjectId;
   el('moveCharacterWork').hidden=!legacyCharacterWork();
   el('removeCharacterWork').disabled=!works.some(entry=>entry.id===savedId);
+  const scrollTop=list.scrollTop;
   list.replaceChildren();
   for(const entry of works){
     const card=document.createElement('article');
     card.className='work-card';
-    const done=entry.pose.projectState==='done';
-    const head=Object.values(explorerHeads.byBody).flat().find(item=>item.id===entry.pose.characterWork.headId);
+    card.dataset.workId=entry.id;
+    const headId=entry.pose.characterWork.headId;
+    const head=assets.find(asset=>asset.id===headId)??Object.values(explorerHeads.byBody).flat().find(item=>item.id===headId);
     const image=new Image();
     image.alt='';
     const thumbnail=head?.image.src??motionThumbnail(entry);
@@ -70,20 +115,33 @@ function showCharacterWork(){
     card.append(image);
     const title=document.createElement('button');
     const state=document.createElement('small');
+    state.className='work-status';
     title.textContent=entry.name;
     title.setAttribute('aria-pressed',String(entry.id===savedId));
-    state.textContent=done?'เสร็จแล้ว':'กำลังทำ';
     title.append(state);
     title.onclick=()=>{openSavedPose(entry.id);selectWorkspace('stage');};
     card.append(title);
     const action=document.createElement('button');
     action.className='work-action';
-    action.textContent=done?'ดาวน์โหลด Sprite Sheet':'ทำเสร็จแล้ว';
-    action.onclick=()=>done?downloadCharacterWork(entry.id,action):finishCharacterWork(entry.id);
     card.append(action);
+    updateCharacterWorkCard(entry,card);
     list.append(card);
   }
   if(!works.length)list.textContent='สร้างงานจากท่าแม่แบบทางขวา';
+  list.scrollTop=scrollTop;
+}
+
+function updateCharacterWorkCard(entry,card){
+  card??=[...el('characterWorkList').children].find(item=>item.dataset.workId===entry.id);
+  if(!card)return;
+  const done=entry.pose.projectState==='done';
+  const state=card.querySelector('.work-status');
+  const action=card.querySelector('.work-action');
+  card.dataset.state=entry.exported?'exported':done?'done':'working';
+  state.textContent=entry.exported?'✓ Export แล้ว':done?'ทำเสร็จแล้ว':'กำลังทำ';
+  action.textContent=done?'Export Sprite Sheet':'ทำเสร็จแล้ว';
+  action.disabled=exportingCharacterWorks.has(entry.id);
+  action.onclick=()=>done?downloadCharacterWork(entry.id):finishCharacterWork(entry.id);
 }
 
 function finishCharacterWork(id){
@@ -93,21 +151,43 @@ function finishCharacterWork(id){
     if(!entry)return;
     entry.pose.projectState='done';
     writeCollection(stored);
-    if(savedId===id)pose.projectState='done';
-    showLibrary();
+    if(savedId===id){
+      pose.projectState='done';
+      el('projectState').value='done';
+    }
+    updateCharacterWorkCard(entry);
     status('เก็บงานเสร็จแล้ว · '+entry.name);
   }catch{status('บันทึกสถานะงานไม่สำเร็จ');}
 }
 
-async function downloadCharacterWork(id,button){
+function markCharacterWorkExported(id){
+  const stored=readCollection();
+  const entry=stored.entries.find(item=>item.id===id&&isCharacterWork(item));
+  if(!entry||entry.exported)return;
+  entry.exported=true;
+  writeCollection(stored);
+  updateCharacterWorkCard(entry);
+}
+
+async function downloadCharacterWork(id){
+  if(exportingCharacterWorks.has(id))return;
   const entry=library.find(item=>item.id===id&&isCharacterWork(item));
   if(!entry?.pose.keys?.length){status('เพิ่มคีย์เฟรมก่อนดาวน์โหลด');return;}
-  button.disabled=true;
+  exportingCharacterWorks.add(id);
+  updateCharacterWorkCard(entry);
   try{
     const size=await downloadPoseSheet(entry);
-    status('ดาวน์โหลดแล้ว · '+size+' ต่อเฟรม');
+    const message='ดาวน์โหลดแล้ว · '+size+' ต่อเฟรม';
+    try{
+      markCharacterWorkExported(id);
+      status(message);
+    }catch{status(message+' · บันทึกสถานะ Export ไม่สำเร็จ');}
   }catch(error){status(error.message);}
-  finally{button.disabled=false;}
+  finally{
+    exportingCharacterWorks.delete(id);
+    const current=library.find(item=>item.id===id&&isCharacterWork(item));
+    if(current)updateCharacterWorkCard(current);
+  }
 }
 
 function initCharacterWork(){
@@ -121,12 +201,12 @@ function initCharacterWork(){
       const stored=readCollection();
       const template=stored.entries.find(entry=>entry.id===source.id&&!isCharacterWork(entry));
       if(!template?.pose.keys?.length){status('กรุณาเลือกท่าแม่แบบใหม่');return;}
-      const {head,name}=option;
+      const {head}=option;
       const work=characterWorkData(template,head);
       if(!stored.projects.some(project=>project.id===activeProjectId))throw Error();
       const existing=stored.entries.find(entry=>entry.projectId===activeProjectId&&
         entry.pose.characterWork?.sourceId===template.id&&
-        (head?entry.pose.characterWork.headId===head.id:entry.pose.characterWork.rigId===work.rigId));
+        entry.pose.characterWork.headId===head?.id&&entry.pose.characterWork.rigId===work.rigId);
       if(existing){
         useCollection(stored);
         openPose(existing);
@@ -134,16 +214,7 @@ function initCharacterWork(){
         status('เปิดงานเดิม · '+existing.name);
         return;
       }
-      const nextPose=copy(template.pose);
-      if(head){
-        nextPose.assetSlots??={};
-        if(head.id==='boy-1')delete nextPose.assetSlots[1];
-        else nextPose.assetSlots[1]=head.id;
-      }
-      nextPose.projectState='working';
-      nextPose.characterWork=work;
-      const entry={id:newProjectId(),projectId:activeProjectId,pose:nextPose,time:0,
-        name:head?name+' + '+template.name:template.name};
+      const entry=buildCharacterWork(template,option,newProjectId(),activeProjectId);
       writeCollection({...stored,entries:[entry,...stored.entries]});
       openPose(entry);
       selectWorkspace('stage');
