@@ -20,7 +20,34 @@ const field = {
   layoutVersion: 3,
   portal: { x: 29.5 + fieldExpansionV3, y: 3.5 },
   arrival: { x: 29.5 + fieldExpansionV3, y: 5.4 },
+  hunt: true,
+  tagKey: "fieldTag",
 };
+// Path to The Great: foothills of the giant mountain, north of town (docs/great-path.md).
+// Rows above `ridge` are the mountain foot and cannot be walked; the backdrop is painted along that edge.
+const greatPath = {
+  id: "great-path",
+  name: "Path to The Great",
+  width: 72,
+  height: 54,
+  ridge: 3,
+  portal: { x: 36, y: 51.5 },
+  arrival: { x: 36, y: 49.6 },
+  hunt: true,
+  tagKey: "greatPathTag",
+  backdrop: "great-path/backdrop",
+};
+const townNorthPortal = { x: 24.5, y: 2.5 };
+// Every warp on a map: `to` is the map it leads to, `arrival` where the player appears there.
+town.portals = [
+  { ...town.portal, to: field.id, arrival: field.arrival, label: "southPortal" },
+  { ...townNorthPortal, to: greatPath.id, arrival: greatPath.arrival, label: "northPortal" },
+];
+field.portals = [{ ...field.portal, to: town.id, arrival: town.arrival, label: "returnPortal" }];
+greatPath.portals = [{ ...greatPath.portal, to: town.id, arrival: { x: 24.5, y: 6.6 }, label: "returnPortal" }];
+const huntMaps = [field, greatPath];
+const worldMaps = [town, ...huntMaps];
+const mapById = id => worldMaps.find(map => map.id === id);
 
 const beacon = { x: 24.5, y: 24.5 };
 const gate = { x: 24.5, y: 5 };
@@ -75,6 +102,14 @@ const fieldTrails = [
   { width: 1.5, points: [[37.6, 13], [29, 12], [21, 14], [15, 19]] },
   { width: 1.4, points: [[34, 28.5], [50, 29], [61, 25], [68, 21]] },
 ];
+field.trails = fieldTrails;
+field.trailTexture = "trail";
+greatPath.trails = [
+  { width: 2.4, points: [[36, 51.5], [36, 45], [33, 38], [28, 31], [20, 25], [13, 17]] },
+  { width: 2, points: [[33, 38], [42, 33], [50, 26], [57, 18]] },
+  { width: 1.7, points: [[36, 45], [47, 47], [57, 44], [65, 38]] },
+];
+greatPath.trailTexture = "great-gravel";
 const fieldMeadowColor = "#d5cda9";
 const fieldMeadowPatches = [
   [12, 36, 19, 21, -.23, "#a9ad88"], [38, 30, 32, 14, -.25, "#dfd5af"],
@@ -116,11 +151,40 @@ const terrainProps = {
     [4, 9], [8, 7], [5, 12], [4, 39], [9, 43], [5, 47], [12, 49], [73, 8],
     [77, 11], [76, 15], [74, 35], [76, 38], [76, 46], [59, 50], [55, 51], [33, 50],
   ],
+
+  // [x, y, kind] — kind indexes greatPath.propKinds. Rocks are placed by hand; dry grass is scattered below.
+  [greatPath.id]: [
+    [4, 5, 0], [9, 4, 0], [18, 4, 1], [30, 5, 0], [34, 7, 1], [40, 4, 0], [48, 5, 1], [61, 4, 0], [68, 5, 0],
+    [70, 18, 0], [69, 27, 1], [3, 15, 1], [2, 27, 0], [3, 47, 0], [7, 51, 1], [22, 46, 0], [28, 22, 1],
+    [43, 17, 0], [52, 37, 1], [69, 51, 0], [62, 9, 1], [14, 10, 2], [25, 12, 2], [45, 29, 2], [58, 31, 2],
+    [10, 33, 2], [31, 47, 2], [64, 44, 2], [39, 22, 5], [55, 11, 5], [7, 40, 5], [27, 35, 5], [66, 34, 5],
+  ],
 };
 const terrainPropKinds = [
   ["basalt-ledge", 91, true], ["alien-fungi", 44, false], ["seam-rock", 60, false],
   ["blue-outcrop", 105, true], ["spore-scrub", 66, false], ["basalt-depression", 115, false],
 ];
+greatPath.propKinds = [
+  ["great-path/boulder", 128, true], ["great-path/split-rock", 92, true], ["great-path/rock-slab", 96, false],
+  ["great-path/tall-grass", 70, false], ["great-path/grass-clump", 44, false], ["great-path/thorn-shrub", 66, false],
+];
+// Dry grass tufts across the foothills, kept off the warp.
+for (let i = 0; i < 110; i++) {
+  const hash = n => { const v = Math.sin(i * 91.7 + n * 47.3) * 43758.5453; return v - Math.floor(v); };
+  const x = 1 + Math.floor(hash(1) * (greatPath.width - 2));
+  const y = greatPath.ridge + 1 + Math.floor(hash(2) * (greatPath.height - greatPath.ridge - 2));
+  if (Math.hypot(x + .5 - greatPath.portal.x, y + .5 - greatPath.portal.y) < 3) continue;
+  terrainProps[greatPath.id].push([x, y, hash(3) < .4 ? 3 : 4]);
+}
+
+// Props of a map with their art name, width in px and whether they block movement.
+function mapProps(map) {
+  const kinds = map.propKinds ?? terrainPropKinds;
+  return (terrainProps[map.id] ?? []).map(([x, y, kind], index) => {
+    const [name, width, blocks] = kinds[kind ?? index % kinds.length];
+    return { x, y, name, width, blocks };
+  });
+}
 
 const elementSymbols = {
   Neutral: "◈", Fire: "🔥", Water: "💧", Earth: "🪨", Wind: "🌬️",

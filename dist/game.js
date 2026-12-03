@@ -307,11 +307,15 @@ for (const [name, path] of Object.entries(dollAssets)) loadSprite(name, path);
 for (const { id } of species) {
   for (const suffix of ["", "-elite"]) loadSprite(id + suffix, editorialSprites + id + suffix + ".png");
 }
+// Path to The Great: props, the mountain backdrop and four ground textures (dirt with dry grass, stony dirt, gravel, scree).
+for (const [name] of greatPath.propKinds) loadSprite(name, editorialSprites + name + ".png");
+loadSprite(greatPath.backdrop, editorialSprites + greatPath.backdrop + ".png");
+for (const name of ["grass", "stony", "gravel", "scree"]) loadSprite("terrain-great-" + name, editorialSprites + "great-path/ground-" + name + ".png");
 const groundTiles = new Map();
 const groundPatterns = new Map();
 const areaScenes = new Map();
 const glowSprites = new Map();
-const groundColor = map => map === town ? "#829284" : "#c3bc9b";
+const groundColor = map => map === town ? "#829284" : map === greatPath ? "#8e7392" : "#c3bc9b";
 
 const tileWidth = 64;
 const tileHeight = 33;
@@ -419,15 +423,16 @@ function traceStreet(brush, points) {
 
 function paintStreets(brush, map) {
   const city = map === town;
-  const paths = city ? streets : fieldTrails;
-  const pattern = pavingPattern(brush, city ? "street" : "trail", city ? "#efd0ae" : "#b49b76", 4.5, !city);
+  const paths = city ? streets : map.trails;
+  const trailColor = map === greatPath ? "#c6a57a" : "#b49b76";
+  const pattern = pavingPattern(brush, city ? "street" : map.trailTexture, city ? "#efd0ae" : trailColor, 4.5, !city);
   brush.save();
   brush.transform(halfWidth, halfHeight, -halfWidth, halfHeight, 0, 0);
   brush.lineCap = "round";
   brush.lineJoin = "round";
   const layers = city
     ? [["#979777", 0.42, 1], ["#c9b58a", 0.22, 1], ["#f1d8a7", 0, 1], [pattern, 0, 0.24]]
-    : [["#b49b76", 0.33, 0.26], ["#b49b76", 0, 0.66], [pattern, 0, 0.33]];
+    : [[trailColor, 0.33, 0.26], [trailColor, 0, 0.66], [pattern, 0, map === greatPath ? 0.7 : 0.33]];
   for (const [color, border, alpha] of layers) {
     brush.strokeStyle = color;
     brush.globalAlpha = alpha;
@@ -567,6 +572,56 @@ function paintFieldGround(brush, margin) {
   brush.restore();
 }
 
+// Path to The Great: dry grass over dirt, stony patches, and scree rising toward the mountain foot.
+// Nothing is painted north of the map, where the mountain backdrop and the dusk sky show.
+function paintGreatPathGround(brush, map, margin) {
+  brush.save();
+  brush.transform(halfWidth, halfHeight, -halfWidth, halfHeight, 0, 0);
+  brush.beginPath();
+  brush.rect(-margin, 0, map.width + margin * 2, map.height + margin);
+  brush.clip();
+  brush.fillStyle = pavingPattern(brush, "great-grass", "#c49a62", 6, true);
+  brush.fillRect(-margin, 0, map.width + margin * 2, map.height + margin);
+  const stony = pavingPattern(brush, "great-stony", "#b4926d", 5.5, true);
+  for (let i = 0; i < 46; i++) {
+    const x = noise(i, 3) * map.width;
+    const y = map.ridge + noise(5, i) * (map.height - map.ridge);
+    const rx = 2.5 + noise(i, 9) * 5;
+    brush.save();
+    brush.beginPath();
+    brush.ellipse(x, y, rx, rx * (.6 + noise(i, 4) * .4), noise(i, 6) * 3, 0, Math.PI * 2);
+    brush.clip();
+    brush.globalAlpha = .55 + noise(i, 8) * .35;
+    brush.fillStyle = stony;
+    brush.fillRect(x - rx, y - rx, rx * 2, rx * 2);
+    brush.restore();
+  }
+  // Scree along the mountain foot, fading out over the first rows.
+  const scree = pavingPattern(brush, "great-scree", "#9b8592", 5, true);
+  for (let row = 0; row < 7; row++) {
+    brush.globalAlpha = Math.max(0, 1 - row / 7) * .9;
+    brush.fillStyle = scree;
+    brush.fillRect(-margin, row, map.width + margin * 2, 1);
+  }
+  brush.globalAlpha = 1;
+  brush.restore();
+}
+
+// The mountain backdrop stands like a wall along the map's north edge (y = 0), so it uses the same
+// slope as the ground: one image pixel to the right is half a pixel down.
+function drawMapBackdrop(view) {
+  const image = zone.backdrop && sprites[zone.backdrop];
+  if (!spriteReady(image)) return;
+  const scale = zone.width * halfWidth / image.naturalWidth;
+  const [baseX, baseY] = project(0, .4);
+  const height = image.naturalHeight * scale;
+  if (baseY + zone.width * halfHeight < view.top || baseY - height > view.bottom) return;
+  ctx.save();
+  ctx.transform(scale, scale * .5, 0, scale, baseX, baseY - height);
+  ctx.drawImage(image, 0, 0);
+  ctx.restore();
+}
+
 function paintLandingDeck(brush) {
   const pad = getGroundTile("pad");
   const { x, y, w, d } = landingPad;
@@ -584,7 +639,8 @@ function paintLandingDeck(brush) {
 function groundLayers(map) {
   const margin = Math.ceil(Math.max(map.width, map.height) / 2) + 20;
   return [
-    map === town ? brush => paintTownGround(brush, map, margin) : brush => paintFieldGround(brush, margin),
+    map === town ? brush => paintTownGround(brush, map, margin)
+      : map === greatPath ? brush => paintGreatPathGround(brush, map, margin) : brush => paintFieldGround(brush, margin),
     ...(map === town ? [paintLandingDeck] : []),
     brush => paintStreets(brush, map),
     brush => paintGroundMarks(brush, map),
@@ -592,9 +648,11 @@ function groundLayers(map) {
 }
 
 function paintGroundMarks(brush, map) {
-  const [portalX, portalY] = project(map.portal.x, map.portal.y);
-  ellipse(portalX, portalY, 54, 24, "#90749170", brush);
-  drawGroundRing(portalX, portalY, 50, 21, "#ffe3c5c7", 1.6, brush);
+  for (const portal of map.portals) {
+    const [portalX, portalY] = project(portal.x, portal.y);
+    ellipse(portalX, portalY, 54, 24, "#90749170", brush);
+    drawGroundRing(portalX, portalY, 50, 21, "#ffe3c5c7", 1.6, brush);
+  }
   if (map !== town) return;
   const [plazaX, plazaY] = project(beacon.x, beacon.y);
   ellipse(plazaX, plazaY, 163, 84, "#d4a593", brush);
@@ -1056,7 +1114,7 @@ sitButton.addEventListener("click", () => {
 });
 
 function canUseAuto() {
-  return Boolean(activeCharacter && !sceneLoading && progress.hp > 0 && zone === field);
+  return Boolean(activeCharacter && !sceneLoading && progress.hp > 0 && zone.hunt);
 }
 
 function refreshAutoUI() {
@@ -1092,8 +1150,7 @@ autoSettingsClose.addEventListener("click", () => {
 });
 
 function terrainSprites(map) {
-  return terrainProps[map.id].map(([x, y], index) => {
-    const [name, width] = terrainPropKinds[index % terrainPropKinds.length];
+  return mapProps(map).map(({ x, y, name, width }) => {
     const sprite = map === town && name === "seam-rock" ? "town-seam-rock" : name;
     return townSprite(sprite, x + 0.5, y + 0.5, width * (0.82 + noise(x, y) * 0.32), { bottom: 6 });
   });
@@ -1206,7 +1263,7 @@ function drawAmbient(view) {
 }
 
 function drawFieldDust(width, height) {
-  if (zone !== field || reduceMotion?.matches) return;
+  if (!zone.hunt || reduceMotion?.matches) return;
   const seconds = frameTime / 1000;
   const gust = (1 + Math.sin(seconds * 0.79)) / 2;
   const drift = seconds * 44 - 17 * Math.cos(seconds * 0.79);
@@ -1241,6 +1298,7 @@ function drawScene() {
   ctx.translate(width / 2 - px * zoom + shakeX, height / 2 - py * zoom + shakeY);
   ctx.scale(zoom, zoom);
   drawGround(scene?.ground, view);
+  drawMapBackdrop(view);
   if (marker) {
     const [x, y] = project(marker.x, marker.y);
     const pulse = reduceMotion?.matches ? 0 : (frameTime / 850) % 1;
@@ -1254,8 +1312,8 @@ function drawScene() {
   const objects = [
     ...scenery,
     ...alive.map(monsterVisual),
-    ...(zone === field ? dyingMonsterVisuals(view) : []),
-    ...(zone === field ? groundItemVisuals(view) : []),
+    ...(zone.hunt ? dyingMonsterVisuals(view) : []),
+    ...(zone.hunt ? groundItemVisuals(view) : []),
     { depth: player.x + player.y, draw: drawPlayer },
   ];
   const playerDepth = player.x + player.y;
@@ -1268,16 +1326,17 @@ function drawScene() {
     ctx.globalAlpha = 1;
   });
   drawAmbient(view);
-  if (zone === field) {
+  if (zone.hunt) {
     ctx.save();
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     drawFieldDust(width, height);
     ctx.restore();
   }
   const strings = translations[language.value];
-  const portalKey = zone === town ? "southPortal" : "returnPortal";
-  const portalLabel = project(zone.portal.x, zone.portal.y, 102);
-  if (inView(view, ...portalLabel, 130)) drawWorldLabel(strings[portalKey], ...portalLabel, true);
+  for (const portal of zone.portals) {
+    const portalLabel = project(portal.x, portal.y, 102);
+    if (inView(view, ...portalLabel, 130)) drawWorldLabel(strings[portal.label], ...portalLabel, true);
+  }
   if (zone === town) {
     for (const [x, y, z, name] of landmarks) {
       const position = project(x, y, z);
@@ -1320,7 +1379,7 @@ function drawScene() {
 }
 
 const cellKey = (map, x, y) => y * map.width + x;
-const zoneBlocks = { [town.id]: new Set(), [field.id]: new Set() };
+const zoneBlocks = Object.fromEntries(worldMaps.map(map => [map.id, new Set()]));
 
 function blockArea(map, { x, y, w = 1, d = 1 }) {
   const blocked = zoneBlocks[map.id];
@@ -1334,14 +1393,12 @@ for (const area of [...buildings, ...wrecks, ...valleyScenery, shuttle, { x: 23,
 }
 for (const [x, y] of [...planters, ...crates, ...rails, ...npcs.map(({ x, y }) => [x, y])]) blockArea(town, { x, y });
 blockArea(town, trainingDummySite);
-for (const map of [town, field]) {
-  for (const [index, [x, y]] of terrainProps[map.id].entries()) {
-    if (terrainPropKinds[index % terrainPropKinds.length][2]) blockArea(map, { x, y });
-  }
+for (const map of worldMaps) {
+  for (const { x, y, blocks } of mapProps(map)) if (blocks) blockArea(map, { x, y });
 }
 
 function walkable(x, y) {
-  return x >= 1 && y >= 1 && x < zone.width - 1 && y < zone.height - 1
+  return x >= 1 && y >= Math.max(1, zone.ridge ?? 0) && x < zone.width - 1 && y < zone.height - 1
     && !zoneBlocks[zone.id].has(cellKey(zone, x, y));
 }
 
@@ -1490,23 +1547,25 @@ canvas.addEventListener("pointerdown", event => {
 
   clearCombatTarget();
   unlockTarget();
-  const item = zone === field ? groundItemAt(centerX + offsetX, centerY + offsetY) : null;
+  const item = zone.hunt ? groundItemAt(centerX + offsetX, centerY + offsetY) : null;
   if (item) {
     if (!startPickup(item)) playSfx("deny");
     return;
   }
-  const [warpX, warpY] = project(zone.portal.x, zone.portal.y);
-  const touchingPortal = Math.abs(centerX + offsetX - warpX) < 53 && centerY + offsetY > warpY - 97 && centerY + offsetY < warpY + 16;
+  const touchingPortal = zone.portals.find(portal => {
+    const [warpX, warpY] = project(portal.x, portal.y);
+    return Math.abs(centerX + offsetX - warpX) < 53 && centerY + offsetY > warpY - 97 && centerY + offsetY < warpY + 16;
+  });
   const ax = offsetX / halfWidth;
   const ay = offsetY / halfHeight;
-  const destination = touchingPortal ? zone.portal : { x: player.x + (ax + ay) / 2, y: player.y + (ay - ax) / 2 };
+  const destination = touchingPortal ? { x: touchingPortal.x, y: touchingPortal.y } : { x: player.x + (ax + ay) / 2, y: player.y + (ay - ax) / 2 };
   route = findRoute(destination);
   marker = route.at(-1) ?? null;
 });
 
 // The grab cursor shows while the mouse is over an item on the ground (ground-items.js).
 canvas.addEventListener("pointermove", event => {
-  if (event.pointerType !== "mouse" || !activeCharacter || sceneLoading || zone !== field || !groundItems.length) {
+  if (event.pointerType !== "mouse" || !activeCharacter || sceneLoading || !zone.hunt || !groundItems.length) {
     setGrabCursor(false);
     return;
   }
@@ -1576,10 +1635,11 @@ function movePlayer(delta) {
       approachingIona = false;
     }
   }
-  if (!autoActive && walking && Math.hypot(player.x - zone.portal.x, player.y - zone.portal.y) < 0.67) {
-    const next = zone === town ? field : town;
+  const warp = !autoActive && walking && zone.portals.find(portal => Math.hypot(player.x - portal.x, player.y - portal.y) < 0.67);
+  if (warp) {
+    const next = mapById(warp.to);
     if (next === town) progress.hp = maximumHp();
-    changeZone(next, next.arrival, { viaWarp: true });
+    changeZone(next, warp.arrival, { viaWarp: true });
     return;
   }
   if (walking && (!route.length || frameTime >= nextWalkingSave)) {
@@ -1666,7 +1726,9 @@ async function prepareArea(map, report = () => {}) {
     ...(map === town
       ? [...townArt, ...valleyArt, "training-dummy", "autumn-tree", "town-seam-rock", "terrain-surface-0", "terrain-surface-1",
         "terrain-surface-3", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
-      : ["terrain-trail", ...species.flatMap(({ id }) => [id, id + "-elite"])]),
+      : ["terrain-" + map.trailTexture, ...mapProps(map).map(({ name }) => name), ...(map.backdrop ? [map.backdrop] : []),
+        ...(map === greatPath ? ["grass", "stony", "scree"].map(name => "terrain-great-" + name) : []),
+        ...species.filter(kind => speciesMap(kind) === map.id).flatMap(({ id }) => [id, id + "-elite"])]),
   ];
   const images = [...new Set(names)].map(name => sprites[name]);
   const look = activeCharacter?.look;
@@ -1693,11 +1755,13 @@ async function prepareArea(map, report = () => {}) {
   });
   report(0.9, "loadingObjects");
   await nextPaint();
-  const [warpX, warpY] = project(map.portal.x, map.portal.y);
   const objects = [
     ...terrainSprites(map),
     ...(map === town ? citySprites() : []),
-    { depth: map.portal.x + map.portal.y, bounds: [warpX - 54, warpX + 54, warpY - 100, warpY + 28], draw: () => drawWarp(warpX, warpY) },
+    ...map.portals.map(portal => {
+      const [warpX, warpY] = project(portal.x, portal.y);
+      return { depth: portal.x + portal.y, bounds: [warpX - 54, warpX + 54, warpY - 100, warpY + 28], draw: () => drawWarp(warpX, warpY) };
+    }),
   ].filter(Boolean);
   return { ground, objects };
 }
@@ -1780,7 +1844,7 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   frameTime = performance.now();
   if (!document.hidden) drawScene();
   setSceneLoading(null);
-  setFieldWind(zone === field);
+  setFieldWind(Boolean(zone.hunt));
   setBgmScene(zone.id);
   if (changedMap) showLocation();
   const mapName = zone.name;
@@ -1812,7 +1876,7 @@ async function enterAdventure(character, saved) {
   game.hidden = false;
   updateLayout();
   resizeScene();
-  const map = saved.map === field.id ? field : town;
+  const map = mapById(saved.map) ?? town;
   const entered = await changeZone(map, { x: saved.x, y: saved.y }, { initial: true });
   if (!entered || activeCharacter !== character) return;
   refreshEquipmentPortrait();
@@ -1865,6 +1929,11 @@ function makeMapBackdrop({ width, height }, mapZone) {
   if (mapZone === town) {
     map.fillStyle = "#a5b095";
     map.fillRect(0, 0, mapZone.width, mapZone.height);
+  } else if (mapZone === greatPath) {
+    map.fillStyle = "#c7a576";
+    map.fillRect(0, 0, mapZone.width, mapZone.height);
+    map.fillStyle = "#8f7d88";
+    map.fillRect(0, 0, mapZone.width, mapZone.ridge);
   } else {
     map.save();
     map.beginPath();
@@ -1873,9 +1942,9 @@ function makeMapBackdrop({ width, height }, mapZone) {
     paintMeadowPatches(map);
     map.restore();
   }
-  map.strokeStyle = mapZone === town ? "#ecccac" : "#ac926d";
+  map.strokeStyle = mapZone === town ? "#ecccac" : mapZone === greatPath ? "#e2cba2" : "#ac926d";
   map.lineCap = "round";
-  for (const { points, width: pathWidth } of mapZone === town ? streets : fieldTrails) {
+  for (const { points, width: pathWidth } of mapZone === town ? streets : mapZone.trails) {
     map.beginPath();
     traceStreet(map, points);
     map.lineWidth = pathWidth;
@@ -1899,20 +1968,20 @@ function makeMapBackdrop({ width, height }, mapZone) {
     map.fillRect(beacon.x - 1.2, beacon.y - 1.2, 2.4, 2.4);
   } else {
     map.fillStyle = "#817971";
-    terrainProps[field.id].forEach(([x, y], index) => {
-      if (terrainPropKinds[index % terrainPropKinds.length][2]) map.fillRect(x, y, 1, 1);
-    });
+    for (const { x, y, blocks } of mapProps(mapZone)) if (blocks) map.fillRect(x, y, 1, 1);
   }
   map.fillStyle = "#dac5d8";
-  map.beginPath();
-  map.arc(mapZone.portal.x, mapZone.portal.y, 1.1, 0, Math.PI * 2);
-  map.fill();
+  for (const portal of mapZone.portals) {
+    map.beginPath();
+    map.arc(portal.x, portal.y, 1.1, 0, Math.PI * 2);
+    map.fill();
+  }
   map.restore();
   return { backdrop, scale, left, top };
 }
 
-const overviewMaps = new Map([town, field].map(mapZone => [mapZone, makeMapBackdrop(overview, mapZone)]));
-const expandedMaps = new Map([town, field].map(mapZone => [mapZone, makeMapBackdrop(largeMap, mapZone)]));
+const overviewMaps = new Map(worldMaps.map(mapZone => [mapZone, makeMapBackdrop(overview, mapZone)]));
+const expandedMaps = new Map(worldMaps.map(mapZone => [mapZone, makeMapBackdrop(largeMap, mapZone)]));
 const mapDrawingState = new WeakMap();
 function invalidateMapFont() {
   mapDrawingState.delete(overview);
@@ -2088,8 +2157,11 @@ function updateLocationText() {
   const strings = translations[language.value];
   zoneLabel.textContent = zone.name;
   locationDirection.textContent = strings[zone === town ? "welcomeTown" : "welcomeField"];
-  zoneTag.textContent = strings[zone === town ? "town" : "fieldTag"];
-  if (language.value === "th") {
+  zoneTag.textContent = strings[zone === town ? "town" : zone.tagKey];
+  if (language.value === "th" && zone === greatPath) {
+    locationDirection.textContent = "เขตตีนเขาทางเหนือของแกโดลิเนียม";
+    zoneTag.textContent = "พื้นที่ตีนเขายักษ์ · เลเวลที่แนะนำ 10-20";
+  } else if (language.value === "th") {
     zoneLabel.textContent = zone === town ? "แกโดลิเนียม" : "ทุ่งแกโดลิเนียม 01";
     locationDirection.textContent = zone === town ? "ขอต้อนรับเข้าสู่" : "เขตนอกเมืองแกโดลิเนียม";
     zoneTag.textContent = zone === town ? "นิคมใหม่ของโลก" : "เลเวลที่แนะนำ 1-10";
@@ -2248,7 +2320,7 @@ window.addEventListener("keydown", event => {
     playSfx("ui");
     return;
   }
-  if (event.key === "Tab" && (zone === field || Math.hypot(trainingDummy.x - player.x, trainingDummy.y - player.y) <= lockRange)
+  if (event.key === "Tab" && (zone.hunt || Math.hypot(trainingDummy.x - player.x, trainingDummy.y - player.y) <= lockRange)
     && !event.target.closest?.("input, select, textarea, [contenteditable], .panel, .menu-items, .chat-panel, .auto-control, .auto-settings-panel")) {
     event.preventDefault();
     cycleTarget(event.shiftKey);

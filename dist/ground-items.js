@@ -61,11 +61,16 @@ function dropGroundItems(x, y, stacks, owner = null) {
     const spot = { x: x + dx, y: y + dy };
     const open = walkable(Math.floor(spot.x), Math.floor(spot.y)) && clearPath({ x, y }, spot);
     groundItems.push({
-      ...stack, owner, x: open ? spot.x : x, y: open ? spot.y : y,
+      ...stack, owner, map: zone.id, x: open ? spot.x : x, y: open ? spot.y : y,
       rare: stack.rate !== undefined && stack.rate < rareDropRate,
       droppedAt: frameTime, expiresAt: frameTime + groundItemLife,
     });
   });
+}
+
+// Items stay on the map they dropped on; only that map shows them and lets them be picked up.
+function zoneGroundItems() {
+  return groundItems.filter(item => item.map === zone.id);
 }
 
 function removeGroundItem(item) {
@@ -160,7 +165,7 @@ function startPickup(item, byAuto = false) {
 function nearestGroundItem(from, accept = () => true) {
   let nearest = null;
   let nearestDistance = Infinity;
-  for (const item of groundItems) {
+  for (const item of zoneGroundItems()) {
     if (!accept(item)) continue;
     const distance = Math.hypot(item.x - from.x, item.y - from.y);
     if (distance < nearestDistance) {
@@ -172,7 +177,7 @@ function nearestGroundItem(from, accept = () => true) {
 }
 
 function monsterFighting() {
-  return fieldMonsters.some(monster => monster.hp && monster.engaged);
+  return zoneCombatTargets().some(monster => monster.hp && monster.engaged);
 }
 
 function autoWantsItem(item) {
@@ -225,7 +230,7 @@ function updateGroundItems() {
 
 function groundItemAt(screenX, screenY) {
   let found = null;
-  for (const item of groundItems) {
+  for (const item of zoneGroundItems()) {
     const [x, y] = project(item.x, item.y);
     if (Math.abs(screenX - x) <= groundItemSize / 2 + 4 && screenY >= y - groundItemSize - 6 && screenY <= y + 6) found = item;
   }
@@ -359,7 +364,7 @@ function drawRareGlowFront(item, x, y, strength) {
 }
 
 function groundItemVisuals(view) {
-  return groundItems.filter(item => inView(view, ...project(item.x, item.y), item.rare ? 130 : 40)).map(item => ({
+  return zoneGroundItems().filter(item => inView(view, ...project(item.x, item.y), item.rare ? 130 : 40)).map(item => ({
     depth: item.x + item.y - .3,
     draw() {
       const [x, y] = project(item.x, item.y);

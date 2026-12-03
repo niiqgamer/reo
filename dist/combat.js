@@ -30,14 +30,20 @@ function monsterName(kind) {
   return kind.names?.[monsterNameFields[language.value]] || translations[language.value][kind.id] || kind.name || kind.id;
 }
 
-// Monster Studio counts may exceed the placed nests: the rest spawn on random open cells for this session.
-function randomSpawnCells(taken) {
-  const blocked = new Set(terrainProps[field.id].filter((_, i) => terrainPropKinds[i % terrainPropKinds.length][2]).map(([x, y]) => `${x},${y}`));
+// Each species lives on one hunting map (`map` in monsters.js; Field 01 when it is not set).
+const speciesMap = kind => kind.map ?? field.id;
+
+// Monster Studio counts may exceed the placed nests: the rest spawn on random open cells of the map for this session.
+// Random spawns keep this many cells away from every warp so arrivals are not crowded.
+const portalSpawnClearance = 5;
+
+function randomSpawnCells(map, taken) {
+  const blocked = new Set(mapProps(map).filter(prop => prop.blocks).map(({ x, y }) => `${x},${y}`));
   const cells = [];
-  for (let y = 1; y < field.height - 1; y++) {
-    for (let x = 1; x < field.width - 1; x++) {
+  for (let y = Math.max(1, map.ridge ?? 0); y < map.height - 1; y++) {
+    for (let x = 1; x < map.width - 1; x++) {
       const key = `${x},${y}`;
-      if (!blocked.has(key) && !taken.has(key) && Math.hypot(x + .5 - field.portal.x, y + .5 - field.portal.y) >= 1.8) cells.push([x + .5, y + .5]);
+      if (!blocked.has(key) && !taken.has(key) && map.portals.every(portal => Math.hypot(x + .5 - portal.x, y + .5 - portal.y) >= portalSpawnClearance)) cells.push([x + .5, y + .5]);
     }
   }
   return cells;
@@ -90,23 +96,27 @@ let autoActive = false;
 let nextAutoSearch = 0;
 const autoUnreachableUntil = new Map();
 
-const openSpawnCells = randomSpawnCells(new Set(species.flatMap(kind => [...kind.nests, ...kind.eliteNests])
-  .map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`)));
+const openSpawnCells = new Map(huntMaps.map(map => [map.id, randomSpawnCells(map, new Set(species
+  .filter(kind => speciesMap(kind) === map.id).flatMap(kind => [...kind.nests, ...kind.eliteNests])
+  .map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`)))]));
+// Monsters of every hunting map; zoneCombatTargets() gives the ones on the current map.
 const fieldMonsters = species.flatMap(kind => {
-  const { nests, eliteNests } = spawnPointsFor(kind, openSpawnCells);
+  const { nests, eliteNests } = spawnPointsFor(kind, openSpawnCells.get(speciesMap(kind)) ?? []);
   return [...nests, ...eliteNests].map((point, index) => [kind, point, index, index >= nests.length]);
 }).map(([kind, [x, y], index, elite]) => {
   const maxHp = elite ? Math.round(kind.hp * 2.45) : kind.hp;
   return {
-    kind, x, y, homeX: x, homeY: y, index, elite, maxHp, hp: maxHp, returnsAt: 0, hitUntil: 0,
+    kind, map: speciesMap(kind), x, y, homeX: x, homeY: y, index, elite, maxHp, hp: maxHp, returnsAt: 0, hitUntil: 0,
     engaged: false, strikeAt: 0, nextAttack: 0, nextRoute: 0, chaseRoute: [], statuses: new Map(),
     facing: index % 2 ? -1 : 1, gaitDistance: 0, lastMoveAt: -Infinity, wanderTarget: null, nextWanderAt: null,
     stolen: [], lootTarget: null, damageBy: new Map(),
   };
 });
 
+const monstersByMap = new Map(huntMaps.map(map => [map.id, fieldMonsters.filter(monster => monster.map === map.id)]));
+
 function zoneCombatTargets() {
-  return zone === town ? townCombatTargets : fieldMonsters;
+  return zone === town ? townCombatTargets : monstersByMap.get(zone.id) ?? [];
 }
 
 function updateDummyDps() {
@@ -796,7 +806,7 @@ function updateCombat(delta) {
   } else {
     if (!updateCombatStatuses(player)) return;
     updateGroundItems();
-    for (const monster of fieldMonsters) {
+    for (const monster of zoneCombatTargets()) {
       if (!updateMonster(monster, delta)) return;
     }
   }
@@ -828,7 +838,7 @@ function updateCombat(delta) {
     return;
   }
   if (combatImmobilized(player)) return;
-  if (zone === field && updateItemPickup()) return;
+  if (zone.hunt && updateItemPickup()) return;
   updateAutoTarget();
   if (!attackTarget) return;
   const monster = attackTarget;

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REO · Path to The Great</title>
+<style>
+  @font-face { font-family: 'Noto Sans Thai'; src: url('../dist/fonts/noto sans th/NotoSansThai-Regular.ttf') format('truetype'); }
+  :root { color-scheme: light; font-family: 'Noto Sans Thai', Tahoma, sans-serif; color: #343c36; background: #ebe5d7; }
+  * { box-sizing: border-box; }
+  body { max-width: 1160px; margin: auto; padding: 32px 24px 48px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(26px, 5vw, 44px); line-height: 1.1; letter-spacing: -.03em; }
+  h2 { font-size: 22px; margin: 28px 0 10px; }
+  p, li { line-height: 1.6; }
+  header p { margin-top: 4px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #c8b991; }
+  figcaption { display: flex; gap: 6px 18px; flex-wrap: wrap; padding: 9px 1px 0; font-size: 14px; }
+  .key { font-weight: bold; margin-right: 4px; }
+  #monsters { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .card { background: #f6efe0; border: 1px solid #d8cfbb; border-radius: 10px; overflow: hidden; }
+  .pair { display: flex; align-items: end; justify-content: center; gap: 14px; height: 140px; padding: 12px; background: #d9cca6; }
+  .pair img { max-height: 100%; max-width: 46%; object-fit: contain; }
+  .pair img.normal { height: 74%; }
+  .caption { padding: 9px 12px 12px; font-size: 14px; }
+  .caption strong { display: block; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  td { padding: 2px 0; border-top: 1px solid #e3d9c4; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { background: #f6efe0; border: 1px solid #d8cfbb; border-radius: 10px; padding: 12px 16px; }
+  .note ol { margin: 0; padding-left: 22px; }
+  #items { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .drop { display: grid; grid-template-columns: 56px 84px 1fr; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid #e3d9c4; font-size: 13px; }
+  .drop:first-of-type { border-top: 0; }
+  .drop img { width: 100%; height: 56px; object-fit: contain; }
+  .drop img.info { height: 84px; }
+  .drop b { display: block; font-size: 14px; }
+  .drop .rare { color: #7a4fb0; font-weight: bold; }
+</style>
+<header>
+  <h1>Path to The Great</h1>
+  <p>พื้นที่ตีนเขายักษ์ · แมพด้านเหนือของเมือง Gadolinium · ค่าทั้งหมดเป็น mock</p>
+</header>
+
+<h2>ผังแมพ (มองจากด้านบน ทิศเหนืออยู่ด้านบน)</h2>
+<figure style="margin:0">
+  <canvas width="1080" height="760" aria-label="ผังแมพตีนเขา: แนวเขาด้านเหนือ หิน หญ้าแห้ง ทางเดิน วาร์ปทางใต้ และจุดเกิดมอนสเตอร์"></canvas>
+  <figcaption>
+    <span>72 × 54 ช่อง · ขอบเหนือ 8 แถวเป็นเชิงเขาเดินไม่ได้ (ยอดเขาใหญ่วาดเป็นฉากหลังไกล ๆ)</span>
+    <span><span class="key" style="color:#437d86">◆</span>วาร์ปกลับเมือง (เชื่อมกับประตูสำรวจด้านเหนือของเมือง)</span>
+    <span><span class="key" style="color:#6b6157">▲</span>หินก้อนใหญ่ (กีดขวาง)</span>
+    <span><span class="key" style="color:#a48a4f">≀</span>หญ้าแห้ง</span>
+    <span><span class="key">●</span>ปกติ</span><span><span class="key">★</span>Elite</span>
+  </figcaption>
+</figure>
+
+<h2>มอนสเตอร์ (ค่า mock = 2 เท่าของคู่เทียบใน Field 01)</h2>
+<div id="monsters"></div>
+
+<h2>ไอเท็มดรอป (ภาพเล็กตกพื้น · ภาพใหญ่สำหรับ Item Info)</h2>
+<div id="items"></div>
+
+<h2>ต้องยืนยันก่อนทำจริง</h2>
+<div class="note"><ol id="questions"></ol></div>
+
+<script>
+const map = { width: 72, height: 54, ridge: 8, portal: { x: 36, y: 51.5 } };
+// Each species doubles the Field 01 monster it is compared with (level, HP, damage, EXP, Bytes).
+const species = [
+  { art: 'm1', th: 'หมีน้ำหินผา', en: 'Crag Tardigrade', ja: 'クラッグクマムシ', element: 'Earth', type: 'ประชิด', twin: 'Ring Crawler',
+    level: 14, hp: 62, damage: 10, base: 680, job: 248, bytes: 14, status: 'มึนงง / Elite แข็งเป็นหิน', color: '#b5713f',
+    nests: [[12, 14], [18, 18], [9, 22], [15, 27], [22, 24], [26, 15], [6, 31], [20, 33], [11, 38], [24, 40], [30, 30], [16, 45]], elite: [[14, 21], [8, 42]] },
+  { art: 'm2', th: 'ไดอะตอมแก้ว', en: 'Glass Diatom', ja: 'グラスケイソウ', element: 'Water', type: 'ระยะไกล', twin: 'Drift Ray',
+    level: 16, hp: 58, damage: 12, base: 720, job: 296, bytes: 16, status: 'เย็นจัด / Elite โดนสาป', color: '#5c8fa0',
+    nests: [[46, 12], [52, 15], [58, 12], [63, 17], [48, 20], [56, 22], [66, 24], [60, 29], [50, 28], [44, 25], [62, 35], [54, 33]], elite: [[57, 17], [64, 30]] },
+  { art: 'm3', th: 'ยูกลีนาใบหญ้า', en: 'Grassleaf Euglena', ja: 'クサハミドリムシ', element: 'Wind', type: 'เวท', twin: 'Sporecap',
+    level: 12, hp: 52, damage: 8, base: 640, job: 200, bytes: 12, status: 'ติดพิษ / Elite ติดพิษ', color: '#6f9640',
+    nests: [[32, 36], [38, 33], [43, 38], [36, 42], [29, 44], [41, 46], [47, 43], [33, 48], [26, 50], [45, 50], [50, 47], [39, 29]], elite: [[37, 39], [46, 46]] },
+  { art: 'm4', th: 'วอร์ติเซลลาขดลวด', en: 'Coil Vorticella', ja: 'コイルツリガネムシ', element: 'Neutral', type: 'ประชิด', twin: 'Web Jelly',
+    level: 10, hp: 44, damage: 8, base: 600, job: 160, bytes: 10, status: '– / Elite มึนงง', color: '#8f6fa0',
+    nests: [[54, 40], [60, 43], [66, 40], [63, 48], [56, 50], [68, 46], [58, 37], [52, 45], [67, 33], [61, 52], [49, 52], [55, 44]], elite: [[60, 46], [66, 37]] },
+];
+// Drops per species, matching the item sheet columns. Rates are mock; under 1% glows as a rare drop.
+const drops = [
+  [['crag-claw', 'กรงเล็บหมีน้ำ', 'Crag Claw', 50, 'etc'], ['crag-shell', 'เกล็ดเปลือกผา', 'Crag Shell Flake', 25, 'etc'], ['orbit-key', 'กุญแจวงโคจร', 'Orbit Key', .5, 'artifact']],
+  [['pore-frustule', 'เปลือกรูพรุน', 'Porous Frustule', 50, 'etc'], ['glass-sliver', 'เสี้ยนแก้วไดอะตอม', 'Glass Sliver', 25, 'etc'], ['star-cube', 'ลูกบาศก์ดารา', 'Star Cube', .5, 'artifact']],
+  [['eyespot-cyst', 'จุดตาแดง', 'Red Eyespot', 50, 'etc'], ['flagellum-strand', 'แส้ยูกลีนา', 'Flagellum Strand', 25, 'etc'], ['galaxy-vial', 'ขวดดาราจักร', 'Galaxy Vial', .5, 'usable']],
+  [['coil-sprout', 'ก้านขดอ่อน', 'Coil Sprout', 50, 'etc'], ['cilia-crown', 'มงกุฎขนซีเลีย', 'Cilia Crown', 25, 'etc'], ['eclipse-amulet', 'เครื่องรางสุริยคราส', 'Eclipse Amulet', .5, 'artifact']],
+];
+const categoryNames = { etc: 'เบ็ดเตล็ด', usable: 'ของใช้ (แสงเขียว)', artifact: 'อาร์ติแฟกต์ (แสงม่วง)' };
+const questions = [
+  'การจับคู่ไอเท็มกับมอน (คอลัมน์ในภาพ = มอนตัวที่ 1–4) ชื่อไอเท็ม และอัตราดรอป mock 50% / 25% / 0.5% โอเคไหม',
+  'ประเภทของไอเท็มหายากแถวล่าง: กุญแจ ลูกบาศก์ และเครื่องรางเป็นอาร์ติแฟกต์ ส่วนขวดดาราจักรเป็นของใช้ ถูกไหม (มีผลกับสีแสงตอนตกพื้น ตอนนี้ทุกชิ้นยังเข้าแท็บ Etcs เพราะแท็บอื่นยังไม่มีระบบ)',
+  'หน้า Item Info ยังไม่มีในเกม จะเก็บภาพใหญ่ไว้ก่อน หรือให้ทำหน้าต่าง Item Info (คลิกไอเท็มในกระเป๋าแล้วเห็นภาพใหญ่ ชื่อ และคำอธิบาย) ในงานนี้ด้วย',
+  'ชื่อมอน 4 ตัว ธาตุ และรูปแบบโจมตีตามการ์ดด้านบนโอเคไหม',
+  'เพลงและเสียงลม: ใช้ของ Field 01 ไปก่อน',
+  'จุดเข้า: วาร์ปใหม่วางหลังประตูสำรวจทางเหนือของเมือง วาร์ปใต้ของเมืองยังไป Field 01 เหมือนเดิม',
+];
+
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const scale = Math.min(canvas.width / map.width, canvas.height / map.height);
+const ox = (canvas.width - map.width * scale) / 2, oy = (canvas.height - map.height * scale) / 2;
+const px = (x, y) => [ox + x * scale, oy + y * scale];
+let seed = 7;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// Dry foothill ground.
+ctx.fillStyle = '#cdb98a';
+ctx.fillRect(ox, oy, map.width * scale, map.height * scale);
+for (let i = 0; i < 260; i++) {
+  const [x, y] = px(rand() * map.width, map.ridge + rand() * (map.height - map.ridge));
+  ctx.fillStyle = rand() < .5 ? '#c2ab74' : '#d8c79b';
+  ctx.beginPath(); ctx.ellipse(x, y, 10 + rand() * 30, 6 + rand() * 14, rand() * 3, 0, Math.PI * 2); ctx.fill();
+}
+// Mountain foot along the north edge, and the great peak far beyond it.
+ctx.fillStyle = '#9d8f86';
+ctx.beginPath(); ctx.moveTo(...px(0, 0));
+for (let x = 0; x <= map.width; x += 3) ctx.lineTo(...px(x, map.ridge - 1 + Math.sin(x * .7) * 1.4 + rand() * 1.2));
+ctx.lineTo(...px(map.width, 0)); ctx.fill();
+ctx.fillStyle = '#7d7078';
+ctx.beginPath(); ctx.moveTo(...px(0, 0));
+for (let x = 0; x <= map.width; x += 4) ctx.lineTo(...px(x, map.ridge - 4 + Math.sin(x * .4 + 1) * 2));
+ctx.lineTo(...px(map.width, 0)); ctx.fill();
+ctx.fillStyle = '#f3ede4';
+ctx.font = 'bold 18px "Noto Sans Thai"'; ctx.textAlign = 'center';
+ctx.fillText('เชิงเขาใหญ่ (เดินไม่ได้) · ยอดเขาอยู่ไกลออกไปทางเหนือ', ...px(36, 2.6));
+// Trails from the south warp.
+ctx.strokeStyle = '#e6d6aa'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+for (const [width, points] of [
+  [2.4, [[36, 51.5], [36, 45], [33, 38], [28, 31], [20, 25], [13, 17]]],
+  [2, [[33, 38], [42, 33], [50, 26], [57, 18]]],
+  [1.7, [[36, 45], [47, 47], [57, 44], [65, 38]]],
+]) {
+  ctx.lineWidth = width * scale;
+  ctx.beginPath(); points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](...px(x, y))); ctx.stroke();
+}
+// Dry grass tufts and boulders.
+for (let i = 0; i < 140; i++) {
+  const [x, y] = px(rand() * map.width, map.ridge + 1 + rand() * (map.height - map.ridge - 1));
+  ctx.strokeStyle = rand() < .5 ? '#a48a4f' : '#b89a5a'; ctx.lineWidth = 1.6;
+  for (let b = -2; b <= 2; b++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + b * 3, y - 9 - rand() * 5); ctx.stroke(); }
+}
+const boulders = [[4, 12], [8, 10], [30, 11], [34, 13], [40, 10], [68, 11], [70, 18], [3, 47], [7, 51], [22, 46], [28, 22], [43, 17], [69, 51], [52, 37], [18, 9], [61, 9]];
+for (const [bx, by] of boulders) {
+  const [x, y] = px(bx, by);
+  ctx.fillStyle = '#6b6157';
+  ctx.beginPath(); ctx.moveTo(x - 14, y + 8); ctx.lineTo(x - 6, y - 12); ctx.lineTo(x + 9, y - 9); ctx.lineTo(x + 15, y + 8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#857a6e';
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 12); ctx.lineTo(x + 9, y - 9); ctx.lineTo(x + 2, y + 2); ctx.closePath(); ctx.fill();
+}
+// Nests.
+for (const kind of species) {
+  ctx.fillStyle = kind.color; ctx.font = 'bold 18px sans-serif';
+  for (const [x, y] of kind.nests) { ctx.beginPath(); ctx.arc(...px(x, y), 6, 0, Math.PI * 2); ctx.fill(); }
+  for (const [x, y] of kind.elite) ctx.fillText('★', ...px(x, y + .3));
+}
+// South warp back to town.
+const [wx, wy] = px(map.portal.x, map.portal.y);
+ctx.fillStyle = '#437d86';
+ctx.beginPath(); ctx.moveTo(wx, wy - 12); ctx.lineTo(wx + 10, wy); ctx.lineTo(wx, wy + 12); ctx.lineTo(wx - 10, wy); ctx.fill();
+ctx.fillStyle = '#343c36'; ctx.font = '15px "Noto Sans Thai"';
+ctx.fillText('↓ กลับเมือง Gadolinium', wx, wy - 18);
+
+document.querySelector('#monsters').append(...species.map(kind => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `<div class="pair"><img class="normal" src="north-field/${kind.art}.png" alt=""><img src="north-field/${kind.art}-elite.png" alt=""></div>
+    <div class="caption"><strong>${kind.th}</strong>${kind.en} · ${kind.ja}
+    <table>
+      <tr><td>ธาตุ · โจมตี</td><td>${kind.element} · ${kind.type}</td></tr>
+      <tr><td>Lv · HP · ดาเมจ</td><td>${kind.level} · ${kind.hp} · ${kind.damage}</td></tr>
+      <tr><td>Base / Job EXP</td><td>${kind.base} / ${kind.job}</td></tr>
+      <tr><td>Bytes</td><td>${kind.bytes}</td></tr>
+      <tr><td>สถานะ</td><td>${kind.status}</td></tr>
+      <tr><td>จำนวน</td><td>${kind.nests.length} ตัว + Elite ${kind.elite.length}</td></tr>
+      <tr><td>เทียบกับ</td><td>${kind.twin} ×2</td></tr>
+    </table></div>`;
+  return card;
+}));
+document.querySelector('#items').append(...species.map((kind, index) => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `<div class="caption"><strong>${kind.th}</strong></div>` + drops[index].map(([id, th, en, rate, category]) =>
+    `<div class="drop"><img src="north-field/items/${id}.png" alt=""><img class="info" src="north-field/items/${id}-info.png" alt="">
+      <span><b>${th}</b>${en} · <code>${id}</code><br><span class="${rate < 1 ? 'rare' : ''}">${rate}%</span> · ${categoryNames[category]}</span></div>`).join('');
+  return card;
+}));
+document.querySelector('#questions').append(...questions.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+</script>

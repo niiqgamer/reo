@@ -45,6 +45,10 @@ const draftText = {
     previewStats: "ค่าหลังอัป", statCost: "ใช้ {points}", decreaseStat: "ลด {stat}", increaseStat: "เพิ่ม {stat}", combatMiss: "พลาด", combatSteal: "ขโมย!",
     "web-jelly": "วุ้นใยตาเดียว", sporecap: "เห็ดเดินได้", "ring-crawler": "ตัวคลานเกราะวงแหวน", "drift-ray": "กระเบนลอย",
     "jelly-thread": "เส้นใยวุ้น", "spore-cap": "หมวกสปอร์", "ring-fragment": "เศษเกราะวงแหวน", "drift-membrane": "เยื่อกระเบนลอย",
+    "crag-claw": "กรงเล็บหมีน้ำ", "crag-shell": "เกล็ดเปลือกผา", "orbit-key": "กุญแจวงโคจร", "pore-frustule": "เปลือกรูพรุน",
+    "glass-sliver": "เสี้ยนแก้วไดอะตอม", "star-cube": "ลูกบาศก์ดารา", "eyespot-cyst": "จุดตาแดง", "flagellum-strand": "แส้ยูกลีนา",
+    "galaxy-vial": "ขวดดาราจักร", "coil-sprout": "ก้านขดอ่อน", "cilia-crown": "มงกุฎขนซีเลีย", "eclipse-amulet": "เครื่องรางสุริยคราส",
+    northPortal: "วาร์ปไป Path to The Great", greatPathTag: "พื้นที่ตีนเขายักษ์",
     arrival: "สำรวจ Gadolinium Field 01", objective: "ใช้วาร์ปด้านใต้ของเมือง แล้วลองปราบมอนสเตอร์ตัวแรก",
   },
   en: {
@@ -91,6 +95,10 @@ const draftText = {
     previewStats: "Preview", statCost: "Cost {points}", decreaseStat: "Decrease {stat}", increaseStat: "Increase {stat}", combatMiss: "MISS", combatSteal: "STEAL!",
     "web-jelly": "One-eyed Web Jelly", sporecap: "Sporecap", "ring-crawler": "Ring Crawler", "drift-ray": "Drift Ray",
     "jelly-thread": "Jelly Thread", "spore-cap": "Spore Cap", "ring-fragment": "Ring Fragment", "drift-membrane": "Drift Membrane",
+    "crag-claw": "Crag Claw", "crag-shell": "Crag Shell Flake", "orbit-key": "Orbit Key", "pore-frustule": "Porous Frustule",
+    "glass-sliver": "Glass Sliver", "star-cube": "Star Cube", "eyespot-cyst": "Red Eyespot", "flagellum-strand": "Flagellum Strand",
+    "galaxy-vial": "Galaxy Vial", "coil-sprout": "Coil Sprout", "cilia-crown": "Cilia Crown", "eclipse-amulet": "Eclipse Amulet",
+    northPortal: "Warp to Path to The Great", greatPathTag: "Foothills of the giant mountain",
     arrival: "Explore Gadolinium Field 01", objective: "Take the south portal and defeat your first monster.",
   },
   ja: {
@@ -137,6 +145,10 @@ const draftText = {
     previewStats: "変更後", statCost: "必要 {points}", decreaseStat: "{stat}を下げる", increaseStat: "{stat}を上げる", combatMiss: "ミス", combatSteal: "盗んだ!",
     "web-jelly": "単眼ウェブゼリー", sporecap: "スポアキャップ", "ring-crawler": "リングクローラー", "drift-ray": "ドリフトレイ",
     "jelly-thread": "ゼリーの糸", "spore-cap": "胞子のかさ", "ring-fragment": "リングのかけら", "drift-membrane": "レイの膜",
+    "crag-claw": "クマムシの爪", "crag-shell": "岩殻のかけら", "orbit-key": "軌道の鍵", "pore-frustule": "多孔の殻",
+    "glass-sliver": "ケイソウのガラス片", "star-cube": "星のキューブ", "eyespot-cyst": "赤い眼点", "flagellum-strand": "ミドリムシの鞭毛",
+    "galaxy-vial": "銀河の小瓶", "coil-sprout": "らせんの若芽", "cilia-crown": "繊毛の冠", "eclipse-amulet": "日食のお守り",
+    northPortal: "Path to The Greatへ", greatPathTag: "巨山のふもと",
     arrival: "ガドリニウムのフィールド01を探索", objective: "南の転送門を通り、モンスターを1体倒そう。",
   },
 };
@@ -250,7 +262,8 @@ function readProgress(id) {
   const defaults = newProgress();
   const stored = readSave("character:" + id);
   if (!stored || typeof stored !== "object") return defaults;
-  if (stored.map === field.id) Object.assign(defaults, field.arrival, { map: field.id });
+  const savedMap = huntMaps.find(map => map.id === stored.map);
+  if (savedMap) Object.assign(defaults, savedMap.arrival, { map: savedMap.id });
   for (const [key, value] of Object.entries(defaults)) {
     if (typeof value === "number" && Number.isFinite(stored[key]) && stored[key] >= 0) defaults[key] = stored[key];
   }

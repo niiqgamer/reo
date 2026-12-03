@@ -4,6 +4,8 @@ const bgmFiles = {
   login: "signal-frontier-login.mp3",
   [town.id]: "signal-frontier-gadolinium.mp3",
   [field.id]: "dustbound-caravan-field-01.mp3",
+  // Path to The Great shares the Field 01 music until it has its own.
+  [greatPath.id]: "dustbound-caravan-field-01.mp3",
 };
 const bgmFadeDuration = 650;
 let bgmVolume = .4;

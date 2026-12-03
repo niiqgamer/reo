@@ -190,6 +190,7 @@
             <label>Sizes<select name="size"></select></label>
             <label>Elements<select name="element"></select></label>
             <label>เลเวล<input name="level" type="number" min="1" step="1" required></label>
+            <label>แมพที่อาศัย<select name="map"></select></label>
           </div>
           <figure class="preview">
             <div class="stage"><img id="sprite" alt=""><span id="empty-sprite" hidden>เพิ่มภาพมอนสเตอร์</span></div>
@@ -259,7 +260,7 @@
       </section>
       <section class="body" id="spawns" hidden>
         <div class="spawn-layout">
-          <div><h3>Gadolinium Field 01</h3><p class="hint" id="spawn-mode"></p><canvas id="map" width="560" height="378" aria-label="ผังสนามสำหรับวางจุดเกิด"></canvas></div>
+          <div><h3 id="map-name">Gadolinium Field 01</h3><p class="hint" id="spawn-mode"></p><canvas id="map" width="560" height="378" aria-label="ผังสนามสำหรับวางจุดเกิด"></canvas></div>
           <div class="spawn-side">
             <div class="coordinates"><label>จำนวนปกติ<input name="normalCount" type="number" min="0" required></label><label>จำนวน Elite<input name="eliteCount" type="number" min="0" required></label></div>
             <div class="coordinates three"><label>ประเภท<select id="spawn-kind"><option value="nests">ปกติ</option><option value="eliteNests">Elite</option></select></label><label>X<input id="spawn-x" type="number" min="1" max="78.9" step=".1" value="39.5"></label><label>Y<input id="spawn-y" type="number" min="1" max="52.9" step=".1" value="8"></label></div>
@@ -299,17 +300,29 @@
   const flags = ['aggressive', 'looter', 'runAway', 'immobile'];
   const numericFields = [...primaryStats, 'level', 'hp', 'def', 'mdef', 'range', 'attack', 'matk', 'base', 'job', 'byteMin', 'byteMax',
     'statusChance', 'eliteStatusChance', 'normalCount', 'eliteCount'];
-  const textFields = ['nameTh', 'nameEn', 'nameJa', 'id', 'race', 'size', 'element', 'attackType', 'status', 'eliteStatus', 'artFacing'];
+  const textFields = ['nameTh', 'nameEn', 'nameJa', 'id', 'race', 'size', 'element', 'attackType', 'status', 'eliteStatus', 'artFacing', 'map'];
   const lootArt = '../dist/sprites/editorial/loot/';
   const items = [
     ['', 'ไม่มีไอเท็ม'], ['jelly-thread', 'เส้นใยวุ้น', lootArt + 'jelly-thread.png'],
     ['spore-cap', 'หมวกสปอร์', lootArt + 'spore-cap.png'], ['ring-fragment', 'เศษเกราะวงแหวน', lootArt + 'ring-fragment.png'],
-    ['drift-membrane', 'เยื่อกระเบนลอย', lootArt + 'drift-membrane.png'], ['mock-crystal', 'ผลึกแร่ (ตัวอย่าง)', '../dist/sprites/crystal.png'],
+    ['drift-membrane', 'เยื่อกระเบนลอย', lootArt + 'drift-membrane.png'],
+    // Path to The Great. The fourth value is the item category that picks the rare-drop glow (artifact = purple, usable = green).
+    ['crag-claw', 'กรงเล็บหมีน้ำ', lootArt + 'crag-claw.png'], ['crag-shell', 'เกล็ดเปลือกผา', lootArt + 'crag-shell.png'],
+    ['orbit-key', 'กุญแจวงโคจร', lootArt + 'orbit-key.png', 'artifact'], ['pore-frustule', 'เปลือกรูพรุน', lootArt + 'pore-frustule.png'],
+    ['glass-sliver', 'เสี้ยนแก้วไดอะตอม', lootArt + 'glass-sliver.png'], ['star-cube', 'ลูกบาศก์ดารา', lootArt + 'star-cube.png', 'artifact'],
+    ['eyespot-cyst', 'จุดตาแดง', lootArt + 'eyespot-cyst.png'], ['flagellum-strand', 'แส้ยูกลีนา', lootArt + 'flagellum-strand.png'],
+    ['galaxy-vial', 'ขวดดาราจักร', lootArt + 'galaxy-vial.png', 'usable'], ['coil-sprout', 'ก้านขดอ่อน', lootArt + 'coil-sprout.png'],
+    ['cilia-crown', 'มงกุฎขนซีเลีย', lootArt + 'cilia-crown.png'], ['eclipse-amulet', 'เครื่องรางสุริยคราส', lootArt + 'eclipse-amulet.png', 'artifact'],
+    ['mock-crystal', 'ผลึกแร่ (ตัวอย่าง)', '../dist/sprites/crystal.png'],
   ];
   // Items the game can already drop (they have loot art and names in the game).
-  const gameItems = new Set(['jelly-thread', 'spore-cap', 'ring-fragment', 'drift-membrane']);
+  const gameItems = new Set(items.filter(([id, , art]) => art?.startsWith(lootArt)).map(([id]) => id));
+  const itemCategory = new Map(items.filter(item => item[3]).map(([id, , , category]) => [id, category]));
   const dropSlots = 5;
-  const blocked = new Set(terrainProps[field.id].filter((_, i) => terrainPropKinds[i % terrainPropKinds.length][2]).map(([x, y]) => `${x},${y}`));
+  // Spawn checks use the map the monster lives on (Field 01 unless `map` says otherwise).
+  const monsterMap = monster => huntMaps.find(map => map.id === monster?.map) ?? field;
+  const blockedCells = new Map(huntMaps.map(map => [map.id, new Set(mapProps(map).filter(prop => prop.blocks).map(({x, y}) => `${x},${y}`))]));
+  const randomSpawnClearance = 5; // Same as portalSpawnClearance in dist/combat.js.
   const catalogPages = document.querySelector('#catalog-pages');
   const spawnPages = document.querySelector('#spawn-pages');
   const monsterSelect = document.querySelector('#monster-select');
@@ -320,7 +333,7 @@
     const magic = monster.attackType === 'magic';
     return {
       id: '', nameTh: '', nameEn: '', nameJa: names[monster.sourceArt || monster.id]?.[2] ?? '',
-      race: '', size: '', element: 'Neutral', attackType: 'melee', level: 1, artFacing: 'right',
+      race: '', size: '', element: 'Neutral', attackType: 'melee', level: 1, artFacing: 'right', map: field.id,
       ...Object.fromEntries(primaryStats.map(stat => [stat, 1])),
       hp: 20, def: 0, mdef: 0, range: ({melee: 2, ranged: 9, magic: 7})[monster.attackType] ?? 2,
       attack: magic ? 0 : (monster.damage ?? 3), matk: magic ? (monster.damage ?? 3) : 0,
@@ -355,6 +368,7 @@
   let randomSpawns = [];
 
   for (const element of Object.keys(elementSymbols)) editor.elements.element.add(new Option(element, element));
+  for (const map of huntMaps) editor.elements.map.add(new Option(map.name, map.id));
   for (const [name, values] of Object.entries({
     race: ['Formless', 'Undead', 'Brute', 'Plant', 'Insect', 'Fish', 'Demon', 'Demi-Human', 'Angel', 'Dragon'],
     size: ['Small', 'Medium', 'Large'],
@@ -559,9 +573,12 @@
       && working.byteMin >= 0 && working.byteMax >= working.byteMin;
   }
 
-  function canPlaceSpawn(x, y) {
-    return Number.isFinite(x) && Number.isFinite(y) && x >= 1 && y >= 1 && x < field.width - 1 && y < field.height - 1
-      && !blocked.has(`${Math.floor(x)},${Math.floor(y)}`) && Math.hypot(x - field.portal.x, y - field.portal.y) >= 1.8;
+  // Placed nests keep 1.8 cells from a warp; random spawns keep randomSpawnClearance, as in the game.
+  function canPlaceSpawn(x, y, clearance = 1.8) {
+    const map = monsterMap(working);
+    return Number.isFinite(x) && Number.isFinite(y) && x >= 1 && y >= Math.max(1, map.ridge ?? 0) && x < map.width - 1 && y < map.height - 1
+      && !blockedCells.get(map.id).has(`${Math.floor(x)},${Math.floor(y)}`)
+      && map.portals.every(portal => Math.hypot(x - portal.x, y - portal.y) >= clearance);
   }
 
   function randomCount(kind) {
@@ -571,9 +588,10 @@
   function availableSpawnCells() {
     const occupied = new Set([...working.nests, ...working.eliteNests].map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`));
     const cells = [];
-    for (let y = 1; y < field.height - 1; y++) {
-      for (let x = 1; x < field.width - 1; x++) {
-        if (!occupied.has(`${x},${y}`) && canPlaceSpawn(x + .5, y + .5)) cells.push([x + .5, y + .5]);
+    const map = monsterMap(working);
+    for (let y = 1; y < map.height - 1; y++) {
+      for (let x = 1; x < map.width - 1; x++) {
+        if (!occupied.has(`${x},${y}`) && canPlaceSpawn(x + .5, y + .5, randomSpawnClearance)) cells.push([x + .5, y + .5]);
       }
     }
     return cells;
@@ -597,21 +615,31 @@
   }
 
   function renderSpawns() {
+    const map = monsterMap(working);
+    const scale = 7;
+    if (mapCanvas.width !== map.width * scale) mapCanvas.width = map.width * scale;
+    if (mapCanvas.height !== map.height * scale) mapCanvas.height = map.height * scale;
+    document.querySelector('#map-name').textContent = map.name;
     const brush = mapCanvas.getContext('2d');
-    const scale = mapCanvas.width / field.width;
     brush.setTransform(scale, 0, 0, scale, 0, 0);
-    brush.fillStyle = fieldMeadowColor;
-    brush.fillRect(0, 0, field.width, field.height);
-    for (const [x, y, rx, ry, angle, color] of fieldMeadowPatches) {
-      brush.fillStyle = color;
-      brush.beginPath();
-      brush.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
-      brush.fill();
+    brush.fillStyle = map === field ? fieldMeadowColor : '#c7a576';
+    brush.fillRect(0, 0, map.width, map.height);
+    if (map === field) {
+      for (const [x, y, rx, ry, angle, color] of fieldMeadowPatches) {
+        brush.fillStyle = color;
+        brush.beginPath();
+        brush.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+        brush.fill();
+      }
     }
-    brush.strokeStyle = '#b39a77';
+    if (map.ridge) {
+      brush.fillStyle = '#8f7d88';
+      brush.fillRect(0, 0, map.width, map.ridge);
+    }
+    brush.strokeStyle = map === field ? '#b39a77' : '#e1cba0';
     brush.lineCap = 'round';
     brush.lineJoin = 'round';
-    for (const {width, points} of fieldTrails) {
+    for (const {width, points} of map.trails ?? []) {
       brush.beginPath();
       brush.lineWidth = width;
       brush.moveTo(...points[0]);
@@ -619,7 +647,7 @@
       brush.stroke();
     }
     brush.fillStyle = '#897d70';
-    for (const [x, y] of terrainProps[field.id]) if (blocked.has(`${x},${y}`)) brush.fillRect(x, y, 1, 1);
+    for (const cell of blockedCells.get(map.id)) brush.fillRect(...cell.split(',').map(Number), 1, 1);
     const dot = (x, y, size, color) => {
       brush.fillStyle = color;
       brush.beginPath();
@@ -627,10 +655,10 @@
       brush.fill();
     };
     for (const [recordKey, monster] of allMonsters()) {
-      if (recordKey === key) continue;
+      if (recordKey === key || monsterMap(monster) !== map) continue;
       for (const [x, y] of [...monster.nests, ...monster.eliteNests]) dot(x, y, .32, '#82775b73');
     }
-    dot(field.portal.x, field.portal.y, .86, '#4b8290');
+    for (const portal of map.portals) dot(portal.x, portal.y, .86, '#4b8290');
     for (const {kind, point: [x, y]} of randomSpawns) {
       dot(x, y, .75, kind === 'nests' ? '#4f8092' : '#976d9e');
     }
@@ -665,7 +693,8 @@
   }
 
   function addSpawn(x, y) {
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 1 || y < 1 || x >= field.width - 1 || y >= field.height - 1) {
+    const map = monsterMap(working);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 1 || y < 1 || x >= map.width - 1 || y >= map.height - 1) {
       return say('พิกัดอยู่นอกพื้นที่เดินได้', true);
     }
     if (!canPlaceSpawn(x, y)) {
@@ -726,6 +755,11 @@
       randomSpawns = [];
       renderSpawns();
     }
+    if (target.name === 'map') {
+      randomSpawns = [];
+      renderSpawns();
+      if (working.nests.length || working.eliteNests.length) say('ย้ายแมพแล้ว ตรวจจุดเกิดที่วางไว้ในแท็บจุดเกิดอีกครั้ง');
+    }
   });
   document.querySelector('#player-level').addEventListener('input', renderRatings);
   document.querySelector('#player-dex').addEventListener('input', renderRatings);
@@ -768,8 +802,9 @@
   document.querySelector('#roll-spawns').addEventListener('click', rollSpawns);
   mapCanvas.addEventListener('click', event => {
     const bounds = mapCanvas.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width * field.width;
-    const y = (event.clientY - bounds.top) / bounds.height * field.height;
+    const map = monsterMap(working);
+    const x = (event.clientX - bounds.left) / bounds.width * map.width;
+    const y = (event.clientY - bounds.top) / bounds.height * map.height;
     addSpawn(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
   });
   editor.addEventListener('submit', event => {
@@ -804,6 +839,10 @@
       editor.elements[countField[kind]].focus();
       return say('จำนวนมอนต้องไม่น้อยกว่าจำนวนจุดที่ระบุ หรือให้ลบจุดเกิดออกก่อน', true);
     }
+    if ([...working.nests, ...working.eliteNests].some(([x, y]) => !canPlaceSpawn(x, y))) {
+      showSection('spawns');
+      return say(`มีจุดเกิดที่ใช้ไม่ได้ใน ${monsterMap(working).name} ลบจุดนั้นแล้ววางใหม่`, true);
+    }
     const countToRoll = randomCount('nests') + randomCount('eliteNests');
     if (countToRoll && countToRoll > availableSpawnCells().length) {
       showSection('spawns');
@@ -823,7 +862,7 @@
   // "นำเข้าเกมจริง": write dist/monsters.js and the monster art into the project's dist folder.
   const publishButton = document.querySelector('#publish');
   const fileGroups = [
-    ['id', 'names', 'artFacing'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
+    ['id', 'names', 'artFacing', 'map'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
     ['hp', 'def', 'mdef', 'range', 'attack', 'matk', 'damage'], ['status', 'statusChance', 'eliteStatus', 'eliteStatusChance'],
     flags, ['base', 'job', 'byteMin', 'byteMax', 'drops'], ['normalCount', 'eliteCount'], ['nests'], ['eliteNests'],
   ];
@@ -835,7 +874,7 @@
         names: { nameTh: monster.nameTh, nameEn: monster.nameEn, nameJa: monster.nameJa },
         damage: monster.attackType === 'magic' ? monster.matk : monster.attack,
         drops: monster.drops
-          .map((id, i) => ({ id, rate: Number(monster.dropRates?.[i] ?? 0) }))
+          .map((id, i) => ({ id, rate: Number(monster.dropRates?.[i] ?? 0), ...(itemCategory.has(id) ? { category: itemCategory.get(id) } : {}) }))
           .filter(drop => gameItems.has(drop.id) && drop.rate > 0),
       };
       const lines = fileGroups.map(group => group.map(name => `${name}: ${JSON.stringify(record[name])}`).join(', '));

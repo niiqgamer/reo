@@ -1,6 +1,6 @@
 # ไอเท็มวัสดุ (Etcs)
 
-มอนสเตอร์สุ่มดรอปตามอัตราของแต่ละสายพันธุ์ ตัวปกติได้หนึ่งชิ้นและ Elite สองชิ้นต่อช่องที่สุ่มติด ตอนนี้ทุกสายพันธุ์ดรอปไอเท็มของตัวเอง 100% เกมเก็บจำนวนตาม ID ในเซฟและแสดงในแท็บ Etcs
+มอนสเตอร์สุ่มดรอปตามอัตราของแต่ละสายพันธุ์ ตัวปกติได้หนึ่งชิ้นและ Elite สองชิ้นต่อช่องที่สุ่มติด มอน Field 01 ดรอปไอเท็มของตัวเอง 100% ส่วนมอน Path to The Great ดรอปสามชิ้นที่ 50%, 25% และ 0.5% เกมเก็บจำนวนตาม ID ในเซฟและแสดงในแท็บ Etcs
 
 | ID | ดรอปจาก | ภาพ |
 |---|---|---|
@@ -8,6 +8,25 @@
 | `spore-cap` | Sporecap | [spore-cap.png](../dist/sprites/editorial/loot/spore-cap.png) |
 | `ring-fragment` | Ring Crawler | [ring-fragment.png](../dist/sprites/editorial/loot/ring-fragment.png) |
 | `drift-membrane` | Drift Ray | [drift-membrane.png](../dist/sprites/editorial/loot/drift-membrane.png) |
+
+## ไอเท็มจาก Path to The Great
+
+ทุกชิ้นมีภาพสองขนาด ภาพเล็ก `<id>.png` ใช้ตอนตกพื้นและในกระเป๋า ภาพใหญ่ `<id>-info.png` เก็บไว้สำหรับหน้าต่าง Item Info ซึ่งยังไม่มีในเกม ชิ้นที่ดรอป 0.5% เป็นของหายาก มีแสงตามประเภทและประกาศเมื่อเก็บได้ ([ไอเท็มบนพื้น](combat.md#ไอเท็มบนพื้น)) ตอนนี้ทุกชิ้นรวมถึงของใช้และอาร์ติแฟกต์แสดงในแท็บ Etcs จนกว่าจะมีแคตตาล็อกของประเภทนั้น
+
+| ID | ชื่อ | ดรอปจาก | อัตรา | ประเภท | ภาพ |
+|---|---|---|---:|---|---|
+| `crag-claw` | กรงเล็บหมีน้ำ · Crag Claw | Crag Tardigrade | 50% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/crag-claw.png) · [ใหญ่](../dist/sprites/editorial/loot/crag-claw-info.png) |
+| `crag-shell` | เกล็ดเปลือกผา · Crag Shell Flake | Crag Tardigrade | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/crag-shell.png) · [ใหญ่](../dist/sprites/editorial/loot/crag-shell-info.png) |
+| `orbit-key` | กุญแจวงโคจร · Orbit Key | Crag Tardigrade | 0.5% | อาร์ติแฟกต์ (`artifact`) | [เล็ก](../dist/sprites/editorial/loot/orbit-key.png) · [ใหญ่](../dist/sprites/editorial/loot/orbit-key-info.png) |
+| `pore-frustule` | เปลือกรูพรุน · Porous Frustule | Glass Diatom | 50% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/pore-frustule.png) · [ใหญ่](../dist/sprites/editorial/loot/pore-frustule-info.png) |
+| `glass-sliver` | เสี้ยนแก้วไดอะตอม · Glass Sliver | Glass Diatom | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/glass-sliver.png) · [ใหญ่](../dist/sprites/editorial/loot/glass-sliver-info.png) |
+| `star-cube` | ลูกบาศก์ดารา · Star Cube | Glass Diatom | 0.5% | อาร์ติแฟกต์ (`artifact`) | [เล็ก](../dist/sprites/editorial/loot/star-cube.png) · [ใหญ่](../dist/sprites/editorial/loot/star-cube-info.png) |
+| `eyespot-cyst` | จุดตาแดง · Red Eyespot | Grassleaf Euglena | 50% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/eyespot-cyst.png) · [ใหญ่](../dist/sprites/editorial/loot/eyespot-cyst-info.png) |
+| `flagellum-strand` | แส้ยูกลีนา · Flagellum Strand | Grassleaf Euglena | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/flagellum-strand.png) · [ใหญ่](../dist/sprites/editorial/loot/flagellum-strand-info.png) |
+| `galaxy-vial` | ขวดดาราจักร · Galaxy Vial | Grassleaf Euglena | 0.5% | ของใช้ (`usable`) | [เล็ก](../dist/sprites/editorial/loot/galaxy-vial.png) · [ใหญ่](../dist/sprites/editorial/loot/galaxy-vial-info.png) |
+| `coil-sprout` | ก้านขดอ่อน · Coil Sprout | Coil Vorticella | 50% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/coil-sprout.png) · [ใหญ่](../dist/sprites/editorial/loot/coil-sprout-info.png) |
+| `cilia-crown` | มงกุฎขนซีเลีย · Cilia Crown | Coil Vorticella | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/cilia-crown.png) · [ใหญ่](../dist/sprites/editorial/loot/cilia-crown-info.png) |
+| `eclipse-amulet` | เครื่องรางสุริยคราส · Eclipse Amulet | Coil Vorticella | 0.5% | อาร์ติแฟกต์ (`artifact`) | [เล็ก](../dist/sprites/editorial/loot/eclipse-amulet.png) · [ใหญ่](../dist/sprites/editorial/loot/eclipse-amulet-info.png) |
 
 - ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) การแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อที่แสดงตามภาษาอยู่ใน [profile.js](../dist/profile.js)
 - ดู [มอนสเตอร์](monster.md) และ [ภาพรวมกระเป๋า](inventory.md)
