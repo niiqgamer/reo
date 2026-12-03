@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ดราฟท์ Monster Studio v2 · Rare Earth Online</title>
+<style>
+  @font-face { font-family: Noto; src: url('../dist/fonts/noto sans th/NotoSansThai-Regular.ttf') format('truetype'); }
+  @font-face { font-family: Noto; font-weight: 700; src: url('../dist/fonts/noto sans th/NotoSansThai-Bold.ttf') format('truetype'); }
+  :root { font: 15px/1.55 Noto, Tahoma, sans-serif; background: #eae5d9; color: #2e3e35; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body, h1, h2, h3, p, figure, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  small, .hint { color: #586257; }
+  .masthead { background: #273e34; color: #fff5dc; border-bottom: 3px solid #b88c58; }
+  .masthead div { max-width: 1320px; padding: 10px 22px; margin: auto; font-weight: 700; display: flex; justify-content: space-between; }
+  .masthead span { font-weight: 400; color: #e9d7a8; }
+  .workspace { width: min(100%, 1320px); min-height: 0; flex: 1; margin-inline: auto; padding: 12px 18px; display: flex; flex-direction: column; }
+  .title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  h1 { font-size: 1.9rem; letter-spacing: -.04em; }
+  .grid { display: grid; grid-template-columns: 262px 222px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
+  .surface { background: #fbf6eb; border: 1px solid #d6cdb7; border-radius: 12px; min-width: 0; min-height: 0; }
+  input, select, button { color: inherit; font: inherit; }
+  input:not([type='checkbox']), select, button { background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 6px 9px; }
+  button { cursor: pointer; }
+  button:hover { border-color: #60816d; }
+  :focus-visible { outline: 2px solid #3e735d; outline-offset: 2px; }
+  .primary { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
+  label { display: grid; align-content: start; gap: 3px; font-weight: 700; }
+  .check { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; }
+  .check input { margin-top: 5px; }
+  .check b { display: block; }
+  .new { display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 6px; background: #b88c58; color: #fff8e9; font-size: .72rem; font-weight: 700; vertical-align: 2px; }
+
+  /* Tree */
+  .catalog { padding: 12px; display: flex; flex-direction: column; }
+  .catalog h2 { font-size: 1.02rem; margin-bottom: 8px; }
+  .catalog > input { margin-bottom: 8px; }
+  .tree { overflow-y: auto; flex: 1; min-height: 0; padding-right: 3px; }
+  .tree details { margin-bottom: 3px; }
+  .tree summary { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 7px; cursor: pointer; list-style: none; font-weight: 700; }
+  .tree summary::-webkit-details-marker { display: none; }
+  .tree summary::before { content: '▸'; width: 12px; color: #7b7257; }
+  .tree details[open] > summary::before { content: '▾'; }
+  .tree summary:hover { background: #efe8d6; }
+  .tree summary small { margin-left: auto; font-weight: 400; }
+  .area > summary { font-size: .95rem; color: #273e34; }
+  .map { margin-left: 14px; }
+  .map > summary { font-size: .88rem; color: #4b5a4f; }
+  .monsters { margin-left: 18px; border-left: 1px dashed #cfc5ab; padding-left: 6px; }
+  .area > .monsters { margin-left: 12px; }
+  .entry { display: flex; gap: 8px; align-items: center; width: 100%; padding: 4px 6px; margin-block: 2px; text-align: left; border-color: transparent; background: transparent; }
+  .entry[aria-pressed='true'] { background: #e2e9db; border-color: #adbea9; }
+  .entry span { min-width: 0; line-height: 1.3; }
+  .entry small { display: block; font-size: .76rem; }
+  .entry.is-elite { margin-left: 14px; width: calc(100% - 14px); }
+  .thumb { width: 38px; height: 38px; border-radius: 8px; flex: none; background: #e7dfc9; object-fit: contain; padding: 2px; }
+  .is-elite .thumb { background: #f1dfb9; box-shadow: inset 0 0 0 1.5px #d9a457; }
+  .elite-tag { color: #9a6b12; font-weight: 700; }
+  .add-row { display: grid; gap: 5px; margin-top: 8px; }
+
+  /* Sticky portrait */
+  .portrait { padding: 12px; align-self: start; position: sticky; top: 0; }
+  .stage { display: grid; position: relative; aspect-ratio: 1; border-radius: 10px; background: #d7d9be; place-items: center; }
+  .stage.elite { background: radial-gradient(circle at 50% 70%, #f3dfae, #d9caa0); box-shadow: inset 0 0 0 2px #d9a457; }
+  .stage:after { content: ''; position: absolute; bottom: 15%; width: 44%; height: 10%; border-radius: 50%; background: #5c5e4645; }
+  .stage img { z-index: 1; width: 82%; height: 76%; object-fit: contain; object-position: center bottom; align-self: end; margin-bottom: 15%; }
+  .portrait h2 { font-size: 1.05rem; margin-top: 9px; text-align: center; }
+  .portrait .meta { text-align: center; font-size: .84rem; }
+  .portrait .badge { display: block; width: max-content; margin: 6px auto 0; padding: 1px 9px; border-radius: 8px; font-size: .8rem; font-weight: 700; background: #e2e9db; }
+  .portrait .badge.elite { background: #f1dfb9; color: #7c5410; }
+  .portrait .file { margin-top: 10px; font-size: .83rem; }
+  .portrait .file input, .portrait .file select { width: 100%; padding: 3px 5px; font-size: .82rem; }
+  .facts { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: .8rem; }
+  .facts div { background: #efe9d8; border-radius: 7px; padding: 3px 7px; }
+  .facts b { display: block; font-size: .9rem; }
+  .sticky-note { margin-top: 9px; font-size: .78rem; text-align: center; }
+
+  /* Editor */
+  .editor { display: flex; flex-direction: column; }
+  .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; background: #eceada; border-radius: 12px 12px 0 0; }
+  .editor-head h2 { font-size: 1.25rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; background: #f5efdf; padding: 5px 8px; border-bottom: 1px solid #e0d8c7; }
+  .tabs button { border: 1px solid transparent; background: transparent; }
+  .tabs button[aria-pressed='true'] { border-color: #a5b79d; background: #e5eadc; font-weight: 700; }
+  .body { padding: 12px 15px; overflow-y: auto; flex: 1; min-height: 0; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .fields input { width: 100%; }
+  .body { overflow-x: hidden; }
+  .combo > button { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 210px 170px minmax(0, 1fr); } .fields { grid-template-columns: minmax(0, 1fr); } }
+  .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wide { grid-column: 1 / -1; }
+  .fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .computed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .metric { padding: 6px 10px; background: #e7eadc; border-radius: 8px; font-size: .86rem; }
+  .metric output { display: block; font-weight: 700; font-size: 1.05rem; }
+  .ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
+  .skills td { padding: 3px 4px; }
+  .skills input { width: 58px; }
+  .skills .combo { min-width: 150px; }
+  .skills td:first-child { color: #7b7257; font-variant-numeric: tabular-nums; }
+  .skills tr.empty .combo > button { color: #8b8a78; }
+  fieldset { display: grid; min-width: 0; gap: 9px; border: 1px solid #cecab8; border-radius: 9px; margin: 0 0 12px; padding: 12px; }
+  legend { padding-inline: 5px; font-weight: 700; }
+  .callout { background: #f3ead2; border: 1px solid #dfcd9f; border-radius: 9px; padding: 9px 12px; font-size: .88rem; margin-bottom: 12px; }
+  .callout b { color: #6d4d12; }
+  .segmented { display: flex; gap: 4px; }
+  .segmented button[aria-pressed='true'] { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
+
+  /* Custom combobox with scroll */
+  .combo { position: relative; }
+  .combo > button { width: 100%; display: flex; align-items: center; gap: 6px; text-align: left; }
+  .combo > button::after { content: '▾'; margin-left: auto; }
+  .combo ul { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 3px); max-height: 196px; overflow-y: auto; background: #fbf6eb; border: 1px solid #bfbba8; border-radius: 8px; padding: 3px; box-shadow: 0 8px 16px #3441352b; }
+  .combo li button { width: 100%; text-align: left; border-color: transparent; background: transparent; padding: 4px 8px; }
+  .combo li button:hover, .combo li button[aria-selected='true'] { background: #e2e9db; }
+
+  /* Drop table */
+  .drops { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .drops th { text-align: left; font-size: .8rem; color: #586257; padding: 3px 6px; border-bottom: 1px solid #ddd3bd; }
+  .drops td { padding: 5px 6px; border-bottom: 1px solid #ece3cf; vertical-align: middle; }
+  .drops input { width: 70px; text-align: right; padding: 4px 6px; }
+  .drops .qty input { width: 46px; }
+  .item-cell { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 3px 7px; }
+  .item-icon { width: 32px; height: 32px; border-radius: 7px; object-fit: contain; background: #eee3ca; flex: none; }
+  .item-cell small { display: block; font-size: .74rem; }
+  .cat { display: inline-block; padding: 0 7px; border-radius: 7px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+  .cat-etc { background: #e7e1cf; color: #5c5640; }
+  .cat-usable { background: #d9ecd5; color: #2f6a35; }
+  .cat-equipment { background: #d6e3ef; color: #2d5577; }
+  .cat-artifact { background: #e8daf0; color: #6a3a85; }
+  .cat-card { background: #f2e0cf; color: #85512a; }
+  .opt { font-size: .8rem; }
+  .opt select { padding: 3px 5px; font-size: .8rem; }
+  .remove { width: 30px; height: 30px; padding: 0; }
+  .drop-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .sum { font-size: .84rem; }
+
+  /* Item picker dialog */
+  dialog { width: min(640px, 94vw); max-height: 84vh; padding: 0; border: 1px solid #bfbba8; border-radius: 14px; background: #fbf6eb; color: inherit; box-shadow: 0 18px 40px #2734302e; }
+  dialog::backdrop { background: #27343066; }
+  .picker { display: flex; flex-direction: column; max-height: 84vh; }
+  .picker-head { padding: 12px 14px 8px; display: grid; gap: 8px; border-bottom: 1px solid #e0d8c7; }
+  .picker-head div:first-child { display: flex; justify-content: space-between; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { padding: 2px 10px; border-radius: 14px; font-size: .84rem; }
+  .chips button[aria-pressed='true'] { background: #375a47; border-color: #375a47; color: #fff8e9; }
+  .results { overflow-y: auto; padding: 6px 8px; flex: 1; min-height: 0; }
+  .results h3 { font-size: .8rem; color: #586257; margin: 6px 6px 3px; }
+  .result { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 9px; align-items: center; width: 100%; text-align: left; border-color: transparent; background: transparent; padding: 5px 7px; }
+  .result:hover { background: #e9eee1; }
+  .result .item-icon { width: 38px; height: 38px; }
+  .result small { display: block; font-size: .76rem; }
+  .picker-foot { padding: 8px 14px; border-top: 1px solid #e0d8c7; font-size: .82rem; color: #586257; }
+
+  .notice { padding: 6px 13px; border-top: 1px solid #e0d8c7; color: #586257; font-size: .86rem; }
+</style>
+</head>
+<body>
+<header class="masthead"><div>Rare Earth Online <span>ดราฟท์ Monster Studio v2 · ยังไม่บันทึกอะไรจริง</span></div></header>
+<main class="workspace">
+  <div class="title">
+    <h1>Monster Studio</h1>
+    <div><button type="button">นำเข้าเกมจริง</button> <button type="button" class="primary">＋ เพิ่มมอนสเตอร์</button></div>
+  </div>
+  <div class="grid">
+    <!-- 1. Tree by area > map > monster -->
+    <aside class="surface catalog" aria-label="รายชื่อมอนสเตอร์ตามพื้นที่">
+      <h2>มอนสเตอร์ตามพื้นที่</h2>
+      <input type="search" id="search" placeholder="ค้นหาชื่อหรือ ID">
+      <nav class="tree" id="tree"></nav>
+      <div class="add-row"><small>พื้นที่ที่มีแมพเดียวจะแสดงมอนใต้ชื่อพื้นที่เลย</small></div>
+    </aside>
+
+    <!-- 2. Portrait stays while tabs change -->
+    <section class="surface portrait" aria-label="ภาพมอนสเตอร์">
+      <div class="stage" id="stage"><img id="art" alt=""></div>
+      <h2 id="p-name"></h2>
+      <p class="meta" id="p-meta"></p>
+      <span class="badge" id="p-badge"></span>
+      <label class="file">ภาพ PNG หรือ WebP<input type="file" accept="image/png,image/webp"></label>
+      <label class="file">ภาพหันไปทาง<select><option>ขวา</option><option>ซ้าย</option></select></label>
+      <div class="facts" id="facts"></div>
+    </section>
+
+    <!-- 3. Editor -->
+    <form class="surface editor" onsubmit="return false">
+      <div class="editor-head">
+        <div><h2 id="e-name"></h2><small id="e-sub"></small></div>
+        <button type="button" class="primary">บันทึกดราฟท์</button>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button type="button" data-tab="basic" aria-pressed="true">Basic Info</button>
+        <button type="button" data-tab="primary">Primary Stats</button>
+        <button type="button" data-tab="secondary">Secondary Stats</button>
+        <button type="button" data-tab="ai">Abilities &amp; AI</button>
+        <button type="button" data-tab="rewards">Rewards</button>
+        <button type="button" data-tab="spawns">จุดเกิด</button>
+      </nav>
+
+      <section class="body" data-panel="basic">
+        <div class="fields">
+          <label>ชื่อภาษาไทย<input id="f-th"></label>
+          <label>English Name<input id="f-en"></label>
+          <label>Japanese Name<input id="f-ja"></label>
+          <label>Monster ID<input id="f-id"></label>
+          <label>ระดับ<span class="segmented" id="rank"><button type="button" data-rank="normal">ปกติ</button><button type="button" data-rank="elite">Elite</button></span></label>
+          <label>ตัวปกติของสายพันธุ์ <span class="hint" style="font-weight:400">(เฉพาะ Elite)</span><div class="combo" data-combo="family"></div></label>
+          <label>Races<div class="combo" data-combo="race"></div></label>
+          <label>Sizes<div class="combo" data-combo="size"></div></label>
+          <label>Elements<div class="combo" data-combo="element"></div></label>
+          <label>เลเวล<input id="f-level" type="number"></label>
+          <label class="wide">แมพที่อาศัย<div class="combo" data-combo="map"></div></label>
+        </div>
+        <p class="hint" style="margin-top:10px">ทุกช่องเลือกใช้เมนูแบบใหม่ที่สูงไม่เกิน ~6 แถวและเลื่อนในเมนูได้ ไม่ล้นจอ ลองกด Races หรือแมพที่อาศัย</p>
+        <p style="margin-top:8px"><button type="button" id="make-elite">✦ สร้าง Elite จากตัวนี้</button></p>
+      </section>
+
+      <section class="body" data-panel="primary" hidden>
+        <div class="fields three" id="primary-fields"></div>
+      </section>
+      <section class="body" data-panel="secondary" hidden>
+        <div class="fields three" id="secondary-fields"></div>
+        <div class="computed" id="computed"></div>
+      </section>
+
+      <section class="body" data-panel="ai" hidden>
+        <fieldset>
+          <legend>การโจมตีและสถานะ</legend>
+          <div class="fields three">
+            <label>รูปแบบการโจมตี<div class="combo" data-combo="attackType"></div></label>
+            <label>สถานะที่ทำให้ติด<div class="combo" data-combo="status"></div></label>
+            <label>โอกาสติด %<input type="number" id="a-chance" min="0" max="100"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>สกิลมอนสเตอร์ <span class="hint" id="skill-count" style="font-weight:400"></span></legend>
+          <table class="drops skills">
+            <thead><tr><th>#</th><th>สกิล</th><th>Lv</th><th>โอกาส %</th><th>เงื่อนไข</th><th>คูลดาวน์ (วิ)</th><th></th></tr></thead>
+            <tbody id="skill-rows"></tbody>
+          </table>
+        </fieldset>
+        <fieldset>
+          <legend>Monster AI</legend>
+          <div class="ai-grid" id="ai-flags"></div>
+        </fieldset>
+      </section>
+
+      <section class="body" data-panel="rewards" hidden>
+        <div class="fields four" style="margin-bottom:10px">
+          <label>Base EXP<input type="number" id="r-base"></label>
+          <label>Job EXP<input type="number" id="r-job"></label>
+          <label>Bytes ต่ำสุด<input type="number" id="r-bytes-min" min="0"></label>
+          <label>Bytes สูงสุด<input type="number" id="r-bytes-max" min="0"></label>
+        </div>
+        <p class="hint" id="bytes-hint" style="margin:-4px 0 10px"></p>
+        <table class="drops">
+          <thead><tr><th>ไอเท็ม</th><th>ประเภท</th><th>อัตรา %</th><th>จำนวน</th><th>ออปชันสุ่ม</th><th></th></tr></thead>
+          <tbody id="drop-rows"></tbody>
+        </table>
+        <div class="drop-actions">
+          <button type="button" id="add-drop">＋ เพิ่มไอเท็มดรอป</button>
+          <span class="sum hint" id="drop-sum"></span>
+        </div>
+        <div class="callout" style="margin-top:12px"><b>แนะนำการกรอกไอเท็มแบบใหม่</b><br>
+          1) ตารางดรอปไม่จำกัด 5 ช่อง เพิ่ม–ลบแถวได้ แต่ละแถวมีจำนวนต่ำสุด–สูงสุด<br>
+          2) เลือกไอเท็มผ่านหน้าต่างค้นหา: พิมพ์ชื่อหรือ ID, กรองตามประเภท, รายการเลื่อนได้, มี “ใช้ล่าสุด” ด้านบน รองรับไอเท็มหลักพัน<br>
+          3) ค่าสุ่ม stat ของอุปกรณ์เก็บที่ Item DB (ไอเท็มแต่ละชิ้นมี “ชุดออปชัน”) มอนแค่เลือกว่า “ตามไอเท็ม / ไม่มีออปชัน / ชุดอื่น” จะได้ไม่ต้องกรอกซ้ำทุกมอน และเตรียมทำ Item Studio แยกต่างหาก
+        </div>
+      </section>
+
+      <section class="body" data-panel="spawns" hidden>
+        <p class="hint">ผังจุดเกิดเหมือนเดิม แต่วางเฉพาะของ record นี้ (ตัวปกติวางรังปกติ Elite วางรัง Elite ของตัวเอง) และเห็นรังของมอนตัวอื่นในแมพเดียวกันเป็นจุดจาง</p>
+      </section>
+      <p class="notice">ดราฟท์เท่านั้น · ข้อมูลมาจาก monsters.js ปัจจุบัน</p>
+    </form>
+  </div>
+</main>
+
+<dialog id="picker">
+  <div class="picker">
+    <div class="picker-head">
+      <div><b>เลือกไอเท็มดรอป</b><button type="button" id="close-picker" aria-label="ปิด">✕</button></div>
+      <input type="search" id="item-search" placeholder="ค้นหาชื่อไทย อังกฤษ หรือ ID">
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="results" id="results"></div>
+    <div class="picker-foot" id="picker-foot"></div>
+  </div>
+</dialog>
+
+<script src="../dist/world.js"></script>
+<script src="../dist/monsters.js"></script>
+<script>
+  const art = id => `../dist/sprites/editorial/${id}.png`;
+  const lootArt = id => `../dist/sprites/editorial/loot/${id}.png`;
+  // Areas group maps; an area with one map lists its monsters directly.
+  const areas = [
+    { id: 'gadolinium-field', name: 'Gadolinium Field', maps: [field.id, 'field-02-mock'] },
+    { id: 'path-to-the-great', name: 'Path to the Great', maps: [greatPath.id] },
+  ];
+  const mapNames = { [field.id]: 'Field 01', 'field-02-mock': 'Field 02 (ตัวอย่าง)', [greatPath.id]: 'Path to The Great' };
+  const categories = { etc: 'เบ็ดเตล็ด', usable: 'ของใช้', equipment: 'อุปกรณ์', artifact: 'อาร์ติแฟกต์', card: 'การ์ด' };
+
+  // Split every species into a normal record and its own Elite record (values pre-filled with today's multipliers).
+  const records = species.flatMap(kind => {
+    const base = { id: kind.id, family: kind.id, rank: 'normal', map: kind.map ?? field.id, names: kind.names, element: kind.element,
+      level: kind.level, hp: kind.hp, damage: kind.damage, base: kind.base, job: kind.job, byteMin: kind.byteMin, byteMax: kind.byteMax,
+      str: kind.str, agi: kind.agi, vit: kind.vit, int: kind.int, dex: kind.dex, luk: kind.luk,
+      def: kind.def, mdef: kind.mdef, range: kind.range, attack: kind.attack, matk: kind.matk, attackType: kind.attackType,
+      status: kind.status ?? '', statusChance: kind.statusChance ?? 25,
+      flags: { aggressive: !!kind.aggressive, castSensor: false, looter: !!kind.looter, runAway: !!kind.runAway, immobile: !!kind.immobile },
+      skills: [],
+      count: kind.normalCount, drops: (kind.drops ?? []).map(d => ({ ...d, min: 1, max: 1 })), art: kind.id };
+    // Elite starts from the game's current multipliers; every value, AI box included, is its own from here on.
+    const elite = { ...base, id: kind.id + '-elite', rank: 'elite', hp: Math.round(kind.hp * 2.45), damage: kind.damage * 2,
+      attack: kind.attack * 2, matk: kind.matk * 2, status: kind.eliteStatus ?? base.status, statusChance: kind.eliteStatusChance ?? 25,
+      flags: { ...base.flags }, skills: [{ skill: 'quicken', level: 1, chance: 10, condition: 'hp50', cooldown: 20 }],
+      base: kind.base * 3, job: kind.job * 2, count: kind.eliteCount, art: kind.id + '-elite',
+      drops: base.drops.map(d => ({ ...d, min: 2, max: 2 })) };
+    return [base, elite];
+  });
+  // Mock items so the picker shows how it scales: real loot plus sample equipment and cards.
+  const items = [
+    ...[...new Set(species.flatMap(k => (k.drops ?? []).map(d => d.id)))].map(id => {
+      const drop = species.flatMap(k => k.drops ?? []).find(d => d.id === id);
+      return { id, name: id.replace(/-/g, ' '), category: drop.category ?? 'etc', icon: lootArt(id) };
+    }),
+    ...['Rusted Survey Blade', 'Brass Goggles', 'Dune Wrap Scarf', 'Basalt Buckler', 'Field Ranger Boots', 'Signal Staff', 'Amber Ring', 'Prospector Coat']
+      .map((name, i) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, category: 'equipment', icon: '../dist/sprites/crystal.png', options: ['อาวุธ: ATK/HIT', 'ชุดเกราะ: DEF/HP', 'เครื่องประดับ: STAT'][i % 3] })),
+    ...['Web Jelly Card', 'Sporecap Card', 'Crag Tardigrade Card'].map(name => ({ id: name.toLowerCase().replace(/ /g, '-'), name, category: 'card', icon: '../dist/sprites/crystal.png' })),
+  ];
+  const optionPools = ['ตามไอเท็ม', 'ไม่มีออปชัน', 'อาวุธ: ATK/HIT', 'ชุดเกราะ: DEF/HP', 'เครื่องประดับ: STAT'];
+  let current = records.find(r => r.id === 'coil-vorticella');
+  let recent = ['coil-sprout', 'crag-claw'];
+  let pickerRow = null;
+  let filter = 'all';
+
+  const $ = s => document.querySelector(s);
+  const nameOf = r => r.names?.nameEn ?? r.id;
+  const itemName = id => items.find(i => i.id === id)?.name ?? id;
+
+  function renderTree() {
+    const q = $('#search').value.trim().toLowerCase();
+    const match = r => !q || [r.id, r.names?.nameTh, r.names?.nameEn].some(v => v?.toLowerCase().includes(q));
+    const entry = r => `<button type="button" class="entry${r.rank === 'elite' ? ' is-elite' : ''}" data-id="${r.id}" aria-pressed="${r === current}">
+        <img class="thumb" src="${art(r.art)}" alt=""><span>${r.rank === 'elite' ? '<span class="elite-tag">Elite</span> ' : ''}${nameOf(r)}<small>Lv. ${r.level} · ${r.element} · ${r.count} ตัว</small></span></button>`;
+    const list = mapId => {
+      const rows = records.filter(r => r.map === mapId && match(r));
+      return rows.length ? rows.map(entry).join('') : '<small style="display:block;padding:4px 8px">ยังไม่มีมอน</small>';
+    };
+    const count = mapIds => records.filter(r => mapIds.includes(r.map)).length;
+    $('#tree').innerHTML = areas.map(area => area.maps.length === 1
+      ? `<details class="area" open><summary>${area.name}<small>${count(area.maps)}</small></summary><div class="monsters">${list(area.maps[0])}</div></details>`
+      : `<details class="area" open><summary>${area.name}<small>${count(area.maps)}</small></summary>${area.maps.map(m =>
+          `<details class="map" ${records.some(r => r.map === m) ? 'open' : ''}><summary>${mapNames[m]}<small>${count([m])}</small></summary><div class="monsters">${list(m)}</div></details>`).join('')}</details>`).join('');
+  }
+
+  function renderCurrent() {
+    const elite = current.rank === 'elite';
+    $('#art').src = art(current.art);
+    $('#stage').classList.toggle('elite', elite);
+    $('#p-name').textContent = current.names?.nameTh ?? current.id;
+    $('#p-meta').textContent = `${nameOf(current)} · Lv. ${current.level}`;
+    $('#p-badge').textContent = elite ? '✦ Elite' : 'ตัวปกติ';
+    $('#p-badge').className = 'badge' + (elite ? ' elite' : '');
+    $('#facts').innerHTML = [['HP', current.hp], ['ดาเมจ', current.damage], ['ธาตุ', current.element], ['จำนวน', current.count + ' ตัว']]
+      .map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
+    $('#e-name').textContent = (elite ? 'Elite ' : '') + nameOf(current);
+    $('#e-sub').textContent = `${current.id} · ${mapNames[current.map]}`;
+    $('#f-th').value = current.names?.nameTh ?? '';
+    $('#f-en').value = (elite ? 'Elite ' : '') + nameOf(current);
+    $('#f-ja').value = current.names?.nameJa ?? '';
+    $('#f-id').value = current.id;
+    $('#f-level').value = current.level;
+    document.querySelectorAll('#rank button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rank === current.rank)));
+    $('#make-elite').hidden = elite;
+    $('#r-base').value = current.base; $('#r-job').value = current.job;
+    $('#r-bytes-min').value = current.byteMin; $('#r-bytes-max').value = current.byteMax;
+    renderBytesHint();
+    renderCombos();
+    renderStats();
+    renderAbilities();
+    renderDrops();
+    renderTree();
+  }
+
+  // Custom dropdown: the list is capped in height and scrolls, so long lists never run off the page.
+  const comboData = {
+    race: ['ยังไม่ระบุ', 'Formless', 'Undead', 'Brute', 'Plant', 'Insect', 'Fish', 'Demon', 'Demi-Human', 'Angel', 'Dragon'],
+    size: ['ยังไม่ระบุ', 'Small', 'Medium', 'Large'],
+    element: ['Neutral', 'Fire', 'Water', 'Earth', 'Wind', 'Poison', 'Dark', 'Holy', 'Ghost'],
+    map: () => areas.flatMap(a => a.maps.map(m => `${a.name} › ${mapNames[m]}`)),
+    family: () => ['— (ตัวนี้เป็นตัวปกติ)', ...records.filter(r => r.rank === 'normal').map(nameOf)],
+  };
+  const comboValue = {
+    race: () => 'ยังไม่ระบุ', size: () => 'ยังไม่ระบุ', element: () => current.element,
+    map: () => `${areas.find(a => a.maps.includes(current.map)).name} › ${mapNames[current.map]}`,
+    family: () => current.rank === 'elite' ? nameOf(records.find(r => r.id === current.family)) : '— (ตัวนี้เป็นตัวปกติ)',
+  };
+  function makeCombo(box, list, value, onPick = () => {}, disabled = false) {
+    box.innerHTML = `<button type="button" aria-haspopup="listbox" aria-expanded="false" ${disabled ? 'disabled' : ''}>${value}</button>
+      <ul role="listbox" hidden>${list.map(v => `<li><button type="button" role="option" aria-selected="${v === value}">${v}</button></li>`).join('')}</ul>`;
+    const toggle = box.firstElementChild, menu = box.lastElementChild;
+    toggle.addEventListener('click', () => { const open = menu.hidden; closeCombos(); menu.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); });
+    menu.addEventListener('click', e => { if (e.target.role === 'option') { toggle.textContent = e.target.textContent; closeCombos(); onPick(e.target.textContent); } });
+  }
+  function renderCombos() {
+    document.querySelectorAll('[data-combo]').forEach(box => {
+      const key = box.dataset.combo;
+      if (!comboValue[key]) return; // attackType and status are drawn by renderAbilities.
+      const list = typeof comboData[key] === 'function' ? comboData[key]() : comboData[key];
+      makeCombo(box, list, comboValue[key](), () => {}, key === 'family' && current.rank !== 'elite');
+    });
+  }
+
+  // Primary / secondary stats: every record, Elite included, has its own values.
+  const hitFlee = r => ({ hit: r.level + r.agi + 20, flee: r.level + r.dex + 75 });
+  function renderStats() {
+    const input = (key, label) => `<label>${label}<input type="number" min="0" value="${current[key] ?? 0}" data-stat="${key}"></label>`;
+    $('#primary-fields').innerHTML = [['str', 'STR'], ['agi', 'AGI'], ['vit', 'VIT'], ['int', 'INT'], ['dex', 'DEX'], ['luk', 'LUK']].map(([k, l]) => input(k, l)).join('');
+    $('#secondary-fields').innerHTML = [['hp', 'HP'], ['def', 'DEF'], ['mdef', 'MDEF'], ['range', 'Range'], ['attack', 'Attack'], ['matk', 'Magic Attack']].map(([k, l]) => input(k, l)).join('');
+    const { hit, flee } = hitFlee(current);
+    $('#computed').innerHTML = `<div class="metric">Required HIT (ผู้เล่นตีโดน 100%)<output>${hit}</output></div><div class="metric">Required FLEE (ผู้เล่นหลบได้ 95%)<output>${flee}</output></div>`;
+  }
+
+  // Abilities: attack, status, up to 10 skill records and AI flags, all per record.
+  const skillList = ['— ไม่มี —', 'Bash', 'Fire Bolt', 'Cold Bolt', 'Stone Curse', 'Poison Spit', 'Stun Strike', 'Heal', 'Quicken', 'Stone Skin',
+    'Sand Burst', 'Chill Breath', 'Summon Slaves', 'Call Minions', 'Teleport', 'Hiding', 'Earthquake', 'Meteor Fall', 'Wind Blade', 'Curse Gaze'];
+  const skillIds = Object.fromEntries(skillList.map(s => [s.toLowerCase().replace(/ /g, '-'), s]));
+  const conditions = { always: 'ตลอดเวลาขณะสู้', sight: 'เมื่อเห็นผู้เล่น', hp50: 'HP ต่ำกว่า 50%', hp25: 'HP ต่ำกว่า 25%', casted: 'เมื่อถูกร่ายสกิลใส่',
+    idle: 'ขณะเดินเล่น', ally: 'เมื่อพวกเดียวกันถูกโจมตี', chase: 'ขณะไล่ตาม', dead: 'ตอนตาย' };
+  const statusNames = { '': 'ไม่มีสถานะ', burn: 'ไฟไหม้', poison: 'ติดพิษ', stun: 'มึนงง', petrify: 'แข็งเป็นหิน', chill: 'เย็นจัด', curse: 'โดนสาป' };
+  const attackTypes = { melee: 'Melee', ranged: 'Ranged', magic: 'Magic' };
+  const flagInfo = {
+    aggressive: ['Aggressive', 'ไล่ผู้เล่นเองเมื่อเข้าระยะตรวจจับ'],
+    castSensor: ['Cast Sensor', 'วิ่งเข้าหาผู้ที่เริ่มร่ายสกิลใส่ตัวนี้ทันที'],
+    looter: ['Looter', 'ขโมยไอเท็มบนพื้นในเขตรัง'],
+    runAway: ['Run-away', 'HP ต่ำกว่าครึ่งจะถอยหนี'],
+    immobile: ['Immobile', 'ไม่เดิน แต่ยังโจมตีในระยะ'],
+  };
+  const skillSlots = 10;
+  function renderAbilities() {
+    makeCombo($('[data-combo="attackType"]'), Object.values(attackTypes), attackTypes[current.attackType]);
+    makeCombo($('[data-combo="status"]'), Object.values(statusNames), statusNames[current.status]);
+    $('#a-chance').value = current.statusChance;
+    $('#skill-rows').innerHTML = Array.from({ length: skillSlots }, (_, i) => {
+      const s = current.skills[i];
+      return `<tr class="${s ? '' : 'empty'}"><td>${i + 1}</td><td><div class="combo" data-skill="${i}"></div></td>
+        <td><input type="number" min="1" max="10" value="${s?.level ?? ''}" aria-label="เลเวลสกิล ${i + 1}" ${s ? '' : 'disabled'}></td>
+        <td><input type="number" min="0" max="100" step="any" value="${s?.chance ?? ''}" aria-label="โอกาสใช้สกิล ${i + 1}" ${s ? '' : 'disabled'}></td>
+        <td><div class="combo" data-condition="${i}"></div></td>
+        <td><input type="number" min="0" step="any" value="${s?.cooldown ?? ''}" aria-label="คูลดาวน์สกิล ${i + 1}" ${s ? '' : 'disabled'}></td>
+        <td>${s ? `<button type="button" class="remove" data-skill-remove="${i}" aria-label="ล้างช่องสกิล ${i + 1}">×</button>` : ''}</td></tr>`;
+    }).join('');
+    document.querySelectorAll('[data-skill]').forEach(box => {
+      const i = Number(box.dataset.skill), s = current.skills[i];
+      makeCombo(box, skillList, s ? skillIds[s.skill] : skillList[0], name => {
+        if (name === skillList[0]) current.skills.splice(i, 1);
+        else if (s) s.skill = name.toLowerCase().replace(/ /g, '-');
+        else current.skills.push({ skill: name.toLowerCase().replace(/ /g, '-'), level: 1, chance: 5, condition: 'always', cooldown: 5 });
+        renderAbilities();
+      });
+    });
+    document.querySelectorAll('[data-condition]').forEach(box => {
+      const s = current.skills[Number(box.dataset.condition)];
+      makeCombo(box, Object.values(conditions), s ? conditions[s.condition] : '–', () => {}, !s);
+    });
+    $('#skill-count').textContent = `ใช้ ${current.skills.length} / ${skillSlots} ช่อง`;
+    $('#ai-flags').innerHTML = Object.entries(flagInfo).map(([k, [name, text]]) =>
+      `<label class="check"><input type="checkbox" data-flag="${k}" ${current.flags[k] ? 'checked' : ''}> <span><b>${name}${k === 'castSensor' ? '<span class="new">ใหม่</span>' : ''}</b><small>${text}</small></span></label>`).join('');
+  }
+  const closeCombos = () => document.querySelectorAll('.combo ul').forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+  document.addEventListener('click', e => { if (!e.target.closest('.combo')) closeCombos(); });
+
+  function renderDrops() {
+    $('#drop-rows').innerHTML = current.drops.map((d, i) => {
+      const item = items.find(x => x.id === d.id) ?? { name: d.id, category: d.category ?? 'etc', icon: lootArt(d.id) };
+      const cat = d.category ?? item.category;
+      const opt = cat === 'equipment'
+        ? `<label class="opt"><select>${optionPools.map(p => `<option>${p}</option>`).join('')}</select></label>`
+        : '<small class="hint">–</small>';
+      return `<tr>
+        <td><button type="button" class="item-cell" data-row="${i}"><img class="item-icon" src="${item.icon}" alt=""><span>${item.name}<small>${d.id}</small></span></button></td>
+        <td><span class="cat cat-${cat}">${categories[cat]}</span></td>
+        <td><input type="number" value="${d.rate}" step="any" min="0" max="100" aria-label="อัตราดรอป">${d.rate < 1 ? ' <b style="color:#9a6b12">★</b>' : ''}</td>
+        <td class="qty"><input type="number" value="${d.min}" min="1" aria-label="ต่ำสุด">–<input type="number" value="${d.max}" min="1" aria-label="สูงสุด"></td>
+        <td>${opt}</td>
+        <td><button type="button" class="remove" data-remove="${i}" aria-label="ลบแถว">×</button></td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="hint">ยังไม่มีไอเท็มดรอป</td></tr>';
+    $('#drop-sum').textContent = `${current.drops.length} รายการ · ไม่จำกัดจำนวนแถว`;
+  }
+
+  function renderPicker() {
+    const q = $('#item-search').value.trim().toLowerCase();
+    const pool = items.filter(i => (filter === 'all' || i.category === filter) && (!q || i.id.includes(q) || i.name.toLowerCase().includes(q)));
+    const row = i => `<button type="button" class="result" data-pick="${i.id}"><img class="item-icon" src="${i.icon}" alt="">
+      <span>${i.name}<small>${i.id}${i.options ? ' · ชุดออปชัน ' + i.options : ''}</small></span><span class="cat cat-${i.category}">${categories[i.category]}</span></button>`;
+    const recentRows = !q && filter === 'all' ? items.filter(i => recent.includes(i.id)) : [];
+    $('#results').innerHTML = (recentRows.length ? `<h3>ใช้ล่าสุด</h3>${recentRows.map(row).join('')}<h3>ทั้งหมด</h3>` : '')
+      + (pool.map(row).join('') || '<p class="hint" style="padding:10px">ไม่พบไอเท็ม</p>');
+    $('#picker-foot').textContent = `${pool.length} จาก ${items.length} ชิ้น · ในเกมจริงรายการนี้อ่านจาก Item DB และเลื่อนดูได้แม้มีหลายพันชิ้น`;
+    $('#chips').innerHTML = [['all', 'ทั้งหมด'], ...Object.entries(categories)].map(([k, v]) =>
+      `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${v} <small>${k === 'all' ? items.length : items.filter(i => i.category === k).length}</small></button>`).join('');
+  }
+  function openPicker(row) { pickerRow = row; filter = 'all'; $('#item-search').value = ''; renderPicker(); $('#picker').showModal(); $('#item-search').focus(); }
+
+  function renderBytesHint() {
+    const ok = Number.isSafeInteger(current.byteMin) && current.byteMax >= current.byteMin;
+    $('#bytes-hint').textContent = ok
+      ? `สุ่ม Bytes เป็นจำนวนเต็ม ${current.byteMin}–${current.byteMax} ต่อตัว`
+      : 'Bytes สูงสุดต้องไม่น้อยกว่าค่าต่ำสุด';
+    $('#bytes-hint').style.color = ok ? '' : '#913f32';
+  }
+  ['#r-bytes-min', '#r-bytes-max'].forEach(id => $(id).addEventListener('input', () => {
+    current.byteMin = $('#r-bytes-min').valueAsNumber; current.byteMax = $('#r-bytes-max').valueAsNumber; renderBytesHint();
+  }));
+  document.querySelector('form').addEventListener('input', e => {
+    const stat = e.target.dataset.stat;
+    if (stat) { current[stat] = e.target.valueAsNumber || 0; renderStats(); $(`[data-stat="${stat}"]`).focus(); }
+    const flag = e.target.dataset.flag;
+    if (flag) current.flags[flag] = e.target.checked;
+  });
+  $('#skill-rows').addEventListener('click', e => {
+    const rm = e.target.closest('[data-skill-remove]'); if (rm) { current.skills.splice(Number(rm.dataset.skillRemove), 1); renderAbilities(); }
+  });
+  $('#search').addEventListener('input', renderTree);
+  $('#tree').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { current = records.find(r => r.id === b.dataset.id); renderCurrent(); } });
+  $('#tabs').addEventListener('click', e => {
+    const tab = e.target.closest('[data-tab]')?.dataset.tab; if (!tab) return;
+    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== tab; });
+  });
+  $('#make-elite').addEventListener('click', () => { current = records.find(r => r.id === current.id + '-elite') ?? current; renderCurrent(); });
+  $('#drop-rows').addEventListener('click', e => {
+    const cell = e.target.closest('[data-row]'); if (cell) openPicker(Number(cell.dataset.row));
+    const rm = e.target.closest('[data-remove]'); if (rm) { current.drops.splice(Number(rm.dataset.remove), 1); renderDrops(); }
+  });
+  $('#add-drop').addEventListener('click', () => openPicker(null));
+  $('#item-search').addEventListener('input', renderPicker);
+  $('#chips').addEventListener('click', e => { const c = e.target.closest('[data-filter]'); if (c) { filter = c.dataset.filter; renderPicker(); } });
+  $('#results').addEventListener('click', e => {
+    const pick = e.target.closest('[data-pick]')?.dataset.pick; if (!pick) return;
+    const item = items.find(i => i.id === pick);
+    const drop = { id: pick, rate: 10, min: 1, max: 1, ...(item.category !== 'etc' ? { category: item.category } : {}) };
+    if (pickerRow === null) current.drops.push(drop); else current.drops[pickerRow] = { ...current.drops[pickerRow], ...drop, rate: current.drops[pickerRow].rate };
+    recent = [pick, ...recent.filter(id => id !== pick)].slice(0, 4);
+    $('#picker').close(); renderDrops();
+  });
+  $('#close-picker').addEventListener('click', () => $('#picker').close());
+  renderCurrent();
+</script>
+</body>
+</html>

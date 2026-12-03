@@ -39,11 +39,11 @@ function groundItemImage(id) {
   return groundItemImages.get(id);
 }
 
-// Rolls each entry of the species drop table; Elite drops two of each item that drops.
-function rollDrops(kind, elite) {
+// Rolls each entry of the monster drop table; an entry that drops gives min..max pieces (1 when not set).
+function rollDrops(kind) {
   const table = kind.drops ?? (kind.loot ? [{ id: kind.loot, rate: 100 }] : []);
   return table.filter(({ id, rate }) => id && Math.random() * 100 < rate)
-    .map(({ id, rate, category }) => ({ id, count: elite ? 2 : 1, rate, ...(category ? { category } : {}) }));
+    .map(({ id, rate, category, min = 1, max = min }) => ({ id, count: min + Math.floor(Math.random() * (Math.max(min, max) - min + 1)), rate, ...(category ? { category } : {}) }));
 }
 
 function lootOwner(monster) {

@@ -557,7 +557,7 @@ function drawCriticalCombatImpact({ x, y, lift, pieces }, elapsed) {
 
 function addCombatDefeat(monster) {
   const { width, height, hover } = monsterDimensions(monster);
-  const image = sprites[monster.kind.id + (monster.elite ? "-elite" : "")];
+  const image = sprites[monster.kind.id];
   const ready = spriteReady(image);
   const scale = ready ? Math.min(width / image.naturalWidth, height / image.naturalHeight) : 0;
   const [x, y] = project(monster.x, monster.y, hover);

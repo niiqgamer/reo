@@ -32,6 +32,8 @@ function monsterName(kind) {
 
 // Each species lives on one hunting map (`map` in monsters.js; Field 01 when it is not set).
 const speciesMap = kind => kind.map ?? field.id;
+// Normal and Elite records of one species share motion, hover and sounds through `family`.
+const monsterFamily = kind => kind.family ?? kind.id;
 
 // Monster Studio counts may exceed the placed nests: the rest spawn on random open cells of the map for this session.
 // Random spawns keep this many cells away from every warp so arrivals are not crowded.
@@ -56,9 +58,7 @@ function spawnPointsFor(kind, openCells) {
     const [cell] = openCells.splice(index, 1);
     return cell;
   }).filter(Boolean);
-  const nests = [...kind.nests, ...pick((kind.normalCount ?? kind.nests.length) - kind.nests.length)];
-  const eliteNests = [...kind.eliteNests, ...pick((kind.eliteCount ?? kind.eliteNests.length) - kind.eliteNests.length)];
-  return { nests, eliteNests };
+  return [...kind.nests, ...pick((kind.count ?? kind.nests.length) - kind.nests.length)];
 }
 
 function rollBytes(kind) {
@@ -97,14 +97,15 @@ let nextAutoSearch = 0;
 const autoUnreachableUntil = new Map();
 
 const openSpawnCells = new Map(huntMaps.map(map => [map.id, randomSpawnCells(map, new Set(species
-  .filter(kind => speciesMap(kind) === map.id).flatMap(kind => [...kind.nests, ...kind.eliteNests])
+  .filter(kind => speciesMap(kind) === map.id).flatMap(kind => kind.nests)
   .map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`)))]));
 // Monsters of every hunting map; zoneCombatTargets() gives the ones on the current map.
-const fieldMonsters = species.flatMap(kind => {
-  const { nests, eliteNests } = spawnPointsFor(kind, openSpawnCells.get(speciesMap(kind)) ?? []);
-  return [...nests, ...eliteNests].map((point, index) => [kind, point, index, index >= nests.length]);
-}).map(([kind, [x, y], index, elite]) => {
-  const maxHp = elite ? Math.round(kind.hp * 2.45) : kind.hp;
+const fieldMonsters = species.flatMap(kind =>
+  spawnPointsFor(kind, openSpawnCells.get(speciesMap(kind)) ?? []).map((point, index) => [kind, point, index]),
+).map(([kind, [x, y], index]) => {
+  // Elite is its own record (elite: true) with its own HP, damage and rewards; the flag only drives Elite visuals.
+  const elite = Boolean(kind.elite);
+  const maxHp = kind.hp;
   return {
     kind, map: speciesMap(kind), x, y, homeX: x, homeY: y, index, elite, maxHp, hp: maxHp, returnsAt: 0, hitUntil: 0,
     engaged: false, strikeAt: 0, nextAttack: 0, nextRoute: 0, chaseRoute: [], statuses: new Map(),
@@ -222,17 +223,16 @@ function clearActionStatus() {
 }
 
 function awardCombat(monster) {
-  const { kind, elite } = monster;
-  const rewardMultiplier = elite ? 3 : 1;
+  const { kind } = monster;
   const oldBase = progress.baseLevel;
   const oldJob = progress.jobLevel;
-  const baseAward = addExperience(progress, "baseLevel", "baseExp", baseExperience, kind.base * rewardMultiplier);
-  const jobAward = addExperience(progress, "jobLevel", "jobExp", jobExperienceFor(progress.job), kind.job * (elite ? 2 : 1));
-  const byteAward = rollBytes(kind) * rewardMultiplier;
+  const baseAward = addExperience(progress, "baseLevel", "baseExp", baseExperience, kind.base);
+  const jobAward = addExperience(progress, "jobLevel", "jobExp", jobExperienceFor(progress.job), kind.job);
+  const byteAward = rollBytes(kind);
   progress.kills++;
   progress.byte += byteAward;
   // Loot and anything a Looter stole fall on the ground; see ground-items.js.
-  dropGroundItems(monster.x, monster.y, [...rollDrops(kind, elite), ...monster.stolen], lootOwner(monster));
+  dropGroundItems(monster.x, monster.y, [...rollDrops(kind), ...monster.stolen], lootOwner(monster));
   monster.stolen = [];
   const baseGained = progress.baseLevel > oldBase;
   const jobGained = progress.jobLevel > oldJob;
@@ -268,13 +268,13 @@ function monsterDimensions(monster) {
   return {
     width: monster.elite ? 79 : 58,
     height: monster.elite ? 65 : 48,
-    hover: monster.kind.id === "drift-ray" ? 11 : 0,
+    hover: monsterFamily(monster.kind) === "drift-ray" ? 11 : 0,
   };
 }
 
 function monsterPose(monster, hover) {
   if (reduceMotion?.matches || combatImmobilized(monster)) return { lift: 0, stretch: 0, lean: 0 };
-  const motion = monsterMotion[monster.kind.id] ?? defaultMonsterMotion;
+  const motion = monsterMotion[monsterFamily(monster.kind)] ?? defaultMonsterMotion;
   const weight = Math.max(0, 1 - (frameTime - monster.lastMoveAt) / 140);
   const step = Math.sin(monster.gaitDistance / motion.stride * Math.PI * 2) * weight;
   const idle = Math.sin(frameTime / 540 + monster.homeX + monster.index) * (1 - weight);
@@ -340,7 +340,7 @@ function monsterVisual(monster) {
       if (monster.strikeAt) {
         drawGroundRing(x, y + 1, width * 0.43, width * 0.16, "#ff987d", 2.2);
       }
-      const image = sprites[monster.kind.id + (monster.elite ? "-elite" : "")];
+      const image = sprites[monster.kind.id];
       if (spriteReady(image)) {
         const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
         const w = image.naturalWidth * scale;
@@ -473,7 +473,7 @@ function applyCombatStatus(target, id) {
 
 function monsterStatusChance(status, monster) {
   const resisted = status === "stun" || status === "poison";
-  const percent = monster?.elite ? monster.kind.eliteStatusChance : monster?.kind.statusChance;
+  const percent = monster?.kind.statusChance;
   return (percent ?? 25) / 100 * (resisted ? 1 - statBonus(progress.stats, "vit") * .005 : 1);
 }
 
@@ -567,7 +567,7 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
   target.chaseRoute = [];
   target.statuses.clear();
   target.returnsAt = frameTime + (target.elite ? 23000 : 11000);
-  playSfx(target.kind.id === "web-jelly" ? "defeat-jelly" : "defeat-monster");
+  playSfx(monsterFamily(target.kind) === "web-jelly" ? "defeat-jelly" : "defeat-monster");
   addCombatDefeat(target);
   awardCombat(target);
   return false;
@@ -693,7 +693,7 @@ function updateMonster(monster, delta) {
     monster.nextRoute = 0;
     monster.chaseRoute = [];
   }
-  if (!monster.engaged && withinTerritory && (monster.elite || monster.kind.aggressive)
+  if (!monster.engaged && withinTerritory && monster.kind.aggressive
     && tileDistance(monster, player) <= detectionRange && clearPath(monster, player)) {
     engageMonster(monster);
     if (monster.elite) playSfx("elite-alert");
@@ -752,9 +752,9 @@ function updateMonster(monster, delta) {
     return true;
   }
   const curse = hasCombatStatus(monster, "curse") ? 0.8 : 1;
-  const damage = Math.round(monster.kind.damage * (monster.elite ? 2 : 1) * curse);
+  const damage = Math.round(monster.kind.damage * curse);
   if (!applyCombatDamage(player, damage, damageColors[type], monster)) return false;
-  const status = monster.elite ? monster.kind.eliteStatus ?? monster.kind.status : monster.kind.status;
+  const status = monster.kind.status;
   if (status && Math.random() < monsterStatusChance(status, monster)) applyCombatStatus(player, status);
   return true;
 }

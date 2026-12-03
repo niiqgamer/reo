@@ -46,6 +46,11 @@ town.portals = [
 field.portals = [{ ...field.portal, to: town.id, arrival: town.arrival, label: "returnPortal" }];
 greatPath.portals = [{ ...greatPath.portal, to: town.id, arrival: { x: 24.5, y: 6.6 }, label: "returnPortal" }];
 const huntMaps = [field, greatPath];
+// Monster Studio lists monsters by area, then map; an area whose only map has the same name lists its monsters directly.
+const mapAreas = [
+  { id: "gadolinium-field", name: "Gadolinium Field", maps: [{ id: field.id, label: "Field 01" }] },
+  { id: "path-to-the-great", name: "Path to the Great", maps: [{ id: greatPath.id, label: "Path to The Great" }] },
+];
 const worldMaps = [town, ...huntMaps];
 const mapById = id => worldMaps.find(map => map.id === id);
 

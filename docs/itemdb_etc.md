@@ -1,6 +1,6 @@
 # ไอเท็มวัสดุ (Etcs)
 
-มอนสเตอร์สุ่มดรอปตามอัตราของแต่ละสายพันธุ์ ตัวปกติได้หนึ่งชิ้นและ Elite สองชิ้นต่อช่องที่สุ่มติด มอน Field 01 ดรอปไอเท็มของตัวเอง 100% ส่วนมอน Path to The Great ดรอปสามชิ้นที่ 50%, 25% และ 0.5% เกมเก็บจำนวนตาม ID ในเซฟและแสดงในแท็บ Etcs
+มอนสเตอร์สุ่มดรอปตามอัตราของแต่ละสายพันธุ์ แต่ละแถวที่สุ่มติดได้จำนวนตาม `min`–`max` (ตอนนี้ตัวปกติ 1 ชิ้น Elite 2 ชิ้น) มอน Field 01 ดรอปไอเท็มของตัวเอง 100% ส่วนมอน Path to The Great ดรอปสามชิ้นที่ 50%, 25% และ 0.5% เกมเก็บจำนวนตาม ID ในเซฟและแสดงในแท็บ Etcs
 
 | ID | ดรอปจาก | ภาพ |
 |---|---|---|
@@ -28,5 +28,5 @@
 | `cilia-crown` | มงกุฎขนซีเลีย · Cilia Crown | Coil Vorticella | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/cilia-crown.png) · [ใหญ่](../dist/sprites/editorial/loot/cilia-crown-info.png) |
 | `eclipse-amulet` | เครื่องรางสุริยคราส · Eclipse Amulet | Coil Vorticella | 0.5% | อาร์ติแฟกต์ (`artifact`) | [เล็ก](../dist/sprites/editorial/loot/eclipse-amulet.png) · [ใหญ่](../dist/sprites/editorial/loot/eclipse-amulet-info.png) |
 
-- ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) การแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อที่แสดงตามภาษาอยู่ใน [profile.js](../dist/profile.js)
+- ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate, min, max}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) การแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อที่แสดงตามภาษาอยู่ใน [profile.js](../dist/profile.js)
 - ดู [มอนสเตอร์](monster.md) และ [ภาพรวมกระเป๋า](inventory.md)

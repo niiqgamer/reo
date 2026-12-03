@@ -10,140 +10,175 @@
   :root { font: 15px/1.55 Noto, Tahoma, sans-serif; background: #eae5d9; color: #2e3e35; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body, h1, h2, h3, p, figure { margin: 0; }
+  body, h1, h2, h3, p, figure, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
   html, body { height: 100%; overflow: hidden; }
   body { display: flex; flex-direction: column; }
-  h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.04em; }
-  h2 { font-size: 1.37rem; line-height: 1.3; }
-  h3 { font-size: 1rem; }
   small, .hint { color: #586257; }
   .masthead { background: #273e34; color: #fff5dc; border-bottom: 3px solid #b88c58; }
-  .masthead div { max-width: 1240px; padding: 12px 26px; margin: auto; font-weight: 700; }
-  .workspace { width: min(100%, 1240px); min-height: 0; flex: 1; margin-inline: auto; padding: 15px 20px; display: flex; flex-direction: column; }
-  .title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .title p, .title label { font-size: .9rem; }
+  .masthead div { max-width: 1320px; padding: 10px 22px; margin: auto; font-weight: 700; }
+  .workspace { width: min(100%, 1320px); min-height: 0; flex: 1; margin-inline: auto; padding: 12px 18px; display: flex; flex-direction: column; }
+  .title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .title p { font-size: .9rem; }
+  h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.04em; }
   .title-actions { display: flex; gap: 8px; }
-  .grid { display: grid; grid-template-columns: 249px minmax(0, 1fr); gap: 14px; align-items: start; flex: 1; min-height: 0; }
-  .surface { background: #fbf6eb; border: 1px solid #d6cdb7; border-radius: 12px; min-width: 0; }
-  .catalog { padding: 14px; }
-  .catalog h2 { font-size: 1.05rem; margin-bottom: 10px; }
-  .catalog input { width: 100%; margin-bottom: 10px; }
-  .entry { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px; margin-block: 4px; text-align: left; border-color: transparent; background: transparent; }
+  .grid { display: grid; grid-template-columns: 262px 222px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
+  .surface { background: #fbf6eb; border: 1px solid #d6cdb7; border-radius: 12px; min-width: 0; min-height: 0; }
+  input, select, button { color: inherit; font: inherit; }
+  input:not([type='checkbox']), button { background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 6px 9px; }
+  input { min-width: 0; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #60816d; }
+  button:disabled, input:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid #3e735d; outline-offset: 2px; }
+  .primary { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
+  label, .field { display: grid; align-content: start; gap: 3px; font-weight: 700; min-width: 0; }
+  .field-label { font-weight: 700; }
+  .check { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; }
+  .check input { margin-top: 5px; }
+  .check b { display: block; }
+  .check small { display: block; }
+
+  /* Monster tree: area > map > monster, Elite records under their normal kind */
+  .catalog { padding: 12px; display: flex; flex-direction: column; }
+  .catalog h2 { font-size: 1.02rem; margin-bottom: 8px; }
+  .catalog > input { margin-bottom: 8px; }
+  .tree { overflow-y: auto; flex: 1; min-height: 0; padding-right: 3px; }
+  .tree details { margin-bottom: 3px; }
+  .tree summary { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 7px; cursor: pointer; list-style: none; font-weight: 700; }
+  .tree summary::-webkit-details-marker { display: none; }
+  .tree summary::before { content: '▸'; width: 12px; color: #7b7257; }
+  .tree details[open] > summary::before { content: '▾'; }
+  .tree summary:hover { background: #efe8d6; }
+  .tree summary small { margin-left: auto; font-weight: 400; }
+  .area > summary { font-size: .95rem; color: #273e34; }
+  .map { margin-left: 14px; }
+  .map > summary { font-size: .88rem; color: #4b5a4f; }
+  .monsters { margin-left: 18px; border-left: 1px dashed #cfc5ab; padding-left: 6px; }
+  .area > .monsters { margin-left: 12px; }
+  .entry { display: flex; gap: 8px; align-items: center; width: 100%; padding: 4px 6px; margin-block: 2px; text-align: left; border-color: transparent; background: transparent; }
   .entry[aria-pressed='true'] { background: #e2e9db; border-color: #adbea9; }
-  .entry span { min-width: 0; overflow-wrap: anywhere; }
-  .entry small { display: block; }
-  .thumb { width: 46px; height: 46px; border-radius: 8px; flex: none; background: #e7dfc9; object-fit: contain; padding: 3px; }
-  .count { padding: 11px 0 0; font-variant-numeric: tabular-nums; }
-  .editor { min-height: 0; height: 100%; display: flex; flex-direction: column; }
-  .editor-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 15px; background: #eceada; border-radius: 12px 12px 0 0; }
-  .editor-head h2, #profile-name { overflow-wrap: anywhere; }
-  .editor-head p { margin-top: 4px; }
+  .entry span { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+  .entry small { display: block; font-size: .76rem; }
+  .entry.is-elite { margin-left: 14px; width: calc(100% - 14px); }
+  .entry.is-pending b::after { content: ' •'; color: #b46a18; }
+  .thumb { width: 38px; height: 38px; border-radius: 8px; flex: none; background: #e7dfc9; object-fit: contain; padding: 2px; }
+  .is-elite .thumb { background: #f1dfb9; box-shadow: inset 0 0 0 1.5px #d9a457; }
+  .elite-tag { color: #9a6b12; font-weight: 700; }
+  .empty-map { display: block; padding: 4px 8px; }
+  .count { padding-top: 8px; font-variant-numeric: tabular-nums; }
+
+  /* Portrait column: stays while tabs change */
+  .portrait { padding: 12px; align-self: start; max-height: 100%; overflow-y: auto; }
+  .stage { display: grid; position: relative; aspect-ratio: 1; border-radius: 10px; background: #d7d9be; place-items: center; }
+  .stage.elite { background: radial-gradient(circle at 50% 70%, #f3dfae, #d9caa0); box-shadow: inset 0 0 0 2px #d9a457; }
+  .stage:after { content: ''; position: absolute; bottom: 15%; width: 44%; height: 10%; border-radius: 50%; background: #5c5e4645; }
+  .stage img { z-index: 1; width: 82%; height: 76%; object-fit: contain; object-position: center bottom; align-self: end; margin-bottom: 15%; }
+  .stage span { color: #485447; z-index: 1; }
+  .portrait h2 { font-size: 1.05rem; margin-top: 9px; text-align: center; overflow-wrap: anywhere; }
+  .portrait .meta { text-align: center; font-size: .84rem; }
+  .badge { display: block; width: max-content; margin: 6px auto 0; padding: 1px 9px; border-radius: 8px; font-size: .8rem; font-weight: 700; background: #e2e9db; }
+  .badge.elite { background: #f1dfb9; color: #7c5410; }
+  .portrait .file, .portrait .field { margin-top: 10px; font-size: .83rem; }
+  .portrait .file input { width: 100%; padding: 3px 5px; font-size: .8rem; }
+  .facts { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: .8rem; }
+  .facts div { background: #efe9d8; border-radius: 7px; padding: 3px 7px; }
+  .facts b { display: block; font-size: .9rem; overflow-wrap: anywhere; }
+
+  /* Editor */
+  .editor { display: flex; flex-direction: column; }
+  .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; background: #eceada; border-radius: 12px 12px 0 0; }
+  .editor-head h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
   .tabs { display: flex; flex-wrap: wrap; gap: 2px; background: #f5efdf; padding: 5px 8px; border-bottom: 1px solid #e0d8c7; }
   .tabs button { border: 1px solid transparent; background: transparent; }
   .tabs button[aria-pressed='true'] { border-color: #a5b79d; background: #e5eadc; font-weight: 700; }
-  .body { padding: 12px 15px; min-height: 0; flex: 1; }
-  .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 205px); gap: 20px; align-items: start; }
+  .body { padding: 12px 15px; overflow: hidden auto; flex: 1; min-height: 0; }
   .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
   .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .fields h3, .wide { grid-column: 1 / -1; }
-  label { display: grid; align-content: start; gap: 3px; font-weight: 700; }
-  .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-  input, select, button { color: inherit; font: inherit; }
-  input:not([type='checkbox']), select, button { background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 7px 9px; }
-  input, select { min-width: 0; }
-  input:focus-visible, select:focus-visible, button:focus-visible, canvas:focus-visible { outline: 2px solid #3e735d; outline-offset: 2px; }
-  button { cursor: pointer; }
-  button:hover { border-color: #60816d; }
-  .primary { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
-  .preview { padding: 10px; background: #f0e9d6; border-radius: 9px; text-align: center; }
-  .stage { display: grid; position: relative; aspect-ratio: 1; border-radius: 8px; background: #d7d9be; place-items: center; }
-  .stage:after { content: ''; position: absolute; bottom: 17%; width: 42%; height: 11%; border-radius: 50%; background: #5c5e4645; }
-  .stage img { z-index: 1; width: 83%; height: 76%; object-fit: contain; object-position: center bottom; align-self: end; margin-bottom: 16%; }
-  .stage span { color: #485447; }
-  .preview figcaption { padding: 8px 2px; }
-  .view-choice { display: flex; justify-content: center; gap: 4px; }
-  .view-choice button { padding: 3px 8px; }
-  .view-choice button[aria-pressed='true'] { background: #e0e9da; border-color: #91a78b; }
-  .file-label { display: block; margin-top: 7px; font-size: .84rem; }
-  .file-label input, .file-label select { width: 100%; margin-top: 3px; padding: 3px 5px; font-size: .82rem; }
-  .ability-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  fieldset { display: grid; min-width: 0; gap: 10px; border: 1px solid #cecab8; border-radius: 9px; margin: 0; padding: 12px; }
+  .fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fields input { width: 100%; }
+  .wide { grid-column: 1 / -1; }
+  fieldset { display: grid; min-width: 0; gap: 9px; border: 1px solid #cecab8; border-radius: 9px; margin: 0 0 12px; padding: 12px; }
   legend { padding-inline: 5px; font-weight: 700; }
-  .ai { margin-top: 8px; }
-  .secondary-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; align-items: start; }
-  .computed { display: grid; gap: 8px; }
-  .metric { padding: 5px 9px; background: #e7eadc; border-radius: 8px; }
-  .metric output { display: block; font-weight: 700; font-size: 1rem; }
-  .combat-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .test-result { grid-column: 1 / -1; }
-  .ai .check { display: inline-flex; margin-right: 12px; }
-  .reward-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .roll { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
-  .drop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; margin-top: 5px; }
-  .item-picker { position: relative; }
-  .item-picker summary, .item-picker button { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; }
-  .item-picker summary { cursor: pointer; padding: 4px 7px; border: 1px solid #bfbba8; border-radius: 7px; background: #fffaf0; list-style: none; }
-  .item-picker summary::-webkit-details-marker { display: none; }
-  .item-picker summary::after { content: '▾'; margin-left: auto; }
-  .item-picker[open] summary { border-color: #60816d; }
-  .item-picker .choices { position: absolute; z-index: 2; top: calc(100% + 3px); left: 0; right: 0; background: #fbf6eb; border: 1px solid #bfbba8; border-radius: 8px; padding: 3px; box-shadow: 0 8px 16px #3441352b; }
-  .drop-slot { display: grid; grid-template-columns: minmax(0, 1fr) 64px 14px; align-items: center; gap: 4px; }
-  .drop-slot .drop-rate { padding-inline: 5px; text-align: right; }
-  .drop-slot small { color: #9a6b12; font-weight: 700; }
-  .drop-slot:nth-last-child(-n+3) .choices { top: auto; bottom: calc(100% + 3px); }
-  .item-picker button { border-color: transparent; padding: 3px 4px; }
-  .item-picker button:hover, .item-picker button[aria-pressed='true'] { background: #e2e9db; }
-  .item-icon { width: 29px; height: 29px; border-radius: 6px; object-fit: contain; background: #eee3ca; flex: none; }
-  .spawn-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(206px, 1fr); gap: 12px; align-items: start; }
-  canvas { display: block; width: min(100%, calc(max(150px, 100dvh - 330px) * 1.4815)); height: auto; border-radius: 8px; background: #d5cda9; cursor: crosshair; }
+  .segmented { display: flex; gap: 4px; }
+  .segmented button[aria-pressed='true'] { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
+  .actions-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .computed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .metric { padding: 6px 10px; background: #e7eadc; border-radius: 8px; font-size: .86rem; }
+  .metric output { display: block; font-weight: 700; font-size: 1.05rem; }
+  .player-test { margin-top: 12px; }
+  .ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
+
+  /* Dropdown with a capped, scrolling list so long lists never run off the page */
+  .combo { position: relative; min-width: 0; }
+  .combo-toggle { width: 100%; display: flex; align-items: center; gap: 6px; text-align: left; font-weight: 400; min-width: 0; }
+  .combo-toggle span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .combo-toggle::after { content: '▾'; margin-left: auto; }
+  .combo ul { position: absolute; z-index: 20; left: 0; min-width: 100%; width: max-content; max-width: 320px; top: calc(100% + 3px); max-height: 212px; overflow-y: auto; background: #fbf6eb; border: 1px solid #bfbba8; border-radius: 8px; padding: 3px; box-shadow: 0 8px 16px #3441352b; }
+  .combo.up ul { top: auto; bottom: calc(100% + 3px); }
+  .combo li button { width: 100%; text-align: left; border-color: transparent; background: transparent; padding: 4px 8px; font-weight: 400; }
+  .combo li button:hover, .combo li button[aria-selected='true'] { background: #e2e9db; }
+
+  /* Tables: skills and drops */
+  .table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .table th { text-align: left; font-size: .8rem; color: #586257; padding: 3px 6px; border-bottom: 1px solid #ddd3bd; }
+  .table td { padding: 4px 5px; border-bottom: 1px solid #ece3cf; vertical-align: middle; }
+  .table input { width: 66px; text-align: right; padding: 4px 6px; }
+  .table .qty input { width: 46px; }
+  .skills .combo { min-width: 140px; }
+  .skills td:first-child { color: #7b7257; font-variant-numeric: tabular-nums; }
+  .skills tr.empty .combo-toggle { color: #8b8a78; }
+  .remove { width: 30px; height: 30px; padding: 0; }
+  .item-cell { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 3px 7px; font-weight: 400; }
+  .item-cell small { display: block; font-size: .74rem; }
+  .item-icon { width: 32px; height: 32px; border-radius: 7px; object-fit: contain; background: #eee3ca; flex: none; }
+  .cat { display: inline-block; padding: 0 7px; border-radius: 7px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+  .cat-etc { background: #e7e1cf; color: #5c5640; }
+  .cat-usable { background: #d9ecd5; color: #2f6a35; }
+  .cat-equipment { background: #d6e3ef; color: #2d5577; }
+  .cat-artifact { background: #e8daf0; color: #6a3a85; }
+  .cat-card { background: #f2e0cf; color: #85512a; }
+  .rare { color: #9a6b12; font-weight: 700; }
+  .drop-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+
+  /* Item picker */
+  dialog { width: min(660px, 94vw); max-height: 86vh; padding: 0; border: 1px solid #bfbba8; border-radius: 14px; background: #fbf6eb; color: inherit; box-shadow: 0 18px 40px #2734302e; }
+  dialog::backdrop { background: #27343066; }
+  .picker { display: flex; flex-direction: column; max-height: 86vh; }
+  .picker-head { padding: 12px 14px 8px; display: grid; gap: 8px; border-bottom: 1px solid #e0d8c7; }
+  .picker-title { display: flex; justify-content: space-between; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { padding: 2px 10px; border-radius: 14px; font-size: .84rem; }
+  .chips button[aria-pressed='true'] { background: #375a47; border-color: #375a47; color: #fff8e9; }
+  .chips button[aria-pressed='true'] small { color: #e6eee2; }
+  .results { overflow-y: auto; padding: 6px 8px; flex: 1; min-height: 120px; }
+  .results h3 { font-size: .8rem; color: #586257; margin: 6px 6px 3px; }
+  .result { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 9px; align-items: center; width: 100%; text-align: left; border-color: transparent; background: transparent; padding: 5px 7px; }
+  .result:hover:not(:disabled) { background: #e9eee1; }
+  .result .item-icon { width: 38px; height: 38px; }
+  .result small { display: block; font-size: .76rem; }
+  .picker-foot { padding: 8px 14px; border-top: 1px solid #e0d8c7; font-size: .82rem; color: #586257; }
+
+  /* Spawns */
+  .spawn-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(200px, 1fr); gap: 12px; align-items: start; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #d5cda9; cursor: crosshair; }
   .spawn-side { display: grid; gap: 8px; align-content: start; }
   .coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .coordinates.three { grid-template-columns: 1.3fr 1fr 1fr; }
-  #spawn-rows { display: grid; gap: 2px; }
-  .spawn-row { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid #ded5c2; padding: 4px; }
-  .spawn-row button { width: 32px; height: 32px; border-radius: 7px; padding: 0; }
-  .pager { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
-  .pager button { width: 29px; height: 29px; padding: 0; }
-  button:disabled { opacity: .45; cursor: default; }
+  .coordinates input { width: 100%; }
+  #spawn-rows { display: grid; gap: 2px; max-height: 220px; overflow-y: auto; }
+  .spawn-row { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid #ded5c2; padding: 3px 4px; }
   .notice { display: flex; gap: 8px; justify-content: space-between; padding: 5px 13px; min-height: 33px; border-top: 1px solid #e0d8c7; color: #586257; }
   .notice > :last-child { white-space: nowrap; }
   #feedback[data-error='true'] { color: #913f32; }
-  .mobile-catalog { display: none; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 173px minmax(0,1fr); } .overview { grid-template-columns: minmax(0,1fr) minmax(120px, 160px); gap: 8px; } }
-  @media (max-height: 710px) { .masthead div { padding-block: 5px; } .workspace { padding-block: 7px; } .title { margin-bottom: 5px; } .title p { display: none; } .body { padding-block: 7px; } }
-  @media (max-width: 690px) {
-    :root { font-size: 13px; }
-    .workspace { padding: 6px; }
-    .masthead div { padding: 5px 9px; }
-    .grid { grid-template-columns: minmax(0,1fr); }
-    .catalog { display: none; }
-    .mobile-catalog { display: block; width: 100%; }
-    .mobile-catalog select { width: 100%; }
-    .title { margin: 0 3px 6px; }
-    .title p { display: none; }
-    .overview { grid-template-columns: minmax(0,1fr); }
-    .preview { display: grid; grid-template-columns: 76px minmax(0,1fr); align-items: center; gap: 3px 8px; padding: 5px; }
-    .preview .stage { grid-row: span 3; }
-    .preview figcaption, .file-label { padding: 0; margin: 0; }
-    .body { padding: 6px 8px; }
-    .tabs { padding: 3px 6px; }
-    .tabs button { padding: 4px 6px; }
-    .editor-head { padding: 6px 8px; }
-    .fields { gap: 4px 6px; }
-    input:not([type='checkbox']), select, button { padding-block: 4px; }
-    .ability-grid { gap: 5px; }
-    fieldset { padding: 5px; gap: 4px; }
-    .reward-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .secondary-bottom { grid-template-columns: 1fr; gap: 5px; margin-top: 5px; }
-    .computed { grid-template-columns: 1fr 1fr; gap: 5px; }
-    .drop-grid { grid-template-columns: 1fr; }
-    .drop-slot:nth-last-child(-n+4) .choices { top: auto; bottom: calc(100% + 3px); }
-    .spawn-layout { grid-template-columns: 1fr; gap: 4px; }
-    .spawn-side { gap: 4px; }
-    canvas { width: min(100%, 245px); }
-    .notice { padding: 3px 8px; }
-    .spawn-row { padding: 0 3px; }
-    .spawn-row button { width: 25px; height: 25px; }
+
+  @media (max-width: 1100px) { .grid { grid-template-columns: 214px 176px minmax(0, 1fr); } .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 860px) {
+    html, body { overflow: auto; height: auto; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .tree { max-height: 240px; }
+    .portrait { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 10px; }
+    .portrait .stage { grid-row: span 6; }
+    .fields, .fields.three, .ai-grid, .spawn-layout { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -151,7 +186,7 @@
 <header class="masthead"><div>Rare Earth Online</div></header>
 <main class="workspace">
   <div class="title">
-    <div><h1>Monster Studio</h1><p>สร้างมอนสเตอร์ ตั้งค่าการต่อสู้ และวางจุดเกิด</p></div>
+    <div><h1>Monster Studio</h1><p class="hint">สร้างมอนสเตอร์ Elite ตั้งค่าการต่อสู้ สกิล รางวัล และจุดเกิด</p></div>
     <div class="title-actions">
       <button id="publish" type="button" title="เขียน dist/monsters.js และภาพมอนสเตอร์ลงโฟลเดอร์ dist">นำเข้าเกมจริง</button>
       <button class="primary" id="add" type="button">＋ เพิ่มมอนสเตอร์</button>
@@ -159,17 +194,26 @@
   </div>
   <div class="grid">
     <aside class="surface catalog" aria-labelledby="catalog-title">
-      <h2 id="catalog-title">รายชื่อมอนสเตอร์</h2>
+      <h2 id="catalog-title">มอนสเตอร์ตามพื้นที่</h2>
       <input id="search" type="search" placeholder="ค้นหาชื่อหรือ ID" aria-label="ค้นหาชื่อหรือ ID มอนสเตอร์">
-      <div id="roster"></div>
-      <div class="pager" id="catalog-pages" hidden><button type="button" aria-label="รายชื่อหน้าก่อน">‹</button><small></small><button type="button" aria-label="รายชื่อหน้าถัดไป">›</button></div>
+      <nav class="tree" id="tree" aria-label="รายชื่อมอนสเตอร์"></nav>
       <p class="count"><small id="count"></small></p>
     </aside>
+
+    <section class="surface portrait" aria-label="ภาพมอนสเตอร์">
+      <div class="stage" id="stage"><img id="sprite" alt=""><span id="empty-sprite" hidden>เพิ่มภาพมอนสเตอร์</span></div>
+      <h2 id="profile-name"></h2>
+      <p class="meta" id="profile-meta"></p>
+      <span class="badge" id="profile-badge"></span>
+      <label class="file">ภาพ PNG หรือ WebP<input id="art" type="file" accept="image/png,image/webp"></label>
+      <div class="field"><span class="field-label">ภาพหันไปทาง</span><div class="combo" data-field="artFacing"></div></div>
+      <div class="facts" id="facts"></div>
+    </section>
+
     <form class="surface editor" id="editor" novalidate>
       <div class="editor-head">
-        <div><h2 id="editor-name"></h2><p class="hint" id="editor-meta"></p></div>
+        <div><h2 id="editor-name"></h2><small id="editor-meta"></small></div>
         <button class="primary" type="submit">บันทึกดราฟท์</button>
-        <label class="mobile-catalog"><select id="monster-select" aria-label="เลือกมอนสเตอร์"></select></label>
       </div>
       <nav class="tabs" aria-label="ตั้งค่ามอนสเตอร์">
         <button type="button" data-section="basic" aria-pressed="true">Basic Info</button>
@@ -179,33 +223,29 @@
         <button type="button" data-section="rewards" aria-pressed="false">Rewards</button>
         <button type="button" data-section="spawns" aria-pressed="false">จุดเกิด</button>
       </nav>
+
       <section class="body" id="basic">
-        <div class="overview">
-          <div class="fields">
-            <label>ชื่อภาษาไทย<input name="nameTh" maxlength="44" required></label>
-            <label>English Name<input name="nameEn" maxlength="44" required></label>
-            <label>Japanese Name<input name="nameJa" lang="ja" maxlength="44"></label>
-            <label>Monster ID<input name="id" maxlength="40" pattern="[a-z][a-z0-9\-]*" placeholder="crystal-mite" required></label>
-            <label>Races<select name="race"></select></label>
-            <label>Sizes<select name="size"></select></label>
-            <label>Elements<select name="element"></select></label>
-            <label>เลเวล<input name="level" type="number" min="1" step="1" required></label>
-            <label>แมพที่อาศัย<select name="map"></select></label>
-          </div>
-          <figure class="preview">
-            <div class="stage"><img id="sprite" alt=""><span id="empty-sprite" hidden>เพิ่มภาพมอนสเตอร์</span></div>
-            <figcaption><b id="profile-name"></b></figcaption>
-            <div class="view-choice" aria-label="แบบภาพมอนสเตอร์">
-              <button type="button" data-variant="normal" aria-pressed="true">ปกติ</button><button type="button" data-variant="elite" aria-pressed="false">Elite</button>
-            </div>
-            <label class="file-label">ภาพ PNG หรือ WebP<input id="art" type="file" accept="image/png,image/webp"></label>
-            <label class="file-label">ภาพหันไปทาง<select name="artFacing"><option value="right">ขวา</option><option value="left">ซ้าย</option></select></label>
-          </figure>
+        <div class="fields">
+          <label>ชื่อภาษาไทย<input name="nameTh" maxlength="44" required></label>
+          <label>English Name<input name="nameEn" maxlength="44" required></label>
+          <label>Japanese Name<input name="nameJa" lang="ja" maxlength="44"></label>
+          <label>Monster ID<input name="id" maxlength="48" pattern="[a-z][a-z0-9\-]*" placeholder="crystal-mite" required></label>
+          <div class="field"><span class="field-label">ระดับ</span>
+            <span class="segmented" id="rank"><button type="button" data-rank="normal">ปกติ</button><button type="button" data-rank="elite">Elite</button></span></div>
+          <div class="field"><span class="field-label">ตัวปกติของสายพันธุ์</span><div class="combo" data-field="family"></div></div>
+          <div class="field"><span class="field-label">Races</span><div class="combo" data-field="race"></div></div>
+          <div class="field"><span class="field-label">Sizes</span><div class="combo" data-field="size"></div></div>
+          <div class="field"><span class="field-label">Elements</span><div class="combo" data-field="element"></div></div>
+          <label>เลเวล<input name="level" type="number" min="1" step="1" required></label>
+          <div class="field wide"><span class="field-label">แมพที่อาศัย</span><div class="combo" data-field="map"></div></div>
         </div>
+        <div class="actions-row"><button type="button" id="make-elite">✦ สร้าง Elite จากตัวนี้</button><small class="hint" id="elite-note"></small></div>
       </section>
+
       <section class="body" id="primary" hidden>
         <div class="fields three" id="primary-fields"></div>
       </section>
+
       <section class="body" id="secondary" hidden>
         <div class="fields three">
           <label>HP<input name="hp" type="number" min="1" required></label>
@@ -215,58 +255,66 @@
           <label>Attack<input name="attack" type="number" min="0" required></label>
           <label>Magic Attack<input name="matk" type="number" min="0" required></label>
         </div>
-        <div class="secondary-bottom">
-          <div class="computed">
-            <div class="metric"><b>Required HIT</b><output id="required-hit"></output><small id="hit-note"></small></div>
-            <div class="metric"><b>Required FLEE</b><output id="required-flee"></output><small id="flee-note"></small></div>
-          </div>
-          <fieldset class="combat-preview"><legend>ลองเทียบกับสเตตัสผู้เล่น</legend>
+        <div class="computed">
+          <div class="metric">Required HIT<output id="required-hit"></output><small id="hit-note"></small></div>
+          <div class="metric">Required FLEE<output id="required-flee"></output><small id="flee-note"></small></div>
+        </div>
+        <fieldset class="player-test"><legend>ลองเทียบกับสเตตัสผู้เล่น</legend>
+          <div class="fields three">
             <label>Player Lv<input id="player-level" type="number" min="1" max="99" value="1"></label>
             <label>Player DEX<input id="player-dex" type="number" min="1" max="99" value="1"></label>
             <label>Player AGI<input id="player-agi" type="number" min="1" max="99" value="1"></label>
-            <output class="test-result" id="combat-result" aria-live="polite"></output>
-          </fieldset>
-        </div>
-      </section>
-      <section class="body" id="abilities" hidden>
-        <label>รูปแบบการโจมตี<select name="attackType"><option value="melee">ประชิด</option><option value="ranged">ระยะไกล</option><option value="magic">เวท</option></select></label>
-        <div class="ability-grid">
-          <fieldset><legend>ตัวปกติ</legend>
-            <label>สถานะเมื่อโจมตีโดน<select name="status"></select></label>
-            <label>โอกาสติดพื้นฐาน (%)<input name="statusChance" type="number" min="0" max="100" required></label>
-          </fieldset>
-          <fieldset><legend>Elite</legend>
-            <label>สถานะเมื่อโจมตีโดน<select name="eliteStatus"></select></label>
-            <label>โอกาสติดพื้นฐาน (%)<input name="eliteStatusChance" type="number" min="0" max="100" required></label>
-            <p class="hint">Elite ตรวจจับผู้เล่นเอง · HP ×2.45 · ดาเมจ ×2</p>
-          </fieldset>
-        </div>
-        <fieldset class="ai"><legend>Monster AI</legend>
-          <div><label class="check"><input name="aggressive" type="checkbox">Aggressive</label>
-          <label class="check"><input name="looter" type="checkbox">Looter</label>
-          <label class="check"><input name="runAway" type="checkbox">Run-away</label>
-          <label class="check"><input name="immobile" type="checkbox">Immobile</label></div>
+          </div>
+          <output id="combat-result" aria-live="polite"></output>
         </fieldset>
       </section>
+
+      <section class="body" id="abilities" hidden>
+        <fieldset>
+          <legend>การโจมตีและสถานะ</legend>
+          <div class="fields three">
+            <div class="field"><span class="field-label">รูปแบบการโจมตี</span><div class="combo" data-field="attackType"></div></div>
+            <div class="field"><span class="field-label">สถานะเมื่อโจมตีโดน</span><div class="combo" data-field="status"></div></div>
+            <label>โอกาสติดพื้นฐาน (%)<input name="statusChance" type="number" min="0" max="100" required></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>สกิลมอนสเตอร์ <small id="skill-count"></small></legend>
+          <table class="table skills">
+            <thead><tr><th>#</th><th>สกิล</th><th>Lv</th><th>โอกาส %</th><th>เงื่อนไข</th><th>คูลดาวน์ (วิ)</th><th></th></tr></thead>
+            <tbody id="skill-rows"></tbody>
+          </table>
+        </fieldset>
+        <fieldset>
+          <legend>Monster AI</legend>
+          <div class="ai-grid" id="ai-flags"></div>
+        </fieldset>
+      </section>
+
       <section class="body" id="rewards" hidden>
-        <div class="fields reward-stats">
+        <div class="fields four">
           <label>Base EXP<input name="base" type="number" min="0" required></label>
           <label>Job EXP<input name="job" type="number" min="0" required></label>
           <label>Bytes ต่ำสุด<input name="byteMin" type="number" min="0" required></label>
           <label>Bytes สูงสุด<input name="byteMax" type="number" min="0" required></label>
         </div>
-        <div class="roll"><button type="button" id="roll-bytes">ลองสุ่ม Bytes</button><output id="bytes-result" aria-live="polite"></output></div>
-        <h3>ไอเท็มดรอป</h3><div class="drop-grid" id="drops"></div>
+        <div class="actions-row"><button type="button" id="roll-bytes">ลองสุ่ม Bytes</button><output id="bytes-result" aria-live="polite"></output></div>
+        <h3 style="margin-top:12px">ไอเท็มดรอป</h3>
+        <table class="table drops">
+          <thead><tr><th>ไอเท็ม</th><th>ประเภท</th><th>อัตรา %</th><th>จำนวน</th><th>ออปชันสุ่ม</th><th></th></tr></thead>
+          <tbody id="drop-rows"></tbody>
+        </table>
+        <div class="drop-actions"><button type="button" id="add-drop">＋ เพิ่มไอเท็มดรอป</button><small id="drop-sum"></small></div>
       </section>
+
       <section class="body" id="spawns" hidden>
         <div class="spawn-layout">
-          <div><h3 id="map-name">Gadolinium Field 01</h3><p class="hint" id="spawn-mode"></p><canvas id="map" width="560" height="378" aria-label="ผังสนามสำหรับวางจุดเกิด"></canvas></div>
+          <div><h3 id="map-name"></h3><p class="hint" id="spawn-mode"></p><canvas id="map" width="560" height="378" aria-label="ผังแมพสำหรับวางจุดเกิด"></canvas></div>
           <div class="spawn-side">
-            <div class="coordinates"><label>จำนวนปกติ<input name="normalCount" type="number" min="0" required></label><label>จำนวน Elite<input name="eliteCount" type="number" min="0" required></label></div>
-            <div class="coordinates three"><label>ประเภท<select id="spawn-kind"><option value="nests">ปกติ</option><option value="eliteNests">Elite</option></select></label><label>X<input id="spawn-x" type="number" min="1" max="78.9" step=".1" value="39.5"></label><label>Y<input id="spawn-y" type="number" min="1" max="52.9" step=".1" value="8"></label></div>
+            <label>จำนวนตัว<input name="count" type="number" min="0" required></label>
+            <div class="coordinates"><label>X<input id="spawn-x" type="number" min="1" step=".1" value="39.5"></label><label>Y<input id="spawn-y" type="number" min="1" step=".1" value="8"></label></div>
             <div class="coordinates"><button id="add-spawn" type="button">＋ พิกัด</button><button id="roll-spawns" type="button">ลองสุ่มจุดเกิด</button></div>
             <div id="spawn-rows" aria-label="รายการจุดเกิด"></div>
-            <div class="pager" id="spawn-pages" hidden><button type="button" aria-label="พิกัดหน้าก่อน">‹</button><small></small><button type="button" aria-label="พิกัดหน้าถัดไป">›</button></div>
           </div>
         </div>
       </section>
@@ -274,75 +322,98 @@
     </form>
   </div>
 </main>
+
+<dialog id="picker" aria-labelledby="picker-title">
+  <div class="picker">
+    <div class="picker-head">
+      <div class="picker-title"><b id="picker-title">เลือกไอเท็มดรอป</b><button type="button" id="close-picker" aria-label="ปิด">✕</button></div>
+      <input type="search" id="item-search" placeholder="ค้นหาชื่อหรือ ID" aria-label="ค้นหาไอเท็ม">
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="results" id="results"></div>
+    <div class="picker-foot" id="picker-foot"></div>
+  </div>
+</dialog>
+
 <script src="../dist/world.js"></script>
 <script src="../dist/monsters.js"></script>
+<script src="../dist/equipment-items.js"></script>
 <script>
-  const editor = document.querySelector('#editor');
-  const search = document.querySelector('#search');
-  const roster = document.querySelector('#roster');
-  const feedback = document.querySelector('#feedback');
-  const sprite = document.querySelector('#sprite');
-  const mapCanvas = document.querySelector('#map');
-  const spawnKind = document.querySelector('#spawn-kind');
-  const spawnX = document.querySelector('#spawn-x');
-  const spawnY = document.querySelector('#spawn-y');
-  const storageKey = 'reo-monster-studio-draft-v1';
-  const names = {
-    'web-jelly': ['วุ้นใยตาเดียว', 'One-eyed Web Jelly', '単眼ウェブゼリー'], sporecap: ['เห็ดเดินได้', 'Sporecap', 'スポアキャップ'],
-    'ring-crawler': ['ตัวคลานเกราะวงแหวน', 'Ring Crawler', 'リングクローラー'], 'drift-ray': ['กระเบนลอย', 'Drift Ray', 'ドリフトレイ'],
-  };
-  const statuses = { '': 'ไม่มีสถานะ', burn: 'ไฟไหม้', poison: 'ติดพิษ', stun: 'มึนงง', petrify: 'แข็งเป็นหิน', chill: 'เย็นจัด', curse: 'โดนสาป' };
-  const kinds = { nests: 'ปกติ', eliteNests: 'Elite' };
-  const countField = { nests: 'normalCount', eliteNests: 'eliteCount' };
+  const $ = selector => document.querySelector(selector);
+  const editor = $('#editor');
+  const search = $('#search');
+  const tree = $('#tree');
+  const feedback = $('#feedback');
+  const sprite = $('#sprite');
+  const mapCanvas = $('#map');
+  const spawnX = $('#spawn-x');
+  const spawnY = $('#spawn-y');
+  const storageKey = 'reo-monster-studio-draft-v2';
+  const editorialArt = '../dist/sprites/editorial/';
+  const lootArt = editorialArt + 'loot/';
   const baseHitChance = 80;
   const minHitChance = 5;
-  const primaryStats = ['str', 'agi', 'vit', 'int', 'dex', 'luk'];
-  const flags = ['aggressive', 'looter', 'runAway', 'immobile'];
-  const numericFields = [...primaryStats, 'level', 'hp', 'def', 'mdef', 'range', 'attack', 'matk', 'base', 'job', 'byteMin', 'byteMax',
-    'statusChance', 'eliteStatusChance', 'normalCount', 'eliteCount'];
-  const textFields = ['nameTh', 'nameEn', 'nameJa', 'id', 'race', 'size', 'element', 'attackType', 'status', 'eliteStatus', 'artFacing', 'map'];
-  const lootArt = '../dist/sprites/editorial/loot/';
-  const items = [
-    ['', 'ไม่มีไอเท็ม'], ['jelly-thread', 'เส้นใยวุ้น', lootArt + 'jelly-thread.png'],
-    ['spore-cap', 'หมวกสปอร์', lootArt + 'spore-cap.png'], ['ring-fragment', 'เศษเกราะวงแหวน', lootArt + 'ring-fragment.png'],
-    ['drift-membrane', 'เยื่อกระเบนลอย', lootArt + 'drift-membrane.png'],
-    // Path to The Great. The fourth value is the item category that picks the rare-drop glow (artifact = purple, usable = green).
-    ['crag-claw', 'กรงเล็บหมีน้ำ', lootArt + 'crag-claw.png'], ['crag-shell', 'เกล็ดเปลือกผา', lootArt + 'crag-shell.png'],
-    ['orbit-key', 'กุญแจวงโคจร', lootArt + 'orbit-key.png', 'artifact'], ['pore-frustule', 'เปลือกรูพรุน', lootArt + 'pore-frustule.png'],
-    ['glass-sliver', 'เสี้ยนแก้วไดอะตอม', lootArt + 'glass-sliver.png'], ['star-cube', 'ลูกบาศก์ดารา', lootArt + 'star-cube.png', 'artifact'],
-    ['eyespot-cyst', 'จุดตาแดง', lootArt + 'eyespot-cyst.png'], ['flagellum-strand', 'แส้ยูกลีนา', lootArt + 'flagellum-strand.png'],
-    ['galaxy-vial', 'ขวดดาราจักร', lootArt + 'galaxy-vial.png', 'usable'], ['coil-sprout', 'ก้านขดอ่อน', lootArt + 'coil-sprout.png'],
-    ['cilia-crown', 'มงกุฎขนซีเลีย', lootArt + 'cilia-crown.png'], ['eclipse-amulet', 'เครื่องรางสุริยคราส', lootArt + 'eclipse-amulet.png', 'artifact'],
-    ['mock-crystal', 'ผลึกแร่ (ตัวอย่าง)', '../dist/sprites/crystal.png'],
-  ];
-  // Items the game can already drop (they have loot art and names in the game).
-  const gameItems = new Set(items.filter(([id, , art]) => art?.startsWith(lootArt)).map(([id]) => id));
-  const itemCategory = new Map(items.filter(item => item[3]).map(([id, , , category]) => [id, category]));
-  const dropSlots = 5;
-  // Spawn checks use the map the monster lives on (Field 01 unless `map` says otherwise).
-  const monsterMap = monster => huntMaps.find(map => map.id === monster?.map) ?? field;
-  const blockedCells = new Map(huntMaps.map(map => [map.id, new Set(mapProps(map).filter(prop => prop.blocks).map(({x, y}) => `${x},${y}`))]));
   const randomSpawnClearance = 5; // Same as portalSpawnClearance in dist/combat.js.
-  const catalogPages = document.querySelector('#catalog-pages');
-  const spawnPages = document.querySelector('#spawn-pages');
-  const monsterSelect = document.querySelector('#monster-select');
-  const dropGrid = document.querySelector('#drops');
-  const bytesResult = document.querySelector('#bytes-result');
+  const primaryStats = ['str', 'agi', 'vit', 'int', 'dex', 'luk'];
+  const flags = ['aggressive', 'castSensor', 'looter', 'runAway', 'immobile'];
+  const flagInfo = {
+    aggressive: ['Aggressive', 'ไล่ผู้เล่นเองเมื่อเข้าระยะตรวจจับและมีทางโล่ง'],
+    castSensor: ['Cast Sensor', 'วิ่งเข้าหาผู้ที่เริ่มร่ายสกิลใส่ตัวนี้ทันที (มีผลเมื่อเกมมีสกิลร่าย)'],
+    looter: ['Looter', 'ขโมยไอเท็มบนพื้นภายใน 6 ช่องในเขตรัง'],
+    runAway: ['Run-away', 'HP ต่ำกว่าครึ่งจะหยุดโจมตีและถอยหนี'],
+    immobile: ['Immobile', 'ไม่เดินเลย แต่ยังโจมตีผู้เล่นที่อยู่ในระยะ'],
+  };
+  const numericFields = [...primaryStats, 'level', 'hp', 'def', 'mdef', 'range', 'attack', 'matk', 'statusChance', 'base', 'job', 'byteMin', 'byteMax', 'count'];
+  const textFields = ['nameTh', 'nameEn', 'nameJa', 'id'];
+  const statuses = { '': 'ไม่มีสถานะ', burn: 'ไฟไหม้', poison: 'ติดพิษ', stun: 'มึนงง', petrify: 'แข็งเป็นหิน', chill: 'เย็นจัด', curse: 'โดนสาป' };
+  const attackTypes = { melee: 'ประชิด (Melee)', ranged: 'ระยะไกล (Ranged)', magic: 'เวท (Magic)' };
+  const races = ['Formless', 'Undead', 'Brute', 'Plant', 'Insect', 'Fish', 'Demon', 'Demi-Human', 'Angel', 'Dragon'];
+  const sizes = ['Small', 'Medium', 'Large'];
+  const elements = ['Neutral', 'Fire', 'Water', 'Earth', 'Wind', 'Poison', 'Dark', 'Holy', 'Ghost'];
+  // Monster skills are stored for the coming skill system; the game does not use them yet.
+  const skillSlots = 10;
+  const monsterSkills = {
+    bash: 'Bash', 'fire-bolt': 'Fire Bolt', 'cold-bolt': 'Cold Bolt', 'wind-blade': 'Wind Blade', 'stone-curse': 'Stone Curse',
+    'poison-spit': 'Poison Spit', 'stun-strike': 'Stun Strike', 'sand-burst': 'Sand Burst', 'chill-breath': 'Chill Breath', 'curse-gaze': 'Curse Gaze',
+    heal: 'Heal', quicken: 'Quicken', 'stone-skin': 'Stone Skin', 'summon-slaves': 'Summon Slaves', 'call-minions': 'Call Minions',
+    teleport: 'Teleport', hiding: 'Hiding', earthquake: 'Earthquake', 'meteor-fall': 'Meteor Fall',
+  };
+  const skillConditions = {
+    always: 'ตลอดเวลาขณะสู้', sight: 'เมื่อเห็นผู้เล่น', chase: 'ขณะไล่ตาม', hp50: 'HP ต่ำกว่า 50%', hp25: 'HP ต่ำกว่า 25%',
+    casted: 'เมื่อถูกร่ายสกิลใส่', ally: 'เมื่อพวกเดียวกันถูกโจมตี', idle: 'ขณะเดินเล่น', dead: 'ตอนตาย',
+  };
+  const categories = { etc: 'เบ็ดเตล็ด', usable: 'ของใช้', equipment: 'อุปกรณ์', artifact: 'อาร์ติแฟกต์', card: 'การ์ด' };
+  // Random stat options belong to the item (Item DB option sets); a drop only says whether to use them.
+  const dropOptions = { item: 'ตามไอเท็ม', none: 'ไม่มีออปชัน' };
+  // Items the game can drop today: they have loot art in sprites/editorial/loot and names in profile.js.
+  const lootItems = [
+    ['jelly-thread', 'เส้นใยวุ้น'], ['spore-cap', 'หมวกสปอร์'], ['ring-fragment', 'เศษเกราะวงแหวน'], ['drift-membrane', 'เยื่อกระเบนลอย'],
+    ['crag-claw', 'กรงเล็บหมีน้ำ'], ['crag-shell', 'เกล็ดเปลือกผา'], ['orbit-key', 'กุญแจวงโคจร', 'artifact'],
+    ['pore-frustule', 'เปลือกรูพรุน'], ['glass-sliver', 'เสี้ยนแก้วไดอะตอม'], ['star-cube', 'ลูกบาศก์ดารา', 'artifact'],
+    ['eyespot-cyst', 'จุดตาแดง'], ['flagellum-strand', 'แส้ยูกลีนา'], ['galaxy-vial', 'ขวดดาราจักร', 'usable'],
+    ['coil-sprout', 'ก้านขดอ่อน'], ['cilia-crown', 'มงกุฎขนซีเลีย'], ['eclipse-amulet', 'เครื่องรางสุริยคราส', 'artifact'],
+  ].map(([id, name, category = 'etc']) => ({ id, name, category, icon: lootArt + id + '.png', droppable: true }));
+  // Equipment is listed so the picker is ready for it, but the game cannot drop equipment yet.
+  const slotNames = { weapon: 'อาวุธ', headgear: 'หมวก', aboveBody: 'ผ้าคลุม', aura: 'ออร่า', facialDecor: 'ของแต่งหน้า', necklace: 'สร้อยคอ',
+    bodyArmor: 'ชุดเกราะ', shield: 'โล่', trouser: 'กางเกง', footgear: 'รองเท้า', leftRing: 'แหวนซ้าย', rightRing: 'แหวนขวา',
+    leftBracelet: 'กำไลซ้าย', rightBracelet: 'กำไลขวา' };
+  const equipmentEntries = [...equipmentItemCatalog.values()].map(item => ({
+    id: item.id, category: 'equipment', equipment: item, droppable: false,
+    name: `${item.slot === 'weapon' ? item.family : slotNames[item.slot] ?? item.slot} Lv.${item.level} ${'★'.repeat(item.tier)} · ${item.job}`,
+  }));
+  const items = [...lootItems, ...equipmentEntries];
+  const itemById = new Map(items.map(item => [item.id, item]));
+  const pickerLimit = 120;
 
   function defaults(monster = {}) {
-    const magic = monster.attackType === 'magic';
     return {
-      id: '', nameTh: '', nameEn: '', nameJa: names[monster.sourceArt || monster.id]?.[2] ?? '',
-      race: '', size: '', element: 'Neutral', attackType: 'melee', level: 1, artFacing: 'right', map: field.id,
+      id: '', nameTh: '', nameEn: '', nameJa: '', artFacing: 'right', map: field.id, elite: false, family: '',
+      race: '', size: '', element: 'Neutral', level: 1, attackType: 'melee',
       ...Object.fromEntries(primaryStats.map(stat => [stat, 1])),
-      hp: 20, def: 0, mdef: 0, range: ({melee: 2, ranged: 9, magic: 7})[monster.attackType] ?? 2,
-      attack: magic ? 0 : (monster.damage ?? 3), matk: magic ? (monster.damage ?? 3) : 0,
-      base: 0, job: 0, byteMin: monster.byte ?? 0, byteMax: monster.byte ?? 0,
-      status: '', eliteStatus: '', statusChance: 25, eliteStatusChance: 25,
+      hp: 20, def: 0, mdef: 0, range: 2, attack: 3, matk: 0, status: '', statusChance: 25,
       ...Object.fromEntries(flags.map(flag => [flag, false])),
-      normalCount: monster.nests?.length || 1, eliteCount: monster.eliteNests?.length ?? 0, nests: [], eliteNests: [],
-      drops: Array.from({length: dropSlots}, (_, i) => i === 0 ? (monster.loot ?? '') : ''),
-      dropRates: Array.from({length: dropSlots}, (_, i) => i === 0 && monster.loot ? 100 : 0),
+      skills: [], base: 0, job: 0, byteMin: 0, byteMax: 0, drops: [], count: 1, nests: [],
+      art: '', sourceArt: '',
       ...monster,
     };
   }
@@ -351,228 +422,523 @@
   try { stored = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
   const drafts = new Map(Object.entries(stored).map(([id, monster]) => [id, defaults(monster)]));
   const pending = new Map();
-  // monsters.js keeps drops as [{id, rate}]; the editor works with two parallel 5-slot lists.
-  const padSlots = (list, empty) => Array.from({length: dropSlots}, (_, i) => list[i] ?? empty);
-  const originals = new Map(species.map(({names: saved, drops: table, ...monster}) => {
-    const [nameTh, nameEn, nameJa = ''] = names[monster.id] ?? [monster.id, monster.id];
-    const dropTable = Array.isArray(table) && typeof table[0] === 'object'
-      ? { drops: padSlots(table.map(({id}) => id), ''), dropRates: padSlots(table.map(({rate}) => rate), 0) } : {};
-    return [monster.id, defaults({ nameTh, nameEn, nameJa, ...saved, ...monster, ...dropTable, sourceArt: monster.id, status: monster.status ?? '',
-      eliteStatus: monster.eliteStatus ?? monster.status ?? '' })];
-  }));
+  // Records from monsters.js are keyed by their ID; Elites point at their normal kind's key with `family`.
+  const originals = new Map(species.map(({ names, damage, ...monster }) => [monster.id, defaults({
+    ...names, ...monster, family: monster.elite ? monster.family : '', status: monster.status ?? '', sourceArt: monster.id,
+    drops: (monster.drops ?? []).map(({ category, ...drop }) => ({ min: 1, max: 1, ...drop })),
+    skills: monster.skills ?? [],
+  })]));
   let key;
   let working;
-  let variant = 'normal';
-  let catalogPage = 0;
-  let spawnPage = 0;
   let randomSpawns = [];
+  let recentItems = [];
+  let pickerRow = null;
+  let pickerFilter = 'all';
+  const closedGroups = new Set();
 
-  for (const element of Object.keys(elementSymbols)) editor.elements.element.add(new Option(element, element));
-  for (const map of huntMaps) editor.elements.map.add(new Option(map.name, map.id));
-  for (const [name, values] of Object.entries({
-    race: ['Formless', 'Undead', 'Brute', 'Plant', 'Insect', 'Fish', 'Demon', 'Demi-Human', 'Angel', 'Dragon'],
-    size: ['Small', 'Medium', 'Large'],
-  })) {
-    editor.elements[name].add(new Option('ยังไม่ระบุ', ''));
-    values.forEach(value => editor.elements[name].add(new Option(value, value)));
-  }
   for (const stat of primaryStats) {
     const label = document.createElement('label');
     label.append(stat.toUpperCase());
     const input = document.createElement('input');
-    input.type = 'number';
-    input.name = stat;
-    input.min = 1;
-    input.required = true;
+    Object.assign(input, { type: 'number', name: stat, min: 1, required: true });
     label.append(input);
-    document.querySelector('#primary-fields').append(label);
-  }
-  for (const name of ['status', 'eliteStatus']) {
-    for (const [value, label] of Object.entries(statuses)) editor.elements[name].add(new Option(label, value));
+    $('#primary-fields').append(label);
   }
 
-  function allMonsters() { return new Map([...originals, ...drafts, ...pending]); }
+  const allMonsters = () => new Map([...originals, ...drafts, ...pending]);
+  const title = monster => monster.nameEn || monster.nameTh || monster.id || 'มอนสเตอร์ใหม่';
+  // An area whose only map shares its name (Path to the Great) skips the map level; Gadolinium Field keeps Field 01.
+  const flatArea = area => area.maps.length === 1 && area.maps[0].label.toLowerCase() === area.name.toLowerCase();
+  const mapChoices = () => mapAreas.flatMap(area => area.maps.map(map => [map.id, flatArea(area) ? area.name : `${area.name} › ${map.label}`]));
+  const mapLabel = id => mapChoices().find(([mapId]) => mapId === id)?.[1] ?? id;
+  const monsterMap = monster => huntMaps.find(map => map.id === monster?.map) ?? field;
+  const blockedCells = new Map(huntMaps.map(map => [map.id, new Set(mapProps(map).filter(prop => prop.blocks).map(({ x, y }) => `${x},${y}`))]));
 
   function say(message, error = false) {
     feedback.textContent = message;
     feedback.dataset.error = String(error);
   }
 
-  function artFor(monster, type) {
-    return monster[type + 'Art'] || (monster.sourceArt ? '../dist/sprites/editorial/' + monster.sourceArt + (type === 'elite' ? '-elite' : '') + '.png' : '');
+  function artFor(monster) {
+    return monster.art || (monster.sourceArt ? editorialArt + monster.sourceArt + '.png' : '');
   }
 
-  function pageItems(items, pager, page, size) {
-    const last = Math.max(0, Math.ceil(items.length / size) - 1);
-    const current = Math.max(0, Math.min(last, page));
-    pager.hidden = last === 0;
-    pager.firstElementChild.disabled = current === 0;
-    pager.lastElementChild.disabled = current === last;
-    pager.querySelector('small').textContent = `${current + 1} / ${last + 1}`;
-    return { current, items: items.slice(current * size, (current + 1) * size) };
+  // ---------- Dropdown ----------
+  function combo(box, options, value, onChange, { disabled = false, label = '' } = {}) {
+    const selected = options.find(([optionValue]) => optionValue === value);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'combo-toggle';
+    toggle.disabled = disabled;
+    toggle.setAttribute('aria-haspopup', 'listbox');
+    toggle.setAttribute('aria-expanded', 'false');
+    if (label) toggle.setAttribute('aria-label', `${label}: ${selected?.[1] ?? '—'}`);
+    const text = document.createElement('span');
+    text.textContent = selected?.[1] ?? '—';
+    toggle.append(text);
+    const list = document.createElement('ul');
+    list.setAttribute('role', 'listbox');
+    list.hidden = true;
+    for (const [optionValue, optionLabel] of options) {
+      const item = document.createElement('li');
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(optionValue === value));
+      option.textContent = optionLabel;
+      option.addEventListener('click', () => {
+        closeCombos();
+        toggle.focus();
+        if (optionValue !== value) onChange(optionValue);
+      });
+      item.append(option);
+      list.append(item);
+    }
+    toggle.addEventListener('click', () => {
+      const opening = list.hidden;
+      closeCombos();
+      if (!opening) return;
+      // Open upward when there is no room below.
+      const below = innerHeight - toggle.getBoundingClientRect().bottom;
+      box.classList.toggle('up', below < 230);
+      list.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    });
+    box.replaceChildren(toggle, list);
+  }
+  function closeCombos() {
+    document.querySelectorAll('.combo ul:not([hidden])').forEach(list => {
+      list.hidden = true;
+      list.previousElementSibling.setAttribute('aria-expanded', 'false');
+    });
+  }
+  document.addEventListener('click', event => { if (!event.target.closest('.combo')) closeCombos(); });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const open = document.querySelector('.combo ul:not([hidden])');
+    if (open) { closeCombos(); open.previousElementSibling.focus(); }
+  });
+
+  const fieldOptions = {
+    artFacing: () => [['right', 'ขวา'], ['left', 'ซ้าย']],
+    race: () => [['', 'ยังไม่ระบุ'], ...races.map(value => [value, value])],
+    size: () => [['', 'ยังไม่ระบุ'], ...sizes.map(value => [value, value])],
+    element: () => elements.map(value => [value, value]),
+    map: mapChoices,
+    family: () => [['', '— เลือกตัวปกติ —'], ...[...allMonsters()].filter(([, monster]) => !monster.elite).map(([entryKey, monster]) => [entryKey, `${title(monster)} (${monster.id})`])],
+    attackType: () => Object.entries(attackTypes),
+    status: () => Object.entries(statuses),
+  };
+  const fieldLabels = { artFacing: 'ภาพหันไปทาง', race: 'Races', size: 'Sizes', element: 'Elements', map: 'แมพที่อาศัย', family: 'ตัวปกติของสายพันธุ์', attackType: 'รูปแบบการโจมตี', status: 'สถานะ' };
+
+  function renderCombos() {
+    document.querySelectorAll('[data-field]').forEach(box => {
+      const name = box.dataset.field;
+      combo(box, fieldOptions[name](), working[name], value => {
+        working[name] = value;
+        if (name === 'map') {
+          randomSpawns = [];
+          if (working.nests.length) say('ย้ายแมพแล้ว ตรวจจุดเกิดที่วางไว้ในแท็บจุดเกิดอีกครั้ง');
+        }
+        edited();
+        renderCombos();
+        renderSpawns();
+      }, { disabled: name === 'family' && !working.elite, label: fieldLabels[name] });
+    });
   }
 
-  function renderRoster() {
+  // ---------- Tree ----------
+  function renderTree() {
     const query = search.value.trim().toLowerCase();
     const list = [...allMonsters()];
-    monsterSelect.replaceChildren(...list.map(([id, m]) => new Option(m.nameEn || m.nameTh || 'มอนสเตอร์ใหม่', id, false, id === key)));
-    const matching = list.filter(([, m]) => `${m.nameTh} ${m.nameEn} ${m.nameJa} ${m.id}`.toLowerCase().includes(query));
-    const page = pageItems(matching, catalogPages, catalogPage, 5);
-    catalogPage = page.current;
-    roster.replaceChildren();
-    for (const [entryKey, monster] of page.items) {
+    const matches = monster => !query || `${monster.nameTh} ${monster.nameEn} ${monster.nameJa} ${monster.id}`.toLowerCase().includes(query);
+    const entry = ([entryKey, monster]) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'entry';
+      button.className = 'entry' + (monster.elite ? ' is-elite' : '') + (pending.has(entryKey) ? ' is-pending' : '');
       button.setAttribute('aria-pressed', String(entryKey === key));
-      const image = document.createElement(artFor(monster, 'normal') ? 'img' : 'span');
+      const art = artFor(monster);
+      const image = document.createElement(art ? 'img' : 'span');
       image.className = 'thumb';
-      if (image instanceof HTMLImageElement) { image.src = artFor(monster, 'normal'); image.alt = ''; }
+      if (art) { image.src = art; image.alt = ''; }
       const caption = document.createElement('span');
-      const title = document.createElement('b');
-      title.textContent = monster.nameEn || monster.nameTh || 'มอนสเตอร์ใหม่';
+      const name = document.createElement('b');
+      if (monster.elite) {
+        const tag = document.createElement('span');
+        tag.className = 'elite-tag';
+        tag.textContent = 'Elite ';
+        name.append(tag);
+      }
+      name.append(title(monster));
       const detail = document.createElement('small');
-      detail.textContent = `Lv. ${monster.level || '—'} · ${monster.element}`;
-      caption.append(title, detail);
+      detail.textContent = `Lv. ${monster.level || '—'} · ${monster.element} · ${monster.count || 0} ตัว`;
+      caption.append(name, detail);
       button.append(image, caption);
       button.addEventListener('click', () => openMonster(entryKey));
-      roster.append(button);
-    }
-    const count = list.reduce((sum, [, m]) => sum + (m.normalCount || 0) + (m.eliteCount || 0), 0);
-    document.querySelector('#count').textContent = `${list.length} สายพันธุ์ · ${count} ตัว${!matching.length ? ' · ไม่พบชื่อที่ค้นหา' : ''}`;
+      return button;
+    };
+    const monstersOn = mapId => {
+      const normals = list.filter(([, monster]) => !monster.elite && monster.map === mapId);
+      const placed = new Set();
+      const rows = [];
+      for (const normal of normals) {
+        const elites = list.filter(([, monster]) => monster.elite && monster.family === normal[0]);
+        const group = [normal, ...elites.filter(([, monster]) => monster.map === mapId)];
+        elites.forEach(([eliteKey]) => placed.add(eliteKey));
+        if (group.some(([, monster]) => matches(monster))) rows.push(...group);
+      }
+      // Elites whose normal kind is missing or lives on another map.
+      for (const orphan of list.filter(([orphanKey, monster]) => monster.elite && monster.map === mapId && (!placed.has(orphanKey) || !normals.some(([normalKey]) => normalKey === monster.family)))) {
+        if (!rows.includes(orphan) && matches(orphan[1])) rows.push(orphan);
+      }
+      return rows;
+    };
+    const group = (className, id, heading, rows, children = null) => {
+      const details = document.createElement('details');
+      details.className = className;
+      details.open = Boolean(query) || !closedGroups.has(id);
+      details.addEventListener('toggle', () => { if (!query) details.open ? closedGroups.delete(id) : closedGroups.add(id); });
+      const summary = document.createElement('summary');
+      const total = document.createElement('small');
+      total.textContent = rows;
+      summary.append(heading, total);
+      details.append(summary);
+      if (children) details.append(children);
+      return details;
+    };
+    const monsterList = rows => {
+      const box = document.createElement('div');
+      box.className = 'monsters';
+      if (rows.length) box.append(...rows.map(entry));
+      else {
+        const none = document.createElement('small');
+        none.className = 'empty-map';
+        none.textContent = query ? 'ไม่พบชื่อที่ค้นหา' : 'ยังไม่มีมอน';
+        box.append(none);
+      }
+      return box;
+    };
+    tree.replaceChildren(...mapAreas.map(area => {
+      const total = list.filter(([, monster]) => area.maps.some(map => map.id === monster.map)).length;
+      if (flatArea(area)) return group('area', area.id, area.name, total, monsterList(monstersOn(area.maps[0].id)));
+      const maps = document.createElement('div');
+      maps.append(...area.maps.map(map => group('map', map.id, map.label,
+        list.filter(([, monster]) => monster.map === map.id).length, monsterList(monstersOn(map.id)))));
+      return group('area', area.id, area.name, total, maps);
+    }));
+    const count = list.reduce((sum, [, monster]) => sum + (monster.count || 0), 0);
+    $('#count').textContent = `${list.length} รายการ · ${list.filter(([, m]) => m.elite).length} Elite · ${count} ตัวในเกม`;
   }
 
+  // ---------- Editor ----------
   function showSection(id) {
     document.querySelectorAll('[data-section]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.section === id));
       document.getElementById(button.dataset.section).hidden = button.dataset.section !== id;
     });
+    closeCombos();
     if (id === 'spawns') renderSpawns();
   }
 
   function openMonster(nextKey) {
     key = nextKey;
     working = structuredClone(allMonsters().get(key));
-    variant = 'normal';
-    spawnPage = 0;
     randomSpawns = [];
     for (const name of [...numericFields, ...textFields]) editor.elements[name].value = working[name] ?? '';
-    for (const flag of flags) editor.elements[flag].checked = Boolean(working[flag]);
-    document.querySelector('#art').value = '';
-    bytesResult.value = '';
+    $('#art').value = '';
+    $('#bytes-result').value = '';
     say('');
-    showSection('basic');
+    renderAll();
+  }
+
+  function renderAll() {
     renderHeader();
-    renderRoster();
+    renderCombos();
     renderRatings();
+    renderAbilities();
     renderDrops();
+    renderSpawns();
+    renderTree();
   }
 
   function renderHeader() {
-    document.querySelector('#editor-name').textContent = working.nameEn || working.nameTh || 'มอนสเตอร์ใหม่';
-    document.querySelector('#profile-name').textContent = working.nameTh || working.nameEn || 'ภาพตัวอย่าง';
-    document.querySelector('#editor-meta').textContent = `Lv. ${working.level || '—'} · ${working.element} · ${working.normalCount || 0} ปกติ / ${working.eliteCount || 0} Elite`;
-    const image = artFor(working, variant);
+    const elite = Boolean(working.elite);
+    $('#editor-name').textContent = (elite ? 'Elite ' : '') + title(working);
+    $('#editor-meta').textContent = `${working.id || 'ยังไม่มี ID'} · ${mapLabel(working.map)}`;
+    $('#profile-name').textContent = working.nameTh || working.nameEn || 'ภาพตัวอย่าง';
+    $('#profile-meta').textContent = `${working.nameEn || '—'} · Lv. ${working.level || '—'}`;
+    $('#profile-badge').textContent = elite ? '✦ Elite' : 'ตัวปกติ';
+    $('#profile-badge').className = 'badge' + (elite ? ' elite' : '');
+    $('#stage').classList.toggle('elite', elite);
+    const image = artFor(working);
     if (image) sprite.src = image;
     else sprite.removeAttribute('src');
     sprite.hidden = !image;
-    document.querySelector('#empty-sprite').hidden = Boolean(image);
-    document.querySelectorAll('[data-variant]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.variant === variant)));
+    $('#empty-sprite').hidden = Boolean(image);
+    const damage = working.attackType === 'magic' ? working.matk : working.attack;
+    $('#facts').replaceChildren(...[['HP', working.hp], ['ดาเมจ', damage], ['ธาตุ', working.element], ['จำนวน', `${working.count || 0} ตัว`]].map(([name, value]) => {
+      const fact = document.createElement('div');
+      const strong = document.createElement('b');
+      strong.textContent = Number.isFinite(value) || typeof value === 'string' ? value : '—';
+      fact.append(name, strong);
+      return fact;
+    }));
+    document.querySelectorAll('#rank button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.rank === (elite ? 'elite' : 'normal'))));
+    $('#make-elite').hidden = elite;
+    const eliteCount = [...allMonsters()].filter(([, monster]) => monster.elite && monster.family === key).length;
+    $('#elite-note').textContent = elite
+      ? 'Elite ใช้ค่าทั้งหมดของตัวเอง เกมใช้ระดับนี้แค่กับป้าย วงสีทอง ขนาดภาพ และเสียงเตือน'
+      : eliteCount ? `มี Elite ของสายพันธุ์นี้ ${eliteCount} รายการ` : 'คัดลอกค่าตัวนี้เป็น Elite ใหม่ (HP ×2.45, ดาเมจ ×2, Base EXP ×3, Job EXP ×2, Bytes ×3, ดรอป ×2)';
   }
 
   function renderRatings() {
-    if (!working) return;
-    const level = document.querySelector('#player-level');
-    const dex = document.querySelector('#player-dex');
-    const agi = document.querySelector('#player-agi');
     // RO-style: HIT = Lv + DEX, FLEE = Lv + AGI; chance to be hit = 80 + attacker HIT − defender FLEE.
     const monsterFlee = working.level + working.agi;
     const monsterHit = working.level + working.dex;
     const requiredHit = monsterFlee + (100 - baseHitChance);
     const requiredFlee = monsterHit + (baseHitChance - minHitChance);
-    document.querySelector('#required-hit').value = Number.isSafeInteger(requiredHit) ? `HIT ${requiredHit}` : '—';
-    document.querySelector('#required-flee').value = Number.isSafeInteger(requiredFlee) ? `FLEE ${requiredFlee}` : '—';
-    document.querySelector('#hit-note').textContent = `ตีโดน 100% · Lv ${working.level} + AGI ${working.agi} + ${100 - baseHitChance}`;
-    document.querySelector('#flee-note').textContent = `หลบ 95% · Lv ${working.level} + DEX ${working.dex} + ${baseHitChance - minHitChance}`;
+    $('#required-hit').value = Number.isSafeInteger(requiredHit) ? `HIT ${requiredHit}` : '—';
+    $('#required-flee').value = Number.isSafeInteger(requiredFlee) ? `FLEE ${requiredFlee}` : '—';
+    $('#hit-note').textContent = `ตีโดน 100% · Lv ${working.level} + AGI ${working.agi} + ${100 - baseHitChance}`;
+    $('#flee-note').textContent = `หลบ 95% · Lv ${working.level} + DEX ${working.dex} + ${baseHitChance - minHitChance}`;
+    const level = $('#player-level'), dex = $('#player-dex'), agi = $('#player-agi');
     const playerHit = level.valueAsNumber + dex.valueAsNumber;
     const playerFlee = level.valueAsNumber + agi.valueAsNumber;
     const hit = Math.max(minHitChance, Math.min(100, baseHitChance + playerHit - monsterFlee));
     const flee = 100 - Math.max(minHitChance, Math.min(100 - minHitChance, baseHitChance + monsterHit - playerFlee));
-    const result = document.querySelector('#combat-result');
-    result.value = level.validity.valid && dex.validity.valid && agi.validity.valid && Number.isFinite(hit) && Number.isFinite(flee)
+    $('#combat-result').value = level.validity.valid && dex.validity.valid && agi.validity.valid && Number.isFinite(hit) && Number.isFinite(flee)
       ? `HIT ${playerHit} → ตีโดน ${hit}% · FLEE ${playerFlee} → หลบ ${flee}%` : 'กรอก Lv, DEX และ AGI ผู้เล่นให้ถูกต้อง';
   }
 
-  function itemLabel(container, [, name, art]) {
-    const icon = document.createElement(art ? 'img' : 'span');
-    icon.className = 'item-icon';
-    if (art) { icon.src = art; icon.alt = ''; }
-    container.replaceChildren(icon, name);
+  // ---------- Abilities ----------
+  function numberCell(value, attributes) {
+    const cell = document.createElement('td');
+    const input = document.createElement('input');
+    input.type = 'number';
+    Object.assign(input, attributes);
+    input.value = value ?? '';
+    cell.append(input);
+    return cell;
+  }
+
+  function renderAbilities() {
+    const rows = $('#skill-rows');
+    rows.replaceChildren();
+    for (let i = 0; i < skillSlots; i++) {
+      const skill = working.skills[i];
+      const row = document.createElement('tr');
+      row.className = skill ? '' : 'empty';
+      const number = document.createElement('td');
+      number.textContent = i + 1;
+      const skillCell = document.createElement('td');
+      const skillBox = document.createElement('div');
+      skillBox.className = 'combo';
+      skillCell.append(skillBox);
+      combo(skillBox, [['', '— ไม่มี —'], ...Object.entries(monsterSkills)], skill?.skill ?? '', value => {
+        if (!value) working.skills.splice(i, 1);
+        else if (skill) skill.skill = value;
+        else working.skills.push({ skill: value, level: 1, chance: 5, condition: 'always', cooldown: 5 });
+        edited();
+        renderAbilities();
+      }, { label: `สกิลช่อง ${i + 1}` });
+      const conditionCell = document.createElement('td');
+      const conditionBox = document.createElement('div');
+      conditionBox.className = 'combo';
+      conditionCell.append(conditionBox);
+      combo(conditionBox, Object.entries(skillConditions), skill?.condition ?? '', value => {
+        skill.condition = value;
+        edited();
+        renderAbilities();
+      }, { disabled: !skill, label: `เงื่อนไขสกิลช่อง ${i + 1}` });
+      const remove = document.createElement('td');
+      if (skill) {
+        const button = document.createElement('button');
+        Object.assign(button, { type: 'button', className: 'remove', textContent: '×' });
+        button.setAttribute('aria-label', `ล้างสกิลช่อง ${i + 1}`);
+        button.addEventListener('click', () => { working.skills.splice(i, 1); edited(); renderAbilities(); });
+        remove.append(button);
+      }
+      row.append(number, skillCell,
+        numberCell(skill?.level, { min: 1, max: 10, disabled: !skill, ariaLabel: `เลเวลสกิลช่อง ${i + 1}` }),
+        numberCell(skill?.chance, { min: 0, max: 100, step: 'any', disabled: !skill, ariaLabel: `โอกาสใช้สกิลช่อง ${i + 1}` }),
+        conditionCell,
+        numberCell(skill?.cooldown, { min: 0, step: 'any', disabled: !skill, ariaLabel: `คูลดาวน์สกิลช่อง ${i + 1}` }),
+        remove);
+      ['level', 'chance', 'cooldown'].forEach((field, index) => { row.querySelectorAll('input')[index].dataset.skill = `${i}:${field}`; });
+      rows.append(row);
+    }
+    $('#skill-count').textContent = `ใช้ ${working.skills.length} / ${skillSlots} ช่อง · ยังไม่มีผลในเกม`;
+    $('#ai-flags').replaceChildren(...flags.map(flag => {
+      const label = document.createElement('label');
+      label.className = 'check';
+      const input = document.createElement('input');
+      Object.assign(input, { type: 'checkbox', name: flag, checked: Boolean(working[flag]) });
+      const text = document.createElement('span');
+      const name = document.createElement('b');
+      name.textContent = flagInfo[flag][0];
+      const detail = document.createElement('small');
+      detail.textContent = flagInfo[flag][1];
+      text.append(name, detail);
+      label.append(input, text);
+      return label;
+    }));
+  }
+
+  // ---------- Drops ----------
+  const atlasImages = new Map();
+  function itemIcon(item) {
+    if (!item?.equipment) {
+      const image = document.createElement('img');
+      image.className = 'item-icon';
+      image.alt = '';
+      if (item?.icon) image.src = item.icon;
+      return image;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.className = 'item-icon';
+    const path = '../dist/' + item.equipment.atlas;
+    let atlas = atlasImages.get(path);
+    if (!atlas) { atlas = new Image(); atlas.src = path; atlasImages.set(path, atlas); }
+    const paint = () => drawEquipmentIcon(canvas, item.equipment, atlas);
+    if (atlas.complete && atlas.naturalWidth) paint();
+    else atlas.addEventListener('load', paint, { once: true });
+    return canvas;
   }
 
   function renderDrops() {
-    dropGrid.replaceChildren();
-    for (let slot = 0; slot < dropSlots; slot++) {
-      const picker = document.createElement('details');
-      picker.className = 'item-picker';
-      const summary = document.createElement('summary');
-      const selected = items.find(([id]) => id === working.drops[slot]) ?? items[0];
-      itemLabel(summary, selected);
-      summary.setAttribute('aria-label', `ดรอปช่อง ${slot + 1} · ${selected[1]}`);
-      const choices = document.createElement('div');
-      choices.className = 'choices';
-      for (const item of items) {
-        const option = document.createElement('button');
-        option.type = 'button';
-        option.setAttribute('aria-pressed', String(item === selected));
-        itemLabel(option, item);
-        option.addEventListener('click', () => {
-          working.drops[slot] = item[0];
-          edited();
-          renderDrops();
-          dropGrid.children[slot].querySelector('summary').focus();
-        });
-        choices.append(option);
+    const rows = $('#drop-rows');
+    rows.replaceChildren();
+    working.drops.forEach((drop, i) => {
+      const item = itemById.get(drop.id) ?? { id: drop.id, name: drop.id, category: 'etc' };
+      const row = document.createElement('tr');
+      const itemCell = document.createElement('td');
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.className = 'item-cell';
+      choose.setAttribute('aria-label', `เปลี่ยนไอเท็มแถว ${i + 1}: ${item.name}`);
+      const caption = document.createElement('span');
+      const id = document.createElement('small');
+      id.textContent = drop.id;
+      caption.append(item.name, id);
+      choose.append(itemIcon(item), caption);
+      choose.addEventListener('click', () => openPicker(i));
+      itemCell.append(choose);
+      const categoryCell = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = `cat cat-${item.category}`;
+      badge.textContent = categories[item.category];
+      categoryCell.append(badge);
+      const rateCell = numberCell(drop.rate, { min: 0, max: 100, step: 'any', ariaLabel: `อัตราดรอปแถว ${i + 1} (%)` });
+      rateCell.firstChild.dataset.drop = `${i}:rate`;
+      if (drop.rate > 0 && drop.rate < 1) {
+        const star = document.createElement('span');
+        star.className = 'rare';
+        star.textContent = ' ★';
+        star.title = 'ต่ำกว่า 1% เป็นของหายาก มีแสงและประกาศเมื่อเก็บได้';
+        rateCell.append(star);
       }
-      summary.addEventListener('click', () => closeDrops(picker));
-      picker.append(summary, choices);
-      const rate = document.createElement('input');
-      rate.type = 'number';
-      rate.min = 0;
-      rate.max = 100;
-      rate.step = 'any';
-      rate.className = 'drop-rate';
-      rate.value = working.dropRates[slot];
-      rate.setAttribute('aria-label', `อัตราดรอปช่อง ${slot + 1} (%)`);
-      rate.title = 'อัตราดรอป % · ต่ำกว่า 1% เป็นของหายาก มีแสงทองและประกาศ';
-      const mark = document.createElement('small');
-      const paintMark = () => { mark.textContent = rate.valueAsNumber > 0 && rate.valueAsNumber < 1 ? '★' : '%'; };
-      paintMark();
-      rate.addEventListener('input', () => {
-        working.dropRates[slot] = rate.valueAsNumber;
-        paintMark();
-        edited();
-      });
-      const row = document.createElement('div');
-      row.className = 'drop-slot';
-      row.append(picker, rate, mark);
-      dropGrid.append(row);
-    }
+      const qty = document.createElement('td');
+      qty.className = 'qty';
+      for (const [field, label] of [['min', 'ต่ำสุด'], ['max', 'สูงสุด']]) {
+        const input = document.createElement('input');
+        Object.assign(input, { type: 'number', min: 1, step: 1, value: drop[field] });
+        input.dataset.drop = `${i}:${field}`;
+        input.setAttribute('aria-label', `จำนวน${label}แถว ${i + 1}`);
+        qty.append(input);
+        if (field === 'min') qty.append('–');
+      }
+      const optionCell = document.createElement('td');
+      if (item.category === 'equipment') {
+        const box = document.createElement('div');
+        box.className = 'combo';
+        optionCell.append(box);
+        combo(box, Object.entries(dropOptions), drop.options ?? 'item', value => { drop.options = value; edited(); renderDrops(); }, { label: `ออปชันสุ่มแถว ${i + 1}` });
+      } else optionCell.innerHTML = '<small>–</small>';
+      const removeCell = document.createElement('td');
+      const remove = document.createElement('button');
+      Object.assign(remove, { type: 'button', className: 'remove', textContent: '×' });
+      remove.setAttribute('aria-label', `ลบไอเท็มแถว ${i + 1}`);
+      remove.addEventListener('click', () => { working.drops.splice(i, 1); edited(); renderDrops(); });
+      removeCell.append(remove);
+      row.append(itemCell, categoryCell, rateCell, qty, optionCell, removeCell);
+      rows.append(row);
+    });
+    if (!working.drops.length) rows.innerHTML = '<tr><td colspan="6"><small>ยังไม่มีไอเท็มดรอป</small></td></tr>';
+    $('#drop-sum').textContent = `${working.drops.length} รายการ · แต่ละแถวสุ่มแยกกัน`;
   }
 
-  function dropRatesAreValid() {
-    return working.dropRates.every(rate => Number.isFinite(rate) && rate >= 0 && rate <= 100);
+  function openPicker(row) {
+    pickerRow = row;
+    pickerFilter = 'all';
+    $('#item-search').value = '';
+    renderPicker();
+    $('#picker').showModal();
+    $('#item-search').focus();
   }
 
-  function closeDrops(except = null) {
-    dropGrid.querySelectorAll('[open]').forEach(picker => { if (picker !== except) picker.open = false; });
+  function renderPicker() {
+    const query = $('#item-search').value.trim().toLowerCase();
+    const pool = items.filter(item => (pickerFilter === 'all' || item.category === pickerFilter)
+      && (!query || item.id.includes(query) || item.name.toLowerCase().includes(query)));
+    const results = $('#results');
+    results.replaceChildren();
+    const row = item => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'result';
+      button.disabled = !item.droppable;
+      const caption = document.createElement('span');
+      const detail = document.createElement('small');
+      detail.textContent = item.droppable ? item.id : `${item.id} · รอระบบดรอปอุปกรณ์`;
+      caption.append(item.name, detail);
+      const badge = document.createElement('span');
+      badge.className = `cat cat-${item.category}`;
+      badge.textContent = categories[item.category];
+      button.append(itemIcon(item), caption, badge);
+      button.addEventListener('click', () => pickItem(item));
+      return button;
+    };
+    const heading = text => { const h = document.createElement('h3'); h.textContent = text; return h; };
+    const recent = !query && pickerFilter === 'all' ? recentItems.map(id => itemById.get(id)).filter(Boolean) : [];
+    if (recent.length) results.append(heading('ใช้ล่าสุด'), ...recent.map(row), heading('ทั้งหมด'));
+    results.append(...pool.slice(0, pickerLimit).map(row));
+    if (!pool.length) results.append(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'ไม่พบไอเท็ม' }));
+    $('#picker-foot').textContent = pool.length > pickerLimit
+      ? `แสดง ${pickerLimit} จาก ${pool.length} ชิ้น · พิมพ์ค้นหาหรือกรองประเภทเพื่อหาชิ้นที่เหลือ`
+      : `${pool.length} ชิ้น · อุปกรณ์ยังเลือกไม่ได้จนกว่าเกมจะดรอปอุปกรณ์ได้`;
+    const chips = $('#chips');
+    chips.replaceChildren(...[['all', 'ทั้งหมด'], ...Object.entries(categories)].map(([value, label]) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', String(pickerFilter === value));
+      const total = document.createElement('small');
+      total.textContent = ` ${value === 'all' ? items.length : items.filter(item => item.category === value).length}`;
+      chip.append(label, total);
+      chip.addEventListener('click', () => { pickerFilter = value; renderPicker(); });
+      return chip;
+    }));
+  }
+
+  function pickItem(item) {
+    if (pickerRow === null) working.drops.push({ id: item.id, rate: 10, min: 1, max: 1 });
+    else working.drops[pickerRow] = { ...working.drops[pickerRow], id: item.id };
+    recentItems = [item.id, ...recentItems.filter(id => id !== item.id)].slice(0, 5);
+    $('#picker').close();
+    edited();
+    renderDrops();
+  }
+
+  function dropsAreValid() {
+    return working.drops.every(({ rate, min, max }) => Number.isFinite(rate) && rate >= 0 && rate <= 100
+      && Number.isSafeInteger(min) && min >= 1 && Number.isSafeInteger(max) && max >= min);
   }
 
   function bytesAreValid() {
-    return Number.isSafeInteger(working.byteMin) && Number.isSafeInteger(working.byteMax)
-      && working.byteMin >= 0 && working.byteMax >= working.byteMin;
+    return Number.isSafeInteger(working.byteMin) && Number.isSafeInteger(working.byteMax) && working.byteMin >= 0 && working.byteMax >= working.byteMin;
   }
 
+  // ---------- Spawns ----------
   // Placed nests keep 1.8 cells from a warp; random spawns keep randomSpawnClearance, as in the game.
   function canPlaceSpawn(x, y, clearance = 1.8) {
     const map = monsterMap(working);
@@ -580,15 +946,12 @@
       && !blockedCells.get(map.id).has(`${Math.floor(x)},${Math.floor(y)}`)
       && map.portals.every(portal => Math.hypot(x - portal.x, y - portal.y) >= clearance);
   }
-
-  function randomCount(kind) {
-    return Math.max(0, (working[countField[kind]] || 0) - working[kind].length);
-  }
+  const randomCount = () => Math.max(0, (working.count || 0) - working.nests.length);
 
   function availableSpawnCells() {
-    const occupied = new Set([...working.nests, ...working.eliteNests].map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`));
-    const cells = [];
     const map = monsterMap(working);
+    const occupied = new Set(working.nests.map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`));
+    const cells = [];
     for (let y = 1; y < map.height - 1; y++) {
       for (let x = 1; x < map.width - 1; x++) {
         if (!occupied.has(`${x},${y}`) && canPlaceSpawn(x + .5, y + .5, randomSpawnClearance)) cells.push([x + .5, y + .5]);
@@ -599,27 +962,28 @@
 
   function rollSpawns() {
     const cells = availableSpawnCells();
-    const total = randomCount('nests') + randomCount('eliteNests');
+    const total = randomCount();
     if (total > cells.length) return say('จำนวนที่ต้องสุ่มเกินช่องว่างในแมพ', true);
     randomSpawns = [];
-    for (const kind of Object.keys(kinds)) {
-      for (let i = 0; i < randomCount(kind); i++) {
-        const index = Math.floor(Math.random() * cells.length);
-        randomSpawns.push({kind, point: cells[index]});
-        cells[index] = cells.at(-1);
-        cells.pop();
-      }
+    for (let i = 0; i < total; i++) {
+      const index = Math.floor(Math.random() * cells.length);
+      randomSpawns.push(cells[index]);
+      cells[index] = cells.at(-1);
+      cells.pop();
     }
     renderSpawns();
     say(total ? `สุ่มตัวอย่างแล้ว ${total} จุด` : 'ไม่มีตัวที่ต้องสุ่มตำแหน่ง');
   }
 
   function renderSpawns() {
+    if (!working || $('#spawns').hidden) return;
     const map = monsterMap(working);
     const scale = 7;
     if (mapCanvas.width !== map.width * scale) mapCanvas.width = map.width * scale;
     if (mapCanvas.height !== map.height * scale) mapCanvas.height = map.height * scale;
-    document.querySelector('#map-name').textContent = map.name;
+    $('#map-name').textContent = mapLabel(map.id);
+    spawnX.max = map.width - 1.1;
+    spawnY.max = map.height - 1.1;
     const brush = mapCanvas.getContext('2d');
     brush.setTransform(scale, 0, 0, scale, 0, 0);
     brush.fillStyle = map === field ? fieldMeadowColor : '#c7a576';
@@ -639,7 +1003,7 @@
     brush.strokeStyle = map === field ? '#b39a77' : '#e1cba0';
     brush.lineCap = 'round';
     brush.lineJoin = 'round';
-    for (const {width, points} of map.trails ?? []) {
+    for (const { width, points } of map.trails ?? []) {
       brush.beginPath();
       brush.lineWidth = width;
       brush.moveTo(...points[0]);
@@ -656,141 +1020,137 @@
     };
     for (const [recordKey, monster] of allMonsters()) {
       if (recordKey === key || monsterMap(monster) !== map) continue;
-      for (const [x, y] of [...monster.nests, ...monster.eliteNests]) dot(x, y, .32, '#82775b73');
+      for (const [x, y] of monster.nests) dot(x, y, .32, monster.elite ? '#b0782f99' : '#82775b73');
     }
     for (const portal of map.portals) dot(portal.x, portal.y, .86, '#4b8290');
-    for (const {kind, point: [x, y]} of randomSpawns) {
-      dot(x, y, .75, kind === 'nests' ? '#4f8092' : '#976d9e');
-    }
-    const rowsData = Object.keys(kinds).flatMap(kind => working[kind].map((point, i) => ({kind, point, i})));
-    const page = pageItems(rowsData, spawnPages, spawnPage, 2);
-    spawnPage = page.current;
-    document.querySelector('#spawn-mode').textContent = `ระบุ ${rowsData.length} จุด · สุ่ม ${randomCount('nests')} ปกติ / ${randomCount('eliteNests')} Elite`;
-    const rows = document.querySelector('#spawn-rows');
-    rows.replaceChildren();
-    for (const {kind, point: [x, y]} of rowsData) {
+    for (const [x, y] of randomSpawns) dot(x, y, .75, working.elite ? '#976d9e' : '#4f8092');
+    for (const [x, y] of working.nests) {
       dot(x, y, .84, '#faf0d8');
-      dot(x, y, .63, kind === 'nests' ? '#375a47' : '#aa6531');
+      dot(x, y, .63, working.elite ? '#aa6531' : '#375a47');
     }
-    for (const {kind, point: [x, y], i} of page.items) {
+    $('#spawn-mode').textContent = `วางเอง ${working.nests.length} จุด · สุ่ม ${randomCount()} ตัว`;
+    const rows = $('#spawn-rows');
+    rows.replaceChildren(...working.nests.map(([x, y], i) => {
       const row = document.createElement('div');
       row.className = 'spawn-row';
       const caption = document.createElement('small');
-      caption.textContent = `${kinds[kind]} · ${x}, ${y}`;
+      caption.textContent = `${i + 1}. ${x}, ${y}`;
       const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = '×';
-      remove.setAttribute('aria-label', `ลบจุดเกิด ${kinds[kind]} ${x}, ${y}`);
+      Object.assign(remove, { type: 'button', className: 'remove', textContent: '×' });
+      remove.setAttribute('aria-label', `ลบจุดเกิด ${x}, ${y}`);
       remove.addEventListener('click', () => {
-        working[kind].splice(i, 1);
+        working.nests.splice(i, 1);
         randomSpawns = [];
         edited();
         renderSpawns();
       });
       row.append(caption, remove);
-      rows.append(row);
-    }
+      return row;
+    }));
   }
 
   function addSpawn(x, y) {
     const map = monsterMap(working);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 1 || y < 1 || x >= map.width - 1 || y >= map.height - 1) {
-      return say('พิกัดอยู่นอกพื้นที่เดินได้', true);
-    }
-    if (!canPlaceSpawn(x, y)) {
-      return say('เลือกพิกัดที่พ้นจากสิ่งกีดขวางและวาร์ป', true);
-    }
-    if ([...working.nests, ...working.eliteNests].some(([u, v]) => Math.hypot(x - u, y - v) < .1)) {
-      return say('มีจุดเกิดของมอนตัวนี้ที่พิกัดดังกล่าวแล้ว', true);
-    }
-    const kind = spawnKind.value;
-    const count = countField[kind];
-    working[kind].push([x, y]);
-    working[count] = Math.max(working[count] || 0, working[kind].length);
-    editor.elements[count].value = working[count];
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 1 || y < 1 || x >= map.width - 1 || y >= map.height - 1) return say('พิกัดอยู่นอกพื้นที่เดินได้', true);
+    if (!canPlaceSpawn(x, y)) return say('เลือกพิกัดที่พ้นจากสิ่งกีดขวาง สันเขา และวาร์ป', true);
+    if (working.nests.some(([u, v]) => Math.hypot(x - u, y - v) < .1)) return say('มีจุดเกิดของมอนตัวนี้ที่พิกัดดังกล่าวแล้ว', true);
+    working.nests.push([x, y]);
+    working.count = Math.max(working.count || 0, working.nests.length);
+    editor.elements.count.value = working.count;
     randomSpawns = [];
-    spawnPage = Math.floor((working[kind].length - 1 + (kind === 'eliteNests' ? working.nests.length : 0)) / 2);
     spawnX.value = x;
     spawnY.value = y;
     edited();
     renderSpawns();
   }
 
+  // ---------- Editing ----------
   function edited() {
     pending.set(key, working);
     renderHeader();
-    renderRoster();
+    renderTree();
     say('มีการแก้ไขรอบันทึก');
   }
 
-  document.querySelector('#add').addEventListener('click', () => {
+  function createElite() {
+    if (!working.id) return say('ตั้ง Monster ID ของตัวปกติก่อนสร้าง Elite', true);
+    const eliteKey = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const taken = new Set([...allMonsters().values()].map(monster => monster.id));
+    let id = `${working.id}-elite`;
+    for (let n = 2; taken.has(id); n++) id = `${working.id}-elite-${n}`;
+    const elite = {
+      ...structuredClone(working), id, elite: true, family: key,
+      hp: Math.round(working.hp * 2.45), attack: working.attack * 2, matk: working.matk * 2,
+      base: working.base * 3, job: working.job * 2, byteMin: working.byteMin * 3, byteMax: working.byteMax * 3,
+      drops: working.drops.map(drop => ({ ...drop, min: drop.min * 2, max: drop.max * 2 })),
+      count: 2, nests: [],
+    };
+    pending.set(eliteKey, elite);
+    openMonster(eliteKey);
+    say('สร้าง Elite แล้ว ตรวจค่า ใส่ภาพ Elite แล้วกดบันทึกดราฟท์');
+  }
+
+  $('#add').addEventListener('click', () => {
     const newKey = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    pending.set(newKey, defaults());
+    pending.set(newKey, defaults({ map: working?.map ?? field.id }));
     search.value = '';
-    catalogPage = Math.floor((allMonsters().size - 1) / 5);
     openMonster(newKey);
     editor.elements.nameTh.focus();
   });
-  search.addEventListener('input', () => { catalogPage = 0; renderRoster(); });
-  monsterSelect.addEventListener('change', () => openMonster(monsterSelect.value));
-  catalogPages.firstElementChild.addEventListener('click', () => { catalogPage--; renderRoster(); });
-  catalogPages.lastElementChild.addEventListener('click', () => { catalogPage++; renderRoster(); });
-  spawnPages.firstElementChild.addEventListener('click', () => { spawnPage--; renderSpawns(); });
-  spawnPages.lastElementChild.addEventListener('click', () => { spawnPage++; renderSpawns(); });
-  document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => showSection(button.dataset.section)));
-  document.querySelectorAll('[data-variant]').forEach(button => button.addEventListener('click', () => {
-    variant = button.dataset.variant;
-    document.querySelector('#art').value = '';
-    renderHeader();
+  $('#make-elite').addEventListener('click', createElite);
+  document.querySelectorAll('#rank button').forEach(button => button.addEventListener('click', () => {
+    const elite = button.dataset.rank === 'elite';
+    if (elite === Boolean(working.elite)) return;
+    if (!elite && [...allMonsters()].some(([, monster]) => monster.elite && monster.family === key)) {
+      return say('ตัวนี้มี Elite ผูกอยู่ ย้าย Elite ไปผูกกับตัวอื่นก่อน', true);
+    }
+    working.elite = elite;
+    working.family = '';
+    edited();
+    renderAll();
   }));
-  editor.addEventListener('input', ({target}) => {
-    if (numericFields.includes(target.name)) working[target.name] = target.valueAsNumber;
+  search.addEventListener('input', renderTree);
+  document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => showSection(button.dataset.section)));
+  editor.addEventListener('input', ({ target }) => {
+    if (target.dataset.skill) {
+      const [row, field] = target.dataset.skill.split(':');
+      working.skills[row][field] = target.valueAsNumber;
+    } else if (target.dataset.drop) {
+      const [row, field] = target.dataset.drop.split(':');
+      working.drops[row][field] = target.valueAsNumber;
+    } else if (numericFields.includes(target.name)) working[target.name] = target.valueAsNumber;
     else if (textFields.includes(target.name)) working[target.name] = target.value.trim();
     else if (flags.includes(target.name)) working[target.name] = target.checked;
     else return;
     edited();
-    if (target.name === 'byteMin' || target.name === 'byteMax') bytesResult.value = '';
+    if (['byteMin', 'byteMax'].includes(target.name)) $('#bytes-result').value = '';
     if (['agi', 'dex', 'level'].includes(target.name)) renderRatings();
-    if (target.name === 'normalCount' || target.name === 'eliteCount') {
-      randomSpawns = [];
-      renderSpawns();
-    }
-    if (target.name === 'map') {
-      randomSpawns = [];
-      renderSpawns();
-      if (working.nests.length || working.eliteNests.length) say('ย้ายแมพแล้ว ตรวจจุดเกิดที่วางไว้ในแท็บจุดเกิดอีกครั้ง');
-    }
+    if (target.name === 'count') { randomSpawns = []; renderSpawns(); }
   });
-  document.querySelector('#player-level').addEventListener('input', renderRatings);
-  document.querySelector('#player-dex').addEventListener('input', renderRatings);
-  document.querySelector('#player-agi').addEventListener('input', renderRatings);
-  document.querySelector('#roll-bytes').addEventListener('click', () => {
-    if (!bytesAreValid()) {
-      bytesResult.value = 'ตรวจสอบช่วง Bytes ต่ำสุดและสูงสุด';
-      return;
-    }
+  // Re-draw the rare-drop star once a rate is typed in.
+  editor.addEventListener('change', ({ target }) => { if (target.dataset.drop?.endsWith(':rate')) renderDrops(); });
+  ['#player-level', '#player-dex', '#player-agi'].forEach(id => $(id).addEventListener('input', renderRatings));
+  $('#roll-bytes').addEventListener('click', () => {
+    if (!bytesAreValid()) return void ($('#bytes-result').value = 'ตรวจสอบช่วง Bytes ต่ำสุดและสูงสุด');
     const amount = Math.floor(Math.random() * (working.byteMax - working.byteMin + 1)) + working.byteMin;
-    bytesResult.value = `${amount.toLocaleString()} Bytes`;
+    $('#bytes-result').value = `${amount.toLocaleString()} Bytes`;
   });
-  document.addEventListener('click', event => { if (!event.target.closest('.item-picker')) closeDrops(); });
-  dropGrid.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    const picker = event.target.closest('details[open]');
-    if (picker) { picker.open = false; picker.querySelector('summary').focus(); }
-  });
-  document.querySelector('#art').addEventListener('change', event => {
+  $('#add-drop').addEventListener('click', () => openPicker(null));
+  $('#item-search').addEventListener('input', renderPicker);
+  $('#close-picker').addEventListener('click', () => $('#picker').close());
+  $('#art').addEventListener('change', event => {
     const file = event.target.files[0];
     if (!file) return;
     if (!['image/png', 'image/webp'].includes(file.type)) return say('เลือกไฟล์ PNG หรือ WebP', true);
     const record = working;
-    const fieldName = variant + 'Art';
     const reader = new FileReader();
     reader.onload = () => {
       const testImage = new Image();
       testImage.onload = () => {
         if (record !== working) return;
-        record[fieldName] = reader.result;
+        record.art = reader.result;
         edited();
+        renderTree();
       };
       testImage.onerror = () => say('เปิดไฟล์ภาพนี้ไม่สำเร็จ', true);
       testImage.src = reader.result;
@@ -798,8 +1158,8 @@
     reader.onerror = () => say('อ่านไฟล์ภาพนี้ไม่สำเร็จ', true);
     reader.readAsDataURL(file);
   });
-  document.querySelector('#add-spawn').addEventListener('click', () => addSpawn(spawnX.valueAsNumber, spawnY.valueAsNumber));
-  document.querySelector('#roll-spawns').addEventListener('click', rollSpawns);
+  $('#add-spawn').addEventListener('click', () => addSpawn(spawnX.valueAsNumber, spawnY.valueAsNumber));
+  $('#roll-spawns').addEventListener('click', rollSpawns);
   mapCanvas.addEventListener('click', event => {
     const bounds = mapCanvas.getBoundingClientRect();
     const map = monsterMap(working);
@@ -807,47 +1167,58 @@
     const y = (event.clientY - bounds.top) / bounds.height * map.height;
     addSpawn(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
   });
-  editor.addEventListener('submit', event => {
-    event.preventDefault();
+
+  function validate() {
     for (const name of [...textFields, ...numericFields]) {
       const input = editor.elements[name];
       if (input.validity.valid && (!input.required || input.value.trim())
         && (input.type !== 'number' || Number.isSafeInteger(input.valueAsNumber))) continue;
       showSection(input.closest('section').id);
       input.focus();
-      say(`ตรวจสอบช่อง ${input.labels[0].firstChild.textContent.trim()}`, true);
-      return;
+      return `ตรวจสอบช่อง ${input.labels[0].firstChild.textContent.trim()}`;
     }
     if ([...allMonsters()].some(([other, monster]) => other !== key && monster.id === working.id)) {
       showSection('basic');
       editor.elements.id.focus();
-      return say('Monster ID นี้ถูกใช้แล้ว', true);
+      return 'Monster ID นี้ถูกใช้แล้ว';
+    }
+    if (working.elite && !allMonsters().get(working.family)) {
+      showSection('basic');
+      return 'เลือกตัวปกติของสายพันธุ์ให้ Elite ตัวนี้';
+    }
+    if (working.skills.some(({ level, chance, cooldown }) => !Number.isSafeInteger(level) || level < 1 || !Number.isFinite(chance) || chance < 0 || chance > 100 || !Number.isFinite(cooldown) || cooldown < 0)) {
+      showSection('abilities');
+      return 'ตรวจสอบเลเวล โอกาส และคูลดาวน์ของสกิล';
     }
     if (!bytesAreValid()) {
       showSection('rewards');
       editor.elements.byteMax.focus();
-      return say('Bytes สูงสุดต้องไม่น้อยกว่าค่าต่ำสุด', true);
+      return 'Bytes สูงสุดต้องไม่น้อยกว่าค่าต่ำสุด';
     }
-    if (!dropRatesAreValid()) {
+    if (!dropsAreValid()) {
       showSection('rewards');
-      dropGrid.querySelector('.drop-rate:invalid, .drop-rate')?.focus();
-      return say('อัตราดรอปต้องอยู่ระหว่าง 0–100%', true);
+      return 'อัตราดรอปต้องอยู่ระหว่าง 0–100% และจำนวนสูงสุดต้องไม่น้อยกว่าต่ำสุด';
     }
-    for (const kind of Object.keys(kinds)) {
-      if (working[countField[kind]] >= working[kind].length) continue;
+    if (working.count < working.nests.length) {
       showSection('spawns');
-      editor.elements[countField[kind]].focus();
-      return say('จำนวนมอนต้องไม่น้อยกว่าจำนวนจุดที่ระบุ หรือให้ลบจุดเกิดออกก่อน', true);
+      editor.elements.count.focus();
+      return 'จำนวนตัวต้องไม่น้อยกว่าจำนวนจุดที่วางไว้ หรือให้ลบจุดเกิดออกก่อน';
     }
-    if ([...working.nests, ...working.eliteNests].some(([x, y]) => !canPlaceSpawn(x, y))) {
+    if (working.nests.some(([x, y]) => !canPlaceSpawn(x, y))) {
       showSection('spawns');
-      return say(`มีจุดเกิดที่ใช้ไม่ได้ใน ${monsterMap(working).name} ลบจุดนั้นแล้ววางใหม่`, true);
+      return `มีจุดเกิดที่ใช้ไม่ได้ใน ${monsterMap(working).name} ลบจุดนั้นแล้ววางใหม่`;
     }
-    const countToRoll = randomCount('nests') + randomCount('eliteNests');
-    if (countToRoll && countToRoll > availableSpawnCells().length) {
+    if (randomCount() > availableSpawnCells().length) {
       showSection('spawns');
-      return say('จำนวนที่ต้องสุ่มเกินช่องว่างในแมพ', true);
+      return 'จำนวนที่ต้องสุ่มเกินช่องว่างในแมพ';
     }
+    return '';
+  }
+
+  editor.addEventListener('submit', event => {
+    event.preventDefault();
+    const problem = validate();
+    if (problem) return say(problem, true);
     const editedDrafts = new Map(drafts).set(key, structuredClone(working));
     try {
       localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(editedDrafts)));
@@ -856,34 +1227,44 @@
     }
     drafts.set(key, editedDrafts.get(key));
     pending.delete(key);
+    renderTree();
     say('บันทึกดราฟท์แล้ว');
   });
 
-  // "นำเข้าเกมจริง": write dist/monsters.js and the monster art into the project's dist folder.
-  const publishButton = document.querySelector('#publish');
+  // ---------- "นำเข้าเกมจริง": write dist/monsters.js and the monster art ----------
+  const publishButton = $('#publish');
   const fileGroups = [
-    ['id', 'names', 'artFacing', 'map'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
-    ['hp', 'def', 'mdef', 'range', 'attack', 'matk', 'damage'], ['status', 'statusChance', 'eliteStatus', 'eliteStatusChance'],
-    flags, ['base', 'job', 'byteMin', 'byteMax', 'drops'], ['normalCount', 'eliteCount'], ['nests'], ['eliteNests'],
+    ['id', 'names', 'artFacing', 'map', 'elite', 'family'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
+    ['hp', 'def', 'mdef', 'range', 'attack', 'matk', 'damage'], ['status', 'statusChance'], flags, ['skills'],
+    ['base', 'job', 'byteMin', 'byteMax'], ['drops'], ['count'], ['nests'],
   ];
 
-  function monstersFile(list) {
-    const entries = list.map(monster => {
+  function monstersFile(entries) {
+    const records = new Map(entries);
+    const lines = entries.map(([, monster]) => {
       const record = {
         ...monster,
         names: { nameTh: monster.nameTh, nameEn: monster.nameEn, nameJa: monster.nameJa },
+        elite: Boolean(monster.elite),
+        family: monster.elite ? records.get(monster.family)?.id ?? monster.family : monster.id,
         damage: monster.attackType === 'magic' ? monster.matk : monster.attack,
-        drops: monster.drops
-          .map((id, i) => ({ id, rate: Number(monster.dropRates?.[i] ?? 0), ...(itemCategory.has(id) ? { category: itemCategory.get(id) } : {}) }))
-          .filter(drop => gameItems.has(drop.id) && drop.rate > 0),
+        drops: monster.drops.filter(drop => itemById.get(drop.id)?.droppable && drop.rate > 0).map(drop => {
+          const item = itemById.get(drop.id);
+          return {
+            id: drop.id, rate: drop.rate, min: drop.min, max: drop.max,
+            ...(item.category !== 'etc' ? { category: item.category } : {}),
+            ...(item.category === 'equipment' && drop.options === 'none' ? { options: 'none' } : {}),
+          };
+        }),
       };
-      const lines = fileGroups.map(group => group.map(name => `${name}: ${JSON.stringify(record[name])}`).join(', '));
-      return `  {\n    ${lines.join(',\n    ')},\n  },`;
+      const groups = fileGroups.map(group => group.map(name => `${name}: ${JSON.stringify(record[name])}`).join(', '));
+      return `  {\n    ${groups.join(',\n    ')},\n  },`;
     });
     return '"use strict";\n\n'
       + '// Generated by Monster Studio (drafts/monster-admin.html): edit monsters there and press นำเข้าเกมจริง.\n'
+      + '// One record per monster; an Elite is its own record (elite: true) linked to its normal kind by `family`.\n'
       + '// Counts above the placed nests spawn on random open cells. Damage is attack, or matk for magic attackers.\n'
-      + `const species = [\n${entries.join('\n')}\n];\n`;
+      + `const species = [\n${lines.join('\n')}\n];\n`;
   }
 
   function handleStore(mode, value) {
@@ -902,8 +1283,8 @@
 
   async function distFolder() {
     let folder = await handleStore('readonly').catch(() => null);
-    if (folder && await folder.requestPermission({mode: 'readwrite'}) === 'granted') return folder;
-    folder = await showDirectoryPicker({id: 'reo-dist', mode: 'readwrite'});
+    if (folder && await folder.requestPermission({ mode: 'readwrite' }) === 'granted') return folder;
+    folder = await showDirectoryPicker({ id: 'reo-dist', mode: 'readwrite' });
     try {
       await folder.getFileHandle('index.html');
       await folder.getFileHandle('monsters.js');
@@ -926,50 +1307,45 @@
   }
 
   async function writeFile(folder, name, data) {
-    const writable = await (await folder.getFileHandle(name, {create: true})).createWritable();
+    const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
     await writable.write(data);
     await writable.close();
   }
 
+  // Every record has one image, sprites/editorial/<id>.png: the uploaded art, or a copy of its source art when the ID changed.
   async function writeArt(art, monster) {
-    let normal = null;
-    for (const [type, suffix] of [['normal', ''], ['elite', '-elite']]) {
-      let data = monster[type + 'Art'] ? await pngBlob(monster[type + 'Art']) : null;
-      if (!data && monster.sourceArt && monster.sourceArt !== monster.id) {
-        data = await (await art.getFileHandle(monster.sourceArt + suffix + '.png')).getFile();
-      }
-      if (!data && type === 'elite' && !monster.sourceArt) data = normal;
-      if (type === 'normal') normal = data;
-      if (data) await writeFile(art, monster.id + suffix + '.png', data);
-    }
+    let data = monster.art ? await pngBlob(monster.art) : null;
+    if (!data && monster.sourceArt && monster.sourceArt !== monster.id) data = await (await art.getFileHandle(monster.sourceArt + '.png')).getFile();
+    if (data) await writeFile(art, monster.id + '.png', data);
   }
 
   async function publishToGame(folderPicker = distFolder) {
-    const title = monster => monster.nameEn || monster.nameTh || monster.id;
     if (pending.size) return say('บันทึกดราฟท์ที่ยังแก้ค้างไว้ก่อนนำเข้าเกม', true);
     if (!window.showDirectoryPicker && folderPicker === distFolder) return say('เบราว์เซอร์นี้เขียนไฟล์ไม่ได้ ใช้ Chrome หรือ Edge', true);
-    const list = [...allMonsters().values()];
-    const noArt = list.find(monster => !monster.sourceArt && !monster.normalArt);
-    if (noArt) return say(`ใส่ภาพของ ${title(noArt)} ก่อนนำเข้าเกม`, true);
-    if (!confirm(`นำเข้ามอนสเตอร์ ${list.length} สายพันธุ์ไปที่เกมจริง?\nไฟล์ dist/monsters.js และภาพมอนสเตอร์จะถูกเขียนทับ`)) return;
+    const entries = [...allMonsters()];
+    const noArt = entries.find(([, monster]) => !monster.sourceArt && !monster.art);
+    if (noArt) return say(`ใส่ภาพของ ${title(noArt[1])} ก่อนนำเข้าเกม`, true);
+    const orphan = entries.find(([, monster]) => monster.elite && !allMonsters().get(monster.family));
+    if (orphan) return say(`เลือกตัวปกติให้ Elite ${title(orphan[1])} ก่อนนำเข้าเกม`, true);
+    if (!confirm(`นำเข้ามอนสเตอร์ ${entries.length} รายการไปที่เกมจริง?\nไฟล์ dist/monsters.js และภาพมอนสเตอร์จะถูกเขียนทับ`)) return;
     publishButton.disabled = true;
     try {
       const folder = await folderPicker();
       const art = await (await folder.getDirectoryHandle('sprites')).getDirectoryHandle('editorial');
-      for (const monster of list) await writeArt(art, monster);
-      await writeFile(folder, 'monsters.js', monstersFile(list));
+      for (const [, monster] of entries) await writeArt(art, monster);
+      await writeFile(folder, 'monsters.js', monstersFile(entries));
       localStorage.removeItem(storageKey);
       say('นำเข้าเกมแล้ว รีโหลดเกมเพื่อดูผล · กำลังโหลดข้อมูลใหม่');
       setTimeout(() => location.reload(), 1200);
     } catch (error) {
-      if (error.name !== 'AbortError') say('นำเข้าเกมไม่สำเร็จ: ' + error.message, true);
+      if (error.name !== 'AbortError') say(error.message || 'นำเข้าเกมไม่สำเร็จ', true);
     } finally {
       publishButton.disabled = false;
     }
   }
   publishButton.addEventListener('click', () => publishToGame());
 
-  openMonster('sporecap');
+  openMonster(allMonsters().keys().next().value);
 </script>
 </body>
 </html>

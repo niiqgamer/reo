@@ -304,9 +304,7 @@ for (const name of avatarSpriteNames.filter(name => name.startsWith("avatar-")))
   loadSprite(name, "sprites/gadolinium-07/" + name + ".png");
 }
 for (const [name, path] of Object.entries(dollAssets)) loadSprite(name, path);
-for (const { id } of species) {
-  for (const suffix of ["", "-elite"]) loadSprite(id + suffix, editorialSprites + id + suffix + ".png");
-}
+for (const { id } of species) loadSprite(id, editorialSprites + id + ".png");
 // Path to The Great: props, the mountain backdrop and four ground textures (dirt with dry grass, stony dirt, gravel, scree).
 for (const [name] of greatPath.propKinds) loadSprite(name, editorialSprites + name + ".png");
 loadSprite(greatPath.backdrop, editorialSprites + greatPath.backdrop + ".png");
@@ -1728,7 +1726,7 @@ async function prepareArea(map, report = () => {}) {
         "terrain-surface-3", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
       : ["terrain-" + map.trailTexture, ...mapProps(map).map(({ name }) => name), ...(map.backdrop ? [map.backdrop] : []),
         ...(map === greatPath ? ["grass", "stony", "scree"].map(name => "terrain-great-" + name) : []),
-        ...species.filter(kind => speciesMap(kind) === map.id).flatMap(({ id }) => [id, id + "-elite"])]),
+        ...species.filter(kind => speciesMap(kind) === map.id).map(({ id }) => id)]),
   ];
   const images = [...new Set(names)].map(name => sprites[name]);
   const look = activeCharacter?.look;
