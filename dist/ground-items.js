@@ -4,7 +4,7 @@
 // - For the first 20 seconds only the owner may pick an item up: the player who dealt more than 90% of the
 //   monster's damage. With no such player, or from second 21 on, anyone may.
 // - Looter monsters may steal any item from the moment it lands and drop it again when defeated.
-// - Drops rarer than 1% glow gold and are announced when picked up.
+// - Drops rarer than 1% glow in their category colour and are announced when picked up.
 // - Auto fights first and picks up afterwards, by the mode chosen in Auto Setting.
 // Party loot (shared or not) will hook into lootOwner and canPickGroundItem when the party system exists.
 const groundItemLife = 30000;
@@ -12,6 +12,9 @@ const groundItemOwnerTime = 20000;
 const groundItemBlink = 5000;
 const groundItemReach = 1;
 const pickupDuration = 300;
+// Item image on the ground, px (was 22 before the 1.5x enlargement). The rare glow scales with it.
+const groundItemSize = 33;
+const groundItemScale = groundItemSize / 22;
 const lootOwnerShare = .9;
 const rareDropRate = 1;
 const looterSight = 6;
@@ -40,7 +43,7 @@ function groundItemImage(id) {
 function rollDrops(kind, elite) {
   const table = kind.drops ?? (kind.loot ? [{ id: kind.loot, rate: 100 }] : []);
   return table.filter(({ id, rate }) => id && Math.random() * 100 < rate)
-    .map(({ id, rate }) => ({ id, count: elite ? 2 : 1, rate }));
+    .map(({ id, rate, category }) => ({ id, count: elite ? 2 : 1, rate, ...(category ? { category } : {}) }));
 }
 
 function lootOwner(monster) {
@@ -224,26 +227,139 @@ function groundItemAt(screenX, screenY) {
   let found = null;
   for (const item of groundItems) {
     const [x, y] = project(item.x, item.y);
-    if (Math.abs(screenX - x) <= 15 && screenY >= y - 26 && screenY <= y + 6) found = item;
+    if (Math.abs(screenX - x) <= groundItemSize / 2 + 4 && screenY >= y - groundItemSize - 6 && screenY <= y + 6) found = item;
   }
   return found;
 }
 
-function drawRareGlow(x, y) {
-  const turn = reduceMotion?.matches ? 0 : frameTime / 900;
-  ellipse(x, y - 11, 17, 15, "#ffd84a2e");
-  for (let index = 0; index < 6; index++) {
-    const angle = turn + index * Math.PI / 3;
-    const size = 1.6 + (index % 2) * 1.1;
-    ctx.fillStyle = index % 2 ? "#fff1a8" : "#ffc93a";
+// Rare drop glow (แบบ 4 จัดเต็ม): a burst when it lands, then a light pillar, a turning rune ring,
+// rotating rays and rising sparkles. The colour follows the item category.
+const rareGlowColors = {
+  usable: ["#5fd16a", "#d9ffc8"],
+  equipment: ["#ffc93a", "#fff1a8"],
+  artifact: ["#b77cff", "#f0dcff"],
+  card: ["#b77cff", "#f0dcff"],
+  etc: ["#4fb4ff", "#d6f0ff"],
+};
+const rareBurstTime = 1200;
+
+// Drop tables may set a category; otherwise equipment comes from the equipment catalog and the rest are etc.
+function groundItemCategory(item) {
+  if (item.category in rareGlowColors) return item.category;
+  return typeof equipmentItemCatalog !== "undefined" && equipmentItemCatalog.has(item.id) ? "equipment" : "etc";
+}
+
+function rareSpark(x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x + r * .28, y - r * .28);
+  ctx.lineTo(x + r, y);
+  ctx.lineTo(x + r * .28, y + r * .28);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r * .28, y + r * .28);
+  ctx.lineTo(x - r, y);
+  ctx.lineTo(x - r * .28, y - r * .28);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Drawn under the item: pillar, ring and rays.
+function drawRareGlowBack(item, x, y, strength) {
+  const still = reduceMotion?.matches;
+  const t = still ? 0 : frameTime / 1000;
+  const [main, light] = rareGlowColors[groundItemCategory(item)];
+  const k = groundItemScale;
+  const center = y - 12 * k;
+  ctx.save();
+  // Light pillar
+  const width = 9 + (still ? 0 : Math.sin(t * 4) * 1.6);
+  const beam = ctx.createLinearGradient(0, y - 120, 0, y);
+  beam.addColorStop(0, main + "00");
+  beam.addColorStop(1, main + "88");
+  ctx.globalAlpha = strength * .8;
+  ctx.fillStyle = beam;
+  ctx.fillRect(x - width, y - 120, width * 2, 120);
+  ctx.fillStyle = light + "aa";
+  ctx.fillRect(x - 1.5, y - 120, 3, 120);
+  // Rune ring on the ground with a ripple
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = main;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 21 * k, 8 * k, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = light;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16.5 * k, 6.2 * k, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let index = 0; index < 12; index++) {
+    const angle = t * 1.2 + index * Math.PI / 6;
+    ctx.fillStyle = index % 2 ? main : light;
+    ctx.fillRect(x + Math.cos(angle) * 19 * k - 1.2, y + Math.sin(angle) * 7.1 * k - .9, 2.4, 1.8);
+  }
+  if (!still) {
+    const ripple = (t * .8) % 1;
+    ctx.globalAlpha = strength * .8 * (1 - ripple);
+    ctx.strokeStyle = main;
     ctx.beginPath();
-    ctx.arc(x + Math.cos(angle) * 15, y - 11 + Math.sin(angle) * 8, size, 0, Math.PI * 2);
+    ctx.ellipse(x, y, (21 + ripple * 16) * k, (8 + ripple * 6) * k, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Rays turning behind the item
+  ctx.globalAlpha = strength * .7;
+  ctx.translate(x, center);
+  ctx.rotate(t * .7);
+  ctx.fillStyle = main + "59";
+  for (let index = 0; index < 12; index++) {
+    ctx.rotate(Math.PI / 6);
+    const reach = (25 + (still ? 0 : Math.sin(t * 3 + index) * 4)) * k;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-2.8 * k, -reach);
+    ctx.lineTo(2.8 * k, -reach);
+    ctx.closePath();
     ctx.fill();
   }
+  ctx.restore();
+  ellipse(x, center, 11 * k, 11 * k, light + "55");
+}
+
+// Drawn over the item: rising sparkles, twinkles and the landing burst.
+function drawRareGlowFront(item, x, y, strength) {
+  if (reduceMotion?.matches) return;
+  const t = frameTime / 1000;
+  const [main, light] = rareGlowColors[groundItemCategory(item)];
+  const k = groundItemScale;
+  const center = y - 12 * k;
+  ctx.save();
+  for (let index = 0; index < 6; index++) {
+    const rise = (t * .6 + index / 6) % 1;
+    ctx.globalAlpha = strength * (1 - rise);
+    rareSpark(x + Math.sin(index * 2.1 + t * 2) * 7 * k, y - rise * 110, 1.8, light);
+  }
+  for (let index = 0; index < 5; index++) {
+    const twinkle = Math.max(0, Math.sin(t * 3 + index * 1.7));
+    const angle = index * 1.26;
+    ctx.globalAlpha = strength * twinkle;
+    rareSpark(x + Math.cos(angle) * 22 * k, center + Math.sin(angle) * 16 * k, 2 + twinkle * 1.8, "#fffbe8");
+  }
+  const age = frameTime - item.droppedAt;
+  if (age < rareBurstTime) {
+    const burst = age / rareBurstTime;
+    for (let index = 0; index < 16; index++) {
+      const angle = index * Math.PI / 8;
+      const reach = (6 + burst * 40) * k;
+      ctx.globalAlpha = 1 - burst;
+      rareSpark(x + Math.cos(angle) * reach, center + Math.sin(angle) * reach * .8 - burst * 12, 2.4, index % 2 ? main : light);
+    }
+    ctx.globalAlpha = .6 * (1 - burst);
+    ellipse(x, center, 22 * k * (1 - burst) + 2, 22 * k * (1 - burst) + 2, "#fffbe6");
+  }
+  ctx.restore();
 }
 
 function groundItemVisuals(view) {
-  return groundItems.filter(item => inView(view, ...project(item.x, item.y), 40)).map(item => ({
+  return groundItems.filter(item => inView(view, ...project(item.x, item.y), item.rare ? 130 : 40)).map(item => ({
     depth: item.x + item.y - .3,
     draw() {
       const [x, y] = project(item.x, item.y);
@@ -251,23 +367,35 @@ function groundItemVisuals(view) {
       const blinking = left < groundItemBlink && !reduceMotion?.matches && Math.floor(frameTime / 180) % 2;
       const landing = reduceMotion?.matches ? 0 : Math.max(0, 1 - (frameTime - item.droppedAt) / 260);
       ctx.globalAlpha = blinking ? .35 : 1;
-      ellipse(x, y, 10, 4, "#2b231a33");
-      if (item.rare) drawRareGlow(x, y);
-      if (item === pickupTarget) ellipse(x, y, 14, 6, "#ffe1a988");
+      ellipse(x, y, 15, 6, "#2b231a33");
+      const rareStrength = left < groundItemBlink ? .45 : 1;
+      if (item.rare) drawRareGlowBack(item, x, y, rareStrength);
+      if (item === pickupTarget) ellipse(x, y, 21, 9, "#ffe1a988");
       const image = groundItemImage(item.id);
-      const size = 22;
+      const size = groundItemSize;
       const top = y - size - 2 - Math.sin(landing * Math.PI) * 14;
       if (image.complete && image.naturalWidth) ctx.drawImage(image, x - size / 2, top, size, size);
-      else ellipse(x, y - 8, 6, 6, "#d8b46a");
+      else ellipse(x, y - 12, 9, 9, "#d8b46a");
+      if (item.rare) drawRareGlowFront(item, x, y, rareStrength);
       if (item.count > 1) {
         ctx.font = "700 10px " + gameFont;
         ctx.fillStyle = "#fff8e4";
         ctx.strokeStyle = "#3b2c1d";
         ctx.lineWidth = 3;
         ctx.textAlign = "left";
-        ctx.strokeText("×" + item.count, x + 6, y - 2);
-        ctx.fillText("×" + item.count, x + 6, y - 2);
+        ctx.strokeText("×" + item.count, x + 9, y - 2);
+        ctx.fillText("×" + item.count, x + 9, y - 2);
       }
+      // Name under the item, in the glow colour for rare drops.
+      ctx.font = "700 10px " + gameFont;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#3b2c1d";
+      ctx.fillStyle = item.rare ? rareGlowColors[groundItemCategory(item)][1] : "#fff8e4";
+      ctx.textAlign = "center";
+      const name = translations[language.value][item.id] ?? item.id;
+      ctx.strokeText(name, x, y + 14);
+      ctx.fillText(name, x, y + 14);
       ctx.globalAlpha = 1;
     },
   }));
