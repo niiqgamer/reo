@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REO · Gadolinium Field 01</title>
+<style>
+  @font-face { font-family: 'Noto Sans Thai'; src: url('../dist/fonts/noto sans th/NotoSansThai-Regular.ttf') format('truetype'); }
+  :root { color-scheme: light; font-family: 'Noto Sans Thai', Tahoma, sans-serif; color: #343c36; background: #ebe5d7; }
+  * { box-sizing: border-box; }
+  body { max-width: 1160px; margin: auto; padding: 36px 24px 48px; }
+  header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(26px, 5vw, 48px); line-height: 1.08; letter-spacing: -.035em; }
+  h2 { font-size: 22px; }
+  p { line-height: 1.6; }
+  header p { margin-top: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { padding: 7px 14px; border: 1px solid #9f9d85; border-radius: 7px; background: #f6f0e2; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed='true'] { background: #4f685b; color: #fff7e7; border-color: #4f685b; }
+  button:focus-visible { outline: 2px solid #775b40; outline-offset: 3px; }
+  figure { margin: 0; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #c9c5aa; }
+  figcaption { display: flex; align-items: center; gap: 7px 18px; flex-wrap: wrap; padding: 9px 1px 0; font-size: 14px; }
+  #population { font-weight: bold; margin-right: auto; }
+  .key { display: inline-block; margin-right: 4px; font-size: 16px; font-weight: bold; }
+  .motion-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 0 10px; }
+  #monsters { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  .card { background: #f6efe0; border: 1px solid #d8cfbb; border-radius: 10px; overflow: hidden; min-width: 0; }
+  .stage { position: relative; height: 113px; background: #dbd9bc; }
+  .stage::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 21px; border-top: 1px dashed #acac88; }
+  .actor { position: absolute; left: 50%; bottom: 24px; z-index: 1; }
+  .shadow { position: absolute; width: 44px; height: 11px; border-radius: 50%; background: #5e5b4550; bottom: -4px; left: -22px; }
+  .sprite { position: absolute; width: 80px; height: 70px; bottom: 0; left: -40px; transform-origin: center bottom; }
+  .sprite img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+  .caption { padding: 8px 12px 10px; }
+  .caption strong { display: block; }
+  .caption p { font-size: 14px; }
+</style>
+<header>
+  <div><h1>Gadolinium Field 01</h1><p>ดราฟท์ผังทุ่งและการขยับของมอนสเตอร์ · REO</p></div>
+  <div class="actions" aria-label="เปรียบเทียบผังสนาม">
+    <button type="button" id="current" aria-pressed="false">ผังปัจจุบัน</button>
+    <button type="button" id="proposal" aria-pressed="true">ผังทุ่งเปิด</button>
+  </div>
+</header>
+<figure>
+  <canvas width="1080" height="490" aria-label="ผังสนามมองจากด้านบนพร้อมเส้นทาง วาร์ป และจุดเกิดมอนสเตอร์"></canvas>
+  <figcaption>
+    <span id="population" aria-live="polite"></span>
+    <span><span class="key" style="color:#9f6648">●</span>ปกติ</span>
+    <span><span class="key" style="color:#835422">★</span>Elite</span>
+    <span><span class="key" style="color:#437d86">◆</span>วาร์ปเข้าเมือง</span>
+  </figcaption>
+</figure>
+<div class="motion-header"><h2>ท่าขยับในสนาม</h2><button type="button" id="pause" aria-pressed="false">หยุดภาพ</button></div>
+<div id="monsters"></div>
+<script>
+  // Snapshot of Field 01 at the time of layout review.
+  const field = {"id":"field-01","name":"Gadolinium Field 01","width":80,"height":54,"layoutVersion":3,"portal":{"x":39.5,"y":3.5},"arrival":{"x":39.5,"y":5.4}};
+  const fieldTrails = [{"width":2.55,"points":[[39.5,3.5],[39.6,8],[37,12.3],[38.5,18.8],[42.5,22.6],[44.1,27.8],[41.8,33]]},{"width":1.7,"points":[[37.1,12.3],[33.4,13.2],[30.5,15.7],[29,22.1],[32.3,27.2],[36.5,29],[42,33]]},{"width":1.55,"points":[[39.6,8],[45.5,10.4],[49.3,13.3],[50.9,18.9],[50.3,24.2],[44.3,27.8]]},{"width":1.8,"points":[[33.4,13.2],[27.6,11.2],[22.2,9.6],[17.7,11.2],[15.8,17.2],[16.2,23.6],[20,28.3],[25.4,29.2],[32.3,27.2]]},{"width":1.8,"points":[[49.3,13.3],[55.4,10.7],[61.3,10.8],[64.8,15.4],[64.5,22.2],[61.4,27.8],[55.3,29.6],[50.3,24.2]]},{"width":1.85,"points":[[22.2,9.6],[14.3,7.8],[7.7,10.3],[5.5,18.8],[6.4,27.3],[11.6,33.1],[20,38.4],[30.5,39.7]]},{"width":1.85,"points":[[61.3,10.8],[69.7,8.7],[74.8,12.4],[74.1,21.6],[71.9,29.1],[66.7,35.9],[57.6,39.8]]},{"width":2.35,"points":[[41.8,33],[40.9,37.2],[41.4,42.3],[44.9,47.4],[50.7,49.4],[57.6,45.1],[57.6,39.8],[55.3,29.6]]},{"width":1.7,"points":[[25.4,29.2],[27.9,34.4],[30.5,39.7],[27.8,45.4],[33.3,49.6],[39.2,49.3],[44.9,47.4]]},{"width":1.55,"points":[[20,38.4],[18.7,44.3],[21.6,48.4],[27.1,49.9],[33.3,49.6]]},{"width":1.65,"points":[[66.7,35.9],[70.4,40.8],[69.3,46.6],[64.5,49],[57.6,45.1]]}];
+  const terrainProps = {"field-01":[[25,5],[28,5],[34,4],[43,4],[51,4],[55,6],[46,6],[30,8],[26,10],[53,9],[56,11],[32,10],[41,10],[44,13],[33,18],[25,16],[28,14],[37,16],[45,17],[54,16],[56,20],[47,21],[39,23],[32,22],[26,23],[56,26],[52,28],[47,28],[41,27],[36,25],[25,29],[29,31],[34,32],[38,33],[45,33],[50,32],[55,31],[26,33],[53,23],[42,18],[13,9],[14,28],[17,14],[19,19],[20,22],[61,8],[14,22],[18,30],[14,19],[62,16],[21,17],[66,18],[59,12],[60,23],[16,27],[64,25],[66,12],[64,28],[19,6],[15,7],[20,24],[61,30],[66,29],[67,23],[4,6],[7,7],[10,10],[3,14],[7,16],[9,19],[3,23],[5,25],[9,27],[5,34],[9,36],[13,36],[14,40],[16,46],[19,50],[23,46],[26,47],[18,35],[24,35],[28,38],[33,37],[36,39],[39,35],[46,39],[32,44],[36,46],[35,51],[40,47],[43,51],[47,45],[48,51],[51,36],[51,43],[53,51],[55,41],[56,47],[59,36],[61,44],[62,51],[66,45],[69,50],[73,47],[74,42],[73,37],[67,39],[69,34],[75,34],[76,27],[69,26],[75,22],[77,18],[70,17],[73,15],[77,10],[73,7],[68,6]]};
+  const terrainPropKinds = [["basalt-ledge",91,true],["alien-fungi",44,false],["seam-rock",60,false],["blue-outcrop",105,true],["spore-scrub",66,false],["basalt-depression",115,false]];
+  const species = [{"id":"web-jelly","nests":[[35,9],[41,8],[44,8],[35,16],[19.5,12.6],[18.7,16.8],[14.8,8.5],[9.5,11.4],[5.5,15.9],[6.7,21.5],[69.4,10.4],[73.5,12.6]],"eliteNests":[[32.7,12.5],[8.5,14.5]]},{"id":"sporecap","nests":[[29.6,16.8],[32,15.5],[29.8,21.5],[33.5,24.7],[14.4,17.5],[18.3,20.7],[17.6,25.7],[21.4,26.6],[7.4,24.5],[8.5,29.5],[12.5,33.5],[17.6,37.4],[19.5,42.4],[19.9,47.6],[24.6,49.7],[29.7,45.5]],"eliteNests":[[29.6,26.2],[21.5,41.5]]},{"id":"ring-crawler","nests":[[44.8,15],[48,15.9],[47.8,20],[53,19],[60.6,13.2],[64.1,16.7],[62.8,20.4],[65.7,22.7],[73.7,18.5],[74.5,25.5],[71.2,29.8],[69.2,32.5],[65.7,35.2],[71.5,41.5],[70.4,46.5],[64.5,47.6]],"eliteNests":[[51.8,12.5],[71.5,25.5]]},{"id":"drift-ray","nests":[[38.4,25],[45,24.3],[46.6,29],[41.7,31],[62.5,25.7],[59.3,28.4],[35.6,40.5],[41.5,40.5],[39.5,48.5],[45.5,48.5],[51.6,48.5],[56.4,43.6]],"eliteNests":[[49.6,29.7],[49.5,46.5]]}];
+  const proposedTrails = [
+    { width: 2.35, points: [[39.5, 3.5], [39.2, 10.8], [33, 19], [31.8, 25], [36, 32], [41, 38], [44.5, 49]] },
+    { width: 1.5, points: [[37.6, 13], [29, 12], [21, 14], [15, 19]] },
+    { width: 1.4, points: [[34, 28.5], [50, 29], [61, 25], [68, 21]] },
+  ];
+  const proposedNests = [
+    [[32, 8], [44, 9], [36, 14], [26, 13], [22, 17], [17, 11], [9.5, 13], [14, 21], [24, 23], [49, 12]],
+    [[24, 20], [28, 24], [27, 30], [21, 27], [14, 29], [8.5, 33], [14, 38], [20, 37], [24, 43], [21, 48], [30, 46], [34, 38], [27, 35]],
+    [[49, 17], [55, 16], [61, 13], [67, 15], [72, 20], [58, 21], [63, 24], [71, 29], [66, 33], [61, 38], [69, 40], [71, 47], [63, 47]],
+    [[38, 24], [45, 24], [44, 31], [53, 32], [61, 28], [56, 40], [49, 39], [36, 44], [41, 48], [54, 49]],
+  ];
+  const motion = [
+    { name: 'Web Jelly', detail: 'ย่อตัวแล้วเด้งสั้น ๆ', sway: .024, lift: 7, squash: .14, base: 0 },
+    { name: 'Sporecap', detail: 'ย่ำเบา ๆ หมวกโยกตามตัว', sway: .05, lift: 1.6, squash: .045, base: 0 },
+    { name: 'Ring Crawler', detail: 'ขยับต่ำ ๆ สองจังหวะ', sway: .028, lift: 1.0, squash: .036, base: 0 },
+    { name: 'Drift Ray', detail: 'ลอยต่ำ เอียงตัวตอนเปลี่ยนทิศ', sway: .07, lift: 3.2, squash: .045, base: 10 },
+  ];
+
+  const canvas = document.querySelector('canvas');
+  const brush = canvas.getContext('2d');
+  const population = document.querySelector('#population');
+  const current = document.querySelector('#current');
+  const proposal = document.querySelector('#proposal');
+  const pause = document.querySelector('#pause');
+  const margin = 13;
+  const scaleX = (canvas.width - margin * 2) / field.width;
+  const scaleY = (canvas.height - margin * 2) / field.height;
+  const dotColors = ['#b56349', '#8b6193', '#8e592b', '#3d7780'];
+
+  function drawMap(open) {
+    current.setAttribute('aria-pressed', String(!open));
+    proposal.setAttribute('aria-pressed', String(open));
+    brush.fillStyle = open ? '#d5cda9' : '#a98788';
+    brush.fillRect(0, 0, canvas.width, canvas.height);
+    brush.save();
+    brush.translate(margin, margin);
+    brush.scale(scaleX, scaleY);
+    if (open) {
+      for (const [x, y, u, v, angle, color] of [
+        [12, 36, 19, 21, -.23, '#a9ad88'], [38, 30, 32, 14, -.25, '#dfd5af'],
+        [73, 15, 16, 15, .31, '#b0b395'], [60, 51, 22, 11, -.18, '#c0b593'],
+        [27, 9, 18, 6, -.16, '#cac29d'],
+      ]) {
+        brush.beginPath();
+        brush.ellipse(x, y, u, v, angle, 0, Math.PI * 2);
+        brush.fillStyle = color;
+        brush.fill();
+      }
+    }
+    for (let i = 1; i <= 4500; i++) {
+      const x = (i * .61803398875 % 1) * field.width;
+      const y = (i * .75487766625 % 1) * field.height;
+      brush.fillStyle = i % 3 ? '#484a3814' : '#fff8df36';
+      brush.fillRect(x, y, .22, .13);
+    }
+    brush.lineCap = 'round';
+    brush.lineJoin = 'round';
+    brush.strokeStyle = open ? '#b39a77aa' : '#dfb390';
+    for (const { points, width } of open ? proposedTrails : fieldTrails) {
+      brush.lineWidth = width;
+      brush.beginPath();
+      brush.moveTo(...points[0]);
+      for (let i = 1; i < points.length - 1; i++) {
+        const [x, y] = points[i];
+        const [nextX, nextY] = points[i + 1];
+        brush.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+      }
+      brush.lineTo(...points.at(-1));
+      brush.stroke();
+    }
+    if (open) {
+      for (const [x, y] of [[4, 9], [8, 7], [5, 12], [4, 39], [9, 43], [5, 47], [12, 49], [73, 8], [77, 11], [76, 15], [74, 35], [76, 38], [76, 46], [59, 50], [55, 51], [33, 50]]) {
+        brush.fillStyle = '#8b8483';
+        brush.beginPath();
+        brush.moveTo(x - 1.35, y + .65);
+        brush.lineTo(x - .5, y - .8);
+        brush.lineTo(x + .62, y - .66);
+        brush.lineTo(x + 1.4, y + .35);
+        brush.lineTo(x + .52, y + .83);
+        brush.fill();
+      }
+    } else {
+      terrainProps[field.id].forEach(([x, y], index) => {
+        brush.fillStyle = terrainPropKinds[index % terrainPropKinds.length][2] ? '#6c5663' : '#80656f97';
+        brush.fillRect(x + .15, y + .14, .88, .72);
+      });
+    }
+    brush.restore();
+    const point = (x, y) => [x * scaleX + margin, y * scaleY + margin];
+    function marker(x, y, symbol, color, size) {
+      const [u, v] = point(x, y);
+      brush.font = `bold ${size}px sans-serif`;
+      brush.textAlign = 'center';
+      brush.textBaseline = 'middle';
+      brush.lineWidth = 2.4;
+      brush.strokeStyle = '#f9ecd6';
+      brush.fillStyle = color;
+      brush.strokeText(symbol, u, v);
+      brush.fillText(symbol, u, v);
+    }
+    let normalCount = 0;
+    let eliteCount = 0;
+    species.forEach((kind, index) => {
+      const nests = open ? proposedNests[index] : kind.nests;
+      for (const [x, y] of nests) marker(x, y, '●', dotColors[index], 11);
+      for (const [x, y] of kind.eliteNests) marker(x, y, '★', '#835422', 16);
+      normalCount += nests.length;
+      eliteCount += kind.eliteNests.length;
+    });
+    marker(field.portal.x, field.portal.y, '◆', '#437d86', 20);
+    population.textContent = `${normalCount + eliteCount} ตัว · ปกติ ${normalCount} · Elite ${eliteCount}${open ? ' · ลดลง 15.6%' : ''}`;
+  }
+
+  current.addEventListener('click', () => drawMap(false));
+  proposal.addEventListener('click', () => drawMap(true));
+  drawMap(true);
+
+  const previews = motion.map((spec, index) => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML = `<div class="stage" aria-hidden="true"><div class="actor"><div class="shadow"></div><div class="sprite"><img alt="" src="../dist/sprites/editorial/${species[index].id}.png"></div></div></div><div class="caption"><strong>${spec.name}</strong><p>${spec.detail}</p></div>`;
+    document.querySelector('#monsters').append(card);
+    return { ...spec, actor: card.querySelector('.actor'), sprite: card.querySelector('.sprite') };
+  });
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let playing = !reducedMotion.matches;
+  let time = 0;
+  let last = performance.now();
+  let request;
+
+  function update(now) {
+    if (playing) time += Math.min(now - last, 40) / 1000;
+    last = now;
+    previews.forEach(({ actor, sprite, sway, lift, squash, base }, index) => {
+      const t = (time + index * .59) % 5.8;
+      const trip = t % 2.9;
+      const progress = Math.min(1, Math.max(0, (trip - .3) / 1.35));
+      const direction = t < 2.9 ? 1 : -1;
+      const x = direction * (progress * progress * (3 - 2 * progress) - .5) * 52;
+      const step = Math.sin(progress * Math.PI * 2);
+      const active = progress > 0 && progress < 1;
+      const idle = Math.cos(t * Math.PI * 2 / 2.9);
+      const y = base + (active ? Math.abs(step) * lift : base ? idle * .9 : 0);
+      const squeeze = active ? -step * squash : (base ? 0 : idle * .012);
+      actor.style.transform = `translateX(${x}px)`;
+      sprite.style.transform = `translateY(${-y}px) rotate(${direction * (active ? step : 0) * sway}rad) scale(${direction * (1 - squeeze * .4)}, ${1 + squeeze})`;
+    });
+    if (playing) request = requestAnimationFrame(update);
+  }
+
+  function setPlaying(enabled) {
+    playing = enabled;
+    cancelAnimationFrame(request);
+    pause.setAttribute('aria-pressed', String(!enabled));
+    pause.textContent = enabled ? 'หยุดภาพ' : 'เล่นภาพ';
+    last = performance.now();
+    update(last);
+  }
+  pause.addEventListener('click', () => setPlaying(!playing));
+  reducedMotion.addEventListener('change', event => setPlaying(!event.matches));
+  setPlaying(playing);
+</script>
+</html>

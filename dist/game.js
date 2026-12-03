@@ -261,7 +261,7 @@ const townArt = [
 ];
 const terrainArt = [
   "obelisk", "dish-wreck", ...terrainPropKinds.map(([name]) => name),
-  "terrain-surface-0", "terrain-surface-1", "terrain-surface-2", "terrain-surface-3", "terrain-trail", "terrain-street",
+  "terrain-surface-0", "terrain-surface-1", "terrain-surface-3", "terrain-trail", "terrain-street",
 ];
 const sprites = {};
 function loadSprite(name, path) {
@@ -275,14 +275,18 @@ for (const element of Object.keys(elementSymbols)) {
 const editorialSprites = "sprites/editorial/";
 loadSprite("training-dummy", editorialSprites + "training-dummy.png");
 const rebuiltTownArt = {
-  "shop-provisions": "shop-provisions", "shop-equipment": "shop-equipment",
   "freight-depot": "freight-depot", "workshop-annex": "freight-depot",
   shuttle: "shuttle", lamp: "lamp", planter: "planter", crates: "crates",
   "town-seam-rock": "seam-rock", "colossal-wreck": "colossal-wreck",
 };
-for (const name of [...townArt, ...terrainArt, "colossal-wreck", "autumn-tree", "town-seam-rock"]) {
+const valleyArt = new Set(["shop-provisions", "shop-equipment", "shop-ores", "habitat", "colony-dome", ...valleyScenery.map(site => site.type)]);
+for (const name of new Set([...townArt, ...terrainArt, ...valleyArt, "colossal-wreck", "autumn-tree", "town-seam-rock"])) {
+  if (valleyArt.has(name)) {
+    loadSprite(name, editorialSprites + "valley/" + name + ".webp");
+    continue;
+  }
   const updated = rebuiltTownArt[name];
-  const path = updated ? "town-b/" + updated : name === "shop-ores" ? "market" : name;
+  const path = updated ? "town-b/" + updated : name;
   loadSprite(name, editorialSprites + path + ".png");
 }
 loadSprite("explorer", "sprites/gadolinium-a/explorer.png");
@@ -298,7 +302,7 @@ const groundTiles = new Map();
 const groundPatterns = new Map();
 const areaScenes = new Map();
 const glowSprites = new Map();
-const groundColor = "#a37876";
+const groundColor = map => map === town ? "#829284" : "#c3bc9b";
 
 const tileWidth = 64;
 const tileHeight = 33;
@@ -407,14 +411,14 @@ function traceStreet(brush, points) {
 function paintStreets(brush, map) {
   const city = map === town;
   const paths = city ? streets : fieldTrails;
-  const pattern = pavingPattern(brush, city ? "street" : "trail", city ? "#efd0ae" : "#d4a38e", 4.5, !city);
+  const pattern = pavingPattern(brush, city ? "street" : "trail", city ? "#efd0ae" : "#b49b76", 4.5, !city);
   brush.save();
   brush.transform(halfWidth, halfHeight, -halfWidth, halfHeight, 0, 0);
   brush.lineCap = "round";
   brush.lineJoin = "round";
   const layers = city
-    ? [["#d19a82", 0.20, 1], ["#f6d3a9", 0.09, 1], [pattern, 0, 1]]
-    : [["#e6b49995", 0.34, 0.48], [pattern, 0, 0.74]];
+    ? [["#979777", 0.42, 1], ["#c9b58a", 0.22, 1], ["#f1d8a7", 0, 1], [pattern, 0, 0.24]]
+    : [["#b49b76", 0.33, 0.26], ["#b49b76", 0, 0.66], [pattern, 0, 0.33]];
   for (const [color, border, alpha] of layers) {
     brush.strokeStyle = color;
     brush.globalAlpha = alpha;
@@ -428,22 +432,64 @@ function paintStreets(brush, map) {
   brush.restore();
 }
 
-function paintBasalt(brush, map, margin) {
+function paintValleyFloor(brush, margin) {
+  brush.globalAlpha = 0.82;
+  brush.fillStyle = "#b1bf9b";
+  brush.fillRect(-margin, -margin, town.width + margin * 2, town.height + margin * 2);
+
+  // Layer the valley walls outside the town, tapering into meadows along each rim.
+  for (const side of [1, -1]) {
+    brush.save();
+    if (side < 0) {
+      brush.translate(town.width, 0);
+      brush.scale(-1, 1);
+    }
+    for (const [edge, color] of [[7.2, "#97ad8d"], [4.2, "#7c9988"], [1.1, "#627f7c"], [-3.5, "#506c71"]]) {
+      brush.fillStyle = color;
+      brush.beginPath();
+      brush.moveTo(-margin, -margin);
+      for (let y = -margin; y < town.height + margin + 4; y += 2) {
+        const x = edge + 1.15 * Math.sin(y * 0.26 + side) + 0.7 * noise(y + margin, side + 3);
+        brush.lineTo(x, y);
+      }
+      brush.lineTo(-margin, town.height + margin + 4);
+      brush.closePath();
+      brush.fill();
+    }
+    brush.restore();
+  }
+
+  // Low leaf clusters are painted into the cached ground. Roads and buildings cover them.
+  for (let i = 0; i < 620; i++) {
+    const x = noise(i, 53) * town.width;
+    const y = noise(81, i) * town.height;
+    const edge = Math.min(x, town.width - x);
+    if (edge > 8 && noise(i, 19) > 0.26) continue;
+    const n = noise(i, 62);
+    brush.fillStyle = n > 0.90 ? "#c6a662" : n > 0.55 ? "#8fa27d" : "#849e81";
+    for (let j = 0; j < 4; j++) {
+      const u = x + noise(i, j + 3) * 0.46;
+      const v = y + noise(j + 4, i) * 0.44;
+      brush.beginPath();
+      brush.ellipse(u, v, 0.05 + n * 0.04, 0.13 + n * 0.09, j * 0.85, 0, 2 * Math.PI);
+      brush.fill();
+    }
+  }
+}
+
+function paintTownGround(brush, map, margin) {
   const width = map.width + 2 * margin;
   const height = map.height + 2 * margin;
   brush.save();
   brush.transform(halfWidth, halfHeight, -halfWidth, halfHeight, 0, 0);
-  const layers = [
-    [map === town ? "surface-0" : "surface-2", 5.3, 1],
-    ["surface-1", 7.1, map === town ? 0.38 : 0.16],
-    ["surface-3", 9.7, 0.20],
-  ];
+  const layers = [["surface-0", 5.3, 1], ["surface-1", 7.1, 0.38], ["surface-3", 9.7, 0.20]];
   for (const [name, size, alpha] of layers) {
     brush.globalAlpha = alpha;
     brush.fillStyle = pavingPattern(brush, name, "#bf8c80", size, true);
     brush.fillRect(-margin, -margin, width, height);
   }
 
+  paintValleyFloor(brush, margin);
   brush.globalAlpha = 1;
   const edges = [
     [[0, 0, -8, 0], [-margin, -margin, margin, height]],
@@ -457,6 +503,57 @@ function paintBasalt(brush, map, margin) {
     shade.addColorStop(1, "#75535c65");
     brush.fillStyle = shade;
     brush.fillRect(...bounds);
+  }
+  brush.restore();
+}
+
+function paintMeadowPatches(brush, margin = 0) {
+  brush.fillStyle = fieldMeadowColor;
+  brush.fillRect(-margin, -margin, field.width + 2 * margin, field.height + 2 * margin);
+  for (const [x, y, rx, ry, rotation, color] of fieldMeadowPatches) {
+    brush.save();
+    brush.translate(x, y);
+    brush.rotate(rotation);
+    brush.fillStyle = color;
+    brush.beginPath();
+    for (let i = 0; i < 36; i++) {
+      const angle = i * Math.PI / 18;
+      const edge = 1 + .07 * Math.sin(angle * 3 + x) + .035 * Math.cos(angle * 5 + y);
+      brush.lineTo(Math.cos(angle) * rx * edge, Math.sin(angle) * ry * edge);
+    }
+    brush.closePath();
+    brush.fill();
+    brush.restore();
+  }
+}
+
+function paintFieldGround(brush, margin) {
+  brush.save();
+  brush.transform(halfWidth, halfHeight, -halfWidth, halfHeight, 0, 0);
+  paintMeadowPatches(brush, margin);
+
+  for (let i = 0; i < 16000; i++) {
+    const x = noise(i, 31) * (field.width + 24) - 12;
+    const y = noise(41, i) * (field.height + 24) - 12;
+    const size = .035 + noise(i, 18) * .095;
+    brush.fillStyle = i % 3 ? "#68654316" : "#faf2c93f";
+    brush.fillRect(x, y, size, size * .62);
+  }
+  for (let i = 0; i < 920; i++) {
+    const x = noise(i, 7) * field.width;
+    const y = noise(11, i) * field.height;
+    const density = Math.sin(x * .47 + Math.sin(y * .53)) * Math.cos(y * .36);
+    if (noise(i, 8) > .25 + density * .24) continue;
+    brush.fillStyle = i % 5 ? "#737f5266" : "#ac8f527a";
+    for (let blade = 0; blade < 4; blade++) {
+      const u = x + (blade - 1.5) * .12;
+      const v = y + noise(i, blade + 19) * .26;
+      brush.beginPath();
+      brush.moveTo(u, v);
+      brush.quadraticCurveTo(u - .16, v - .15, u - .26, v - .39 + blade * .045);
+      brush.quadraticCurveTo(u - .01, v - .26, u + .045, v);
+      brush.fill();
+    }
   }
   brush.restore();
 }
@@ -476,8 +573,9 @@ function paintLandingDeck(brush) {
 
 // Ground layers paint one at a time so loading can yield to the browser between them.
 function groundLayers(map) {
+  const margin = Math.ceil(Math.max(map.width, map.height) / 2) + 20;
   return [
-    brush => paintBasalt(brush, map, Math.ceil(Math.max(map.width, map.height) / 2) + 20),
+    map === town ? brush => paintTownGround(brush, map, margin) : brush => paintFieldGround(brush, margin),
     ...(map === town ? [paintLandingDeck] : []),
     brush => paintStreets(brush, map),
     brush => paintGroundMarks(brush, map),
@@ -536,7 +634,7 @@ async function bakeGround(map, step = async () => {}) {
     surface.width = Math.min(maxChunkWidth, width - offset);
     surface.height = height;
     const brush = surface.getContext("2d");
-    brush.fillStyle = groundColor;
+    brush.fillStyle = groundColor(map);
     brush.fillRect(0, 0, surface.width, height);
     for (const [index, paint] of layers.entries()) {
       brush.save();
@@ -555,8 +653,8 @@ async function bakeGround(map, step = async () => {}) {
       [[0, height, 0, height - fade], [0, height - fade, width, fade]],
     ]) {
       const gradient = brush.createLinearGradient(...stops);
-      gradient.addColorStop(0, groundColor);
-      gradient.addColorStop(1, groundColor + "00");
+      gradient.addColorStop(0, groundColor(map));
+      gradient.addColorStop(1, groundColor(map) + "00");
       brush.fillStyle = gradient;
       brush.fillRect(...bounds);
     }
@@ -961,6 +1059,10 @@ function terrainSprites(map) {
 
 function citySprites() {
   return [
+    ...valleyScenery.map(({ type, x, y, w, d, width }) =>
+      townSprite(type, x + w / 2, y + d / 2, width, {
+        bottom: (w + d) * halfHeight * 0.42, depth: x + y + w + d / 2, fade: true,
+      })),
     ...buildings.map(buildingSprite),
     ...planters.map(([x, y], index) => {
       const tree = index % 3 === 0;
@@ -1040,7 +1142,7 @@ function drawAmbient(view) {
     if (!inView(view, px, py, 25)) continue;
     drawGlow(px, py, 19 + Math.sin(motionTime / 400 + x) * 1.5, "#ffc2773d");
   }
-  const [ventX, ventY] = project(12.9, 15.8, 83);
+  const [ventX, ventY] = project(workshopSite.x + 2.9, workshopSite.y + 0.8, 83);
   if (!reduceMotion?.matches && inView(view, ventX, ventY, 54)) {
     for (let i = 0; i < 7; i++) {
       const p = (motionTime / 2900 + i / 7) % 1;
@@ -1092,7 +1194,7 @@ function drawScene() {
     bottom: py + height / zoom / 2,
   };
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  ctx.fillStyle = groundColor;
+  ctx.fillStyle = groundColor(zone);
   ctx.fillRect(0, 0, width, height);
   ctx.translate(width / 2 - px * zoom + shakeX, height / 2 - py * zoom + shakeY);
   ctx.scale(zoom, zoom);
@@ -1184,7 +1286,7 @@ function blockArea(map, { x, y, w = 1, d = 1 }) {
   }
 }
 
-for (const area of [...buildings, ...wrecks, shuttle, { x: 23, y: 23, w: 3, d: 3 }, { x: 22, y: 5 }, { x: 26, y: 5 }]) {
+for (const area of [...buildings, ...wrecks, ...valleyScenery, shuttle, { x: 23, y: 23, w: 3, d: 3 }, { x: 22, y: 5 }, { x: 26, y: 5 }]) {
   blockArea(town, area);
 }
 for (const [x, y] of [...planters, ...crates, ...rails, ...npcs.map(({ x, y }) => [x, y])]) blockArea(town, { x, y });
@@ -1494,16 +1596,22 @@ async function prepareArea(map, report = () => {}) {
   report(0, "loadingImages");
   if (map === town) await editorialAvatar.ready;
   const names = [
-    "terrain-surface-1", "terrain-surface-3", ...avatarSpriteNames,
+    ...avatarSpriteNames,
     ...terrainPropKinds.map(([name]) => name),
     ...(map === town
-      ? [...townArt, "training-dummy", "autumn-tree", "town-seam-rock", "terrain-surface-0", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
-      : ["terrain-surface-2", "terrain-trail", ...species.flatMap(({ id }) => [id, id + "-elite"])]),
+      ? [...townArt, ...valleyArt, "training-dummy", "autumn-tree", "town-seam-rock", "terrain-surface-0", "terrain-surface-1",
+        "terrain-surface-3", "terrain-street", "obelisk", ...wrecks.map(({ type }) => type)]
+      : ["terrain-trail", ...species.flatMap(({ id }) => [id, id + "-elite"])]),
   ];
-  const images = names.map(name => sprites[name]);
+  const images = [...new Set(names)].map(name => sprites[name]);
   const look = activeCharacter?.look;
   if (wearsStarterDagger(look,progress.job,progress.weapon)) {
-    for (const clip of maleDaggerSet(look)?.values() ?? []) images.push(clip.image);
+    const set = starterMotionSet(look.body);
+    images.push(starterHead(look, set).image);
+    for (const clip of Object.values(set.clips)) {
+      images.push(clip.image);
+      if (clip.front) images.push(clip.front);
+    }
   }
   let loaded = 0;
   await Promise.all(images.map(async image => {
@@ -1688,9 +1796,18 @@ function makeMapBackdrop({ width, height }, mapZone) {
   map.save();
   map.translate(left, top);
   map.scale(scale, scale);
-  map.fillStyle = mapZone === town ? "#bc917f" : "#9a788a";
-  map.fillRect(0, 0, mapZone.width, mapZone.height);
-  map.strokeStyle = mapZone === town ? "#ecccac" : "#dcaaa4";
+  if (mapZone === town) {
+    map.fillStyle = "#a5b095";
+    map.fillRect(0, 0, mapZone.width, mapZone.height);
+  } else {
+    map.save();
+    map.beginPath();
+    map.rect(0, 0, mapZone.width, mapZone.height);
+    map.clip();
+    paintMeadowPatches(map);
+    map.restore();
+  }
+  map.strokeStyle = mapZone === town ? "#ecccac" : "#ac926d";
   map.lineCap = "round";
   for (const { points, width: pathWidth } of mapZone === town ? streets : fieldTrails) {
     map.beginPath();
@@ -1699,6 +1816,10 @@ function makeMapBackdrop({ width, height }, mapZone) {
     map.stroke();
   }
   if (mapZone === town) {
+    for (const { x, y, w, d, type } of valleyScenery) {
+      map.fillStyle = type === "cascade" ? "#599998" : type === "root-tree" ? "#536e60" : "#72877b";
+      map.fillRect(x, y, w, d);
+    }
     for (const { x, y, w, d, roof } of buildings) {
       map.fillStyle = roof;
       map.fillRect(x, y, w, d);
@@ -1710,6 +1831,11 @@ function makeMapBackdrop({ width, height }, mapZone) {
     map.strokeRect(landingPad.x, landingPad.y, landingPad.w, landingPad.d);
     map.fillStyle = "#fff0ce";
     map.fillRect(beacon.x - 1.2, beacon.y - 1.2, 2.4, 2.4);
+  } else {
+    map.fillStyle = "#817971";
+    terrainProps[field.id].forEach(([x, y], index) => {
+      if (terrainPropKinds[index % terrainPropKinds.length][2]) map.fillRect(x, y, 1, 1);
+    });
   }
   map.fillStyle = "#dac5d8";
   map.beginPath();

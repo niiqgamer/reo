@@ -22,10 +22,11 @@ async function exportRig() {
           await Promise.all(sprites.map(image=>image.decode()));
           const headIndex = rig.sprites.findIndex(part=>part.id===1);
           const {px,py,w} = rig.sprites[headIndex];
-          const width=240,height=320,floor=310,columns=8,scale=.60;
+          const width=slot==='combo-1'?320:240,height=slot==='combo-1'?352:320;
+          const floor=height-10,columns=8,scale=.60;
           const sheet=()=>sheetCanvas(width*columns,height*Math.ceil(count/columns));
           const bodySheet=sheet(), frontSheet=orderedLayers().at(-1).piece.id===1?null:sheet();
-          const tile=sheetCanvas(width,height), brush=tile.getContext('2d');
+          const tile=sheetCanvas(width,height), brush=tile.getContext('2d',{willReadFrequently:true});
           const frames=[];
           function paint(destination,index,headFrames,foreground) {
             brush.clearRect(0,0,width,height);
@@ -33,6 +34,7 @@ async function exportRig() {
             brush.translate(0,floor-height/2-(22+rig.floor)*scale);
             renderExplorer(brush,false,scale,width,height,headFrames,foreground);
             brush.restore();
+            if(opaqueFrameEdge(brush,width,height))throw Error(body+' '+slot+' touches tile edge at frame '+index);
             destination.getContext('2d').drawImage(tile,index%columns*width,Math.floor(index/columns)*height);
           }
           for(let i=0;i<count;i++){

@@ -53,12 +53,36 @@ function attackSpeedFactor(stats) {
   return Math.max(.65, 1 - statBonus(stats, "agi") * .004);
 }
 
-function attackHitChance(stats) {
-  return Math.min(1, .97 + statBonus(stats, "dex") * .004);
+// RO-style accuracy: HIT = Lv + DEX, FLEE = Lv + AGI.
+// Chance to land a blow = 80% + attacker HIT − defender FLEE (1 point = 1%).
+const baseHitChance = .8;
+const minHitChance = .05;
+const maxDodgeChance = .95;
+
+function hitRating(level, stats) {
+  return level + stats.dex;
 }
 
-function attackDodgeChance(stats) {
-  return Math.min(.28, statBonus(stats, "agi") * .003);
+function fleeRating(level, stats) {
+  return level + stats.agi;
+}
+
+// Monsters without their own stats (such as the training dummy) count as Lv 1 with AGI/DEX 1.
+function monsterHitRating(monster) {
+  return (monster.kind?.level ?? 1) + (monster.kind?.dex ?? 1);
+}
+
+function monsterFleeRating(monster) {
+  return (monster.kind?.level ?? 1) + (monster.kind?.agi ?? 1);
+}
+
+function attackHitChance(level, stats, monster) {
+  return Math.max(minHitChance, Math.min(1, baseHitChance + (hitRating(level, stats) - monsterFleeRating(monster)) / 100));
+}
+
+function attackDodgeChance(level, stats, monster) {
+  const hitChance = baseHitChance + (monsterHitRating(monster) - fleeRating(level, stats)) / 100;
+  return 1 - Math.max(1 - maxDodgeChance, Math.min(1 - minHitChance, hitChance));
 }
 
 function attackCriticalChance(stats) {

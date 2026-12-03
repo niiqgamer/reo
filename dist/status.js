@@ -21,8 +21,8 @@ function paintStatPanel() {
   preview.replaceChildren(...[
     `${strings.previewStats} · ${job.type === "magic" ? "MATK" : "ATK"} ${attackDamage(progress.baseLevel, stats, job.type, job.damage) + equipment.attack}`,
     `HP ${maximumHpFor(progress.baseLevel, stats)} · SP ${maxSpFor(stats)} · DEF ${equipment.defense}`,
-    `ASPD ${(weaponCycle * attackSpeedFactor(stats) / 1000).toFixed(2)}s · HIT ${percent(attackHitChance(stats))}`,
-    `FLEE ${percent(attackDodgeChance(stats))} · CRIT ${percent(attackCriticalChance(stats))}`,
+    `ASPD ${(weaponCycle * attackSpeedFactor(stats) / 1000).toFixed(2)}s · HIT ${hitRating(progress.baseLevel, stats)}`,
+    `FLEE ${fleeRating(progress.baseLevel, stats)} · CRIT ${percent(attackCriticalChance(stats))}`,
   ].map(value => {
     const line = document.createElement("span");
     line.textContent = value;

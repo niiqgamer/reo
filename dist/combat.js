@@ -16,6 +16,51 @@ const monsterCombat = {
   ranged: { range: 9, sight: 9 },
   magic: { range: 7, sight: 7 },
 };
+const monsterMotion = {
+  "web-jelly": { stride: .74, lift: 6, stretch: .13, lean: .025 },
+  sporecap: { stride: .50, lift: 1.4, stretch: .045, lean: .05 },
+  "ring-crawler": { stride: .34, lift: .7, stretch: .036, lean: .027 },
+  "drift-ray": { stride: .92, lift: 2.6, stretch: .042, lean: .07 },
+};
+// Species added in Monster Studio walk with this gait until they get their own entry above.
+const defaultMonsterMotion = { stride: .5, lift: 1.4, stretch: .045, lean: .05 };
+const monsterNameFields = { th: "nameTh", en: "nameEn", ja: "nameJa" };
+
+function monsterName(kind) {
+  return kind.names?.[monsterNameFields[language.value]] || translations[language.value][kind.id] || kind.name || kind.id;
+}
+
+// Monster Studio counts may exceed the placed nests: the rest spawn on random open cells for this session.
+function randomSpawnCells(taken) {
+  const blocked = new Set(terrainProps[field.id].filter((_, i) => terrainPropKinds[i % terrainPropKinds.length][2]).map(([x, y]) => `${x},${y}`));
+  const cells = [];
+  for (let y = 1; y < field.height - 1; y++) {
+    for (let x = 1; x < field.width - 1; x++) {
+      const key = `${x},${y}`;
+      if (!blocked.has(key) && !taken.has(key) && Math.hypot(x + .5 - field.portal.x, y + .5 - field.portal.y) >= 1.8) cells.push([x + .5, y + .5]);
+    }
+  }
+  return cells;
+}
+
+function spawnPointsFor(kind, openCells) {
+  const pick = count => Array.from({ length: Math.max(0, count) }, () => {
+    if (!openCells.length) return null;
+    const index = Math.floor(Math.random() * openCells.length);
+    const [cell] = openCells.splice(index, 1);
+    return cell;
+  }).filter(Boolean);
+  const nests = [...kind.nests, ...pick((kind.normalCount ?? kind.nests.length) - kind.nests.length)];
+  const eliteNests = [...kind.eliteNests, ...pick((kind.eliteCount ?? kind.eliteNests.length) - kind.eliteNests.length)];
+  return { nests, eliteNests };
+}
+
+function rollBytes(kind) {
+  const low = kind.byteMin ?? kind.byte ?? 0;
+  const high = Math.max(low, kind.byteMax ?? low);
+  return low + Math.floor(Math.random() * (high - low + 1));
+}
+
 const monsterAttackCycle = 1500;
 const monsterWindup = 450;
 const monsterLeash = 14;
@@ -45,14 +90,19 @@ let autoActive = false;
 let nextAutoSearch = 0;
 const autoUnreachableUntil = new Map();
 
-const fieldMonsters = species.flatMap(kind => [...kind.nests, ...kind.eliteNests].map(([x, y], index) => {
-  const elite = index >= kind.nests.length;
+const openSpawnCells = randomSpawnCells(new Set(species.flatMap(kind => [...kind.nests, ...kind.eliteNests])
+  .map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`)));
+const fieldMonsters = species.flatMap(kind => {
+  const { nests, eliteNests } = spawnPointsFor(kind, openSpawnCells);
+  return [...nests, ...eliteNests].map((point, index) => [kind, point, index, index >= nests.length]);
+}).map(([kind, [x, y], index, elite]) => {
   const maxHp = elite ? Math.round(kind.hp * 2.45) : kind.hp;
   return {
     kind, x, y, homeX: x, homeY: y, index, elite, maxHp, hp: maxHp, returnsAt: 0, hitUntil: 0,
     engaged: false, strikeAt: 0, nextAttack: 0, nextRoute: 0, chaseRoute: [], statuses: new Map(),
+    facing: index % 2 ? -1 : 1, gaitDistance: 0, lastMoveAt: -Infinity, wanderTarget: null, nextWanderAt: null,
   };
-}));
+});
 
 function zoneCombatTargets() {
   return zone === town ? townCombatTargets : fieldMonsters;
@@ -69,13 +119,7 @@ function updateDummyDps() {
 
 function resetMonsters() {
   clearCombatEffects();
-  for (const monster of fieldMonsters) {
-    monster.x = monster.homeX;
-    monster.y = monster.homeY;
-    monster.hp = monster.maxHp;
-    monster.hitUntil = 0;
-    monster.returnsAt = 0;
-  }
+  for (const monster of fieldMonsters) respawnMonster(monster);
 }
 
 function maximumHp() {
@@ -140,6 +184,7 @@ function paintProgress() {
   const items = document.querySelector("#loot-list");
   items.replaceChildren();
   for (const kind of species) {
+    if (!kind.loot) continue;
     const count = progress.items[kind.loot];
     if (!Number.isFinite(count) || count < 1) continue;
     const item = document.createElement("li");
@@ -171,7 +216,7 @@ function awardCombat(monster) {
   const oldJob = progress.jobLevel;
   const baseAward = addExperience(progress, "baseLevel", "baseExp", baseExperience, kind.base * rewardMultiplier);
   const jobAward = addExperience(progress, "jobLevel", "jobExp", jobExperienceFor(progress.job), kind.job * (elite ? 2 : 1));
-  const byteAward = kind.byte * rewardMultiplier;
+  const byteAward = rollBytes(kind) * rewardMultiplier;
   progress.kills++;
   progress.byte += byteAward;
   const lootCount = elite ? 2 : 1;
@@ -214,13 +259,28 @@ function monsterDimensions(monster) {
   };
 }
 
+function monsterPose(monster, hover) {
+  if (reduceMotion?.matches || combatImmobilized(monster)) return { lift: 0, stretch: 0, lean: 0 };
+  const motion = monsterMotion[monster.kind.id] ?? defaultMonsterMotion;
+  const weight = Math.max(0, 1 - (frameTime - monster.lastMoveAt) / 140);
+  const step = Math.sin(monster.gaitDistance / motion.stride * Math.PI * 2) * weight;
+  const idle = Math.sin(frameTime / 540 + monster.homeX + monster.index) * (1 - weight);
+  return {
+    lift: hover ? step * motion.lift + idle * 1.25 : Math.max(0, step) * motion.lift,
+    stretch: step * motion.stretch + idle * (hover ? .008 : .017),
+    lean: step * motion.lean,
+  };
+}
+
 function monsterAt(screenX, screenY) {
   let match = null;
   for (const monster of zoneCombatTargets()) {
     if (!monster.hp) continue;
     const [x, y] = project(monster.x, monster.y);
     const { width, height, hover } = monsterDimensions(monster);
-    if (Math.abs(screenX - x) <= width / 2 && screenY <= y + 5 && screenY >= y - height - hover) {
+    const { lift, stretch } = monster === trainingDummy ? { lift: 0, stretch: 0 } : monsterPose(monster, hover);
+    const top = y - height - hover - Math.max(0, lift + height * stretch);
+    if (Math.abs(screenX - x) <= width / 2 && screenY <= y + 5 && screenY >= top) {
       if (!match || monster.x + monster.y > match.x + match.y) match = monster;
     }
   }
@@ -255,10 +315,11 @@ function monsterVisual(monster) {
         }
         return;
       }
-      const bob = reduceMotion?.matches ? 0 : Math.sin(frameTime / 430 + monster.index) * (hover ? 3 : 1.2);
+      const { lift, stretch, lean } = monsterPose(monster, hover);
       const hitLeft = reduceMotion?.matches ? 0 : Math.max(0, monster.hitUntil - frameTime) / 1000;
       const hit = hitLeft ? Math.sin(frameTime * .09) * 2.2 : 0;
-      ellipse(x, y + 1, width * 0.32, width * 0.11, "#614c584e");
+      const shadowScale = 1 - Math.max(0, lift) * .018;
+      ellipse(x, y + 1, width * .32 * shadowScale, width * .11 * shadowScale, "#614c584e");
       if (monster === attackTarget || monster.elite) {
         drawGroundRing(x, y + 2, width * 0.36, width * 0.13, monster.elite ? "#edb77b9a" : "#ece2f1a1", 1.6);
       }
@@ -271,8 +332,14 @@ function monsterVisual(monster) {
         const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
         const w = image.naturalWidth * scale;
         const h = image.naturalHeight * scale;
-        ctx.drawImage(image, x - w / 2 + hit, y - h - hover + bob, w, h);
-        if (hitLeft) drawHitGlow(x + hit, y - hover + bob - h * .55, h * .55, Math.min(.8, hitLeft * 5));
+        ctx.save();
+        ctx.translate(x + hit, y - hover - lift);
+        ctx.scale(monster.facing, 1);
+        ctx.rotate(lean);
+        ctx.scale(1 - stretch * .4, 1 + stretch);
+        ctx.drawImage(image, -w / 2, -h, w, h);
+        ctx.restore();
+        if (hitLeft) drawHitGlow(x + hit, y - hover - lift - h * .55, h * .55, Math.min(.8, hitLeft * 5));
       }
     },
   };
@@ -286,8 +353,8 @@ function drawMonsterStatus(monster, x, y) {
     drawUnitMeter(x, y + 8, monster.hp, monster.maxHp, "#ef7f88");
     return;
   }
-  const { id, element = "Neutral", level } = monster.kind;
-  const name = translations[language.value][id];
+  const { element = "Neutral", level } = monster.kind;
+  const name = monsterName(monster.kind);
   const image = sprites["element-" + element];
   const icon = spriteReady(image) ? image : null;
   const symbol = icon ? "" : (elementSymbols[element] ?? elementSymbols.Neutral) + " ";
@@ -388,9 +455,10 @@ function applyCombatStatus(target, id) {
   }
 }
 
-function monsterStatusChance(status) {
+function monsterStatusChance(status, monster) {
   const resisted = status === "stun" || status === "poison";
-  return .25 * (resisted ? 1 - statBonus(progress.stats, "vit") * .005 : 1);
+  const percent = monster?.elite ? monster.kind.eliteStatusChance : monster?.kind.statusChance;
+  return (percent ?? 25) / 100 * (resisted ? 1 - statBonus(progress.stats, "vit") * .005 : 1);
 }
 
 function updateCombatStatuses(target) {
@@ -420,6 +488,9 @@ function clearCombatEffects() {
     monster.nextAttack = 0;
     monster.nextRoute = 0;
     monster.chaseRoute = [];
+    monster.wanderTarget = null;
+    monster.nextWanderAt = null;
+    monster.lastMoveAt = -Infinity;
   }
 }
 
@@ -483,33 +554,81 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
 function engageMonster(monster) {
   if (monster === trainingDummy) return;
   if (!monster.engaged) monster.nextRoute = 0;
+  monster.wanderTarget = null;
+  monster.nextWanderAt = null;
   monster.engaged = true;
 }
 
-function moveMonster(monster, delta) {
-  const speed = 2.7 * combatMoveSpeed(monster);
-  const point = monster.chaseRoute[0];
-  if (!point || !speed) return;
+function respawnMonster(monster) {
+  monster.x = monster.homeX;
+  monster.y = monster.homeY;
+  monster.hp = monster.maxHp;
+  monster.hitUntil = monster.returnsAt = monster.nextAttack = monster.nextRoute = 0;
+  monster.gaitDistance = 0;
+  monster.lastMoveAt = -Infinity;
+  monster.wanderTarget = null;
+  monster.nextWanderAt = null;
+}
+
+function faceMonster(monster, dx, dy) {
+  const screenX = dx - dy;
+  if (Math.abs(screenX) > Math.hypot(dx, dy) * .1) monster.facing = Math.sign(screenX);
+}
+
+function moveMonsterToward(monster, point, delta, speed) {
   const dx = point.x - monster.x;
   const dy = point.y - monster.y;
   const distance = Math.hypot(dx, dy);
-  if (distance <= delta * speed) {
+  const travel = Math.min(distance, delta * speed * combatMoveSpeed(monster));
+  if (travel > 0) {
+    faceMonster(monster, dx, dy);
+    if (frameTime - monster.lastMoveAt > 180) monster.gaitDistance = 0;
+    monster.gaitDistance += travel;
+    monster.lastMoveAt = frameTime;
+  }
+  if (travel === distance) {
     monster.x = point.x;
     monster.y = point.y;
-    monster.chaseRoute.shift();
+    return true;
+  }
+  monster.x += dx / distance * travel;
+  monster.y += dy / distance * travel;
+  return false;
+}
+
+function moveMonster(monster, delta) {
+  const point = monster.chaseRoute[0];
+  if (point && moveMonsterToward(monster, point, delta, 2.7)) monster.chaseRoute.shift();
+}
+
+function wanderMonster(monster, home, delta) {
+  if (monster === attackTarget) {
+    monster.wanderTarget = null;
+    return;
+  }
+  if (monster.wanderTarget) {
+    if (!moveMonsterToward(monster, monster.wanderTarget, delta, 1.05)) return;
+    monster.wanderTarget = null;
+    monster.nextWanderAt = frameTime + 1100 + Math.random() * 1800;
+    return;
+  }
+
+  monster.nextWanderAt ??= frameTime + 450 + noise(home.x, home.y) * 2400;
+  if (frameTime < monster.nextWanderAt) return;
+  const angle = Math.random() * Math.PI * 2;
+  const reach = .65 + Math.random() * .25;
+  const point = { x: home.x + Math.cos(angle) * reach, y: home.y + Math.sin(angle) * reach };
+  if (Math.hypot(monster.x - point.x, monster.y - point.y) >= .4 && clearPath(monster, point)) {
+    monster.wanderTarget = point;
   } else {
-    monster.x += dx / distance * delta * speed;
-    monster.y += dy / distance * delta * speed;
+    monster.nextWanderAt = frameTime + 1100 + Math.random() * 1800;
   }
 }
 
 function updateMonster(monster, delta) {
   if (!monster.hp) {
     if (frameTime < monster.returnsAt) return true;
-    monster.x = monster.homeX;
-    monster.y = monster.homeY;
-    monster.hp = monster.maxHp;
-    monster.nextAttack = monster.nextRoute = 0;
+    respawnMonster(monster);
   }
   if (!updateCombatStatuses(monster)) return true;
 
@@ -538,11 +657,8 @@ function updateMonster(monster, delta) {
         monster.chaseRoute = findRoute(home, monster);
       }
       moveMonster(monster, delta);
-    } else if (monster !== attackTarget) {
-      const wave = frameTime / 1800 + monster.homeX * 0.7 + monster.index;
-      const point = { x: home.x + Math.sin(wave) * 0.55, y: home.y + Math.cos(wave * 0.81) * 0.43 };
-      if (clearPath(monster, point)) monster.chaseRoute = [point];
-      moveMonster(monster, delta);
+    } else {
+      wanderMonster(monster, home, delta);
     }
     return true;
   }
@@ -562,6 +678,7 @@ function updateMonster(monster, delta) {
     monster.nextRoute = 0;
   }
   if (!monster.strikeAt) {
+    faceMonster(monster, player.x - monster.x, player.y - monster.y);
     if (frameTime >= monster.nextAttack) {
       monster.strikeAt = frameTime + monsterWindup;
       monster.nextAttack = frameTime + monsterAttackCycle;
@@ -571,7 +688,7 @@ function updateMonster(monster, delta) {
   if (frameTime < monster.strikeAt) return true;
   monster.strikeAt = 0;
   if (type !== "melee") playSfx("attack-" + type);
-  const dodge = attackDodgeChance(progress.stats);
+  const dodge = attackDodgeChance(progress.baseLevel, progress.stats, monster);
   if (dodge && Math.random() < dodge) {
     playSfx("miss");
     addCombatText(player, translations[language.value].combatMiss, "#e3dfe4");
@@ -581,7 +698,7 @@ function updateMonster(monster, delta) {
   const damage = Math.round(monster.kind.damage * (monster.elite ? 2 : 1) * curse);
   if (!applyCombatDamage(player, damage, damageColors[type], monster)) return false;
   const status = monster.elite ? monster.kind.eliteStatus ?? monster.kind.status : monster.kind.status;
-  if (status && Math.random() < monsterStatusChance(status)) applyCombatStatus(player, status);
+  if (status && Math.random() < monsterStatusChance(status, monster)) applyCombatStatus(player, status);
   return true;
 }
 
@@ -709,7 +826,7 @@ function updateCombat(delta) {
     target: monster, startedAt: frameTime, direction: player.direction, weapon, motion, flight,
     origin: origin ?? project(player.x, player.y, 30*playerDisplayScale), type, range,
     damage: baseDamage,
-    hitChance: attackHitChance(stats), criticalChance: attackCriticalChance(stats),
+    hitChance: attackHitChance(progress.baseLevel, stats, monster), criticalChance: attackCriticalChance(stats),
   };
   if(combo)playerStrike.combo={hits:beginnerComboHits(baseDamage,speed),next:0};
   starterComboTarget = starter ? monster : null;

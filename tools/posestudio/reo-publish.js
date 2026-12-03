@@ -13,8 +13,8 @@ function refreshReoPublish(){
   const playable=isGameMotion(el('name').value.trim(),pose);
   button.hidden=pose.model!=='explorer';
   button.disabled=!reoFolderReady||publishingMotion||!keys().length;
-  button.textContent=publishingMotion?'กำลังส่ง…':playable?'ส่งเข้าเกม':'เก็บที่ REO';
-  button.title=playable?'บันทึกคลิปและอัปเดตท่าในเกม':'เก็บไฟล์คลิปและแผ่นเฟรมในโฟลเดอร์ REO';
+  button.textContent=publishingMotion?'กำลังส่ง…':playable?'ส่งออกชุด v.1':'เก็บที่ REO';
+  button.title=playable?'บันทึกคลิปและแผ่นเฟรมรุ่นแรก':'เก็บไฟล์คลิปและแผ่นเฟรมในโฟลเดอร์ REO';
 }
 
 function folderDatabase(){
@@ -132,8 +132,7 @@ async function publishCurrentMotion(){
       if(frontSheet)await writeMotionFile(gameArt,base+'-front.png',frontSheet);
       await writeMotionFile(gameArt,base+'-head.js',headFrameScript(base,layers.headFrames,Boolean(frontSheet)));
     }
-    status(goesInGame?'ส่งเข้าเกมแล้ว · '+data.name+' · รีโหลดเกมเพื่อดู':
-      'เก็บไฟล์ใน REO แล้ว · '+data.name+' · คลิปนี้ยังไม่มีช่องในเกม');
+    status(goesInGame?'ส่งออกชุด v.1 แล้ว · '+data.name:'เก็บไฟล์ใน REO แล้ว · '+data.name);
   }catch(error){
     if(error.name==='AbortError'&&!sourceWritten){
       status(savedLocally?'บันทึกใน PoseStudio แล้ว · ยกเลิกการส่ง':'ยกเลิกการส่ง · ดาวน์โหลดคลิปได้จากเมนูไฟล์');

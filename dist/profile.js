@@ -569,7 +569,7 @@ function updateHairstyleOptions(form) {
     input.defaultChecked = index === 0;
     input.checked = index === style;
     input.setAttribute("aria-label", translations[locale].hairstyle + " " + (index + 1));
-    image.src = head.image.src;
+    image.src = index === 0 ? starterMotionSet(body).head.image.src : head.image.src;
     image.alt = "";
     label.append(input, image);
     group.append(label);

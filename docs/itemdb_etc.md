@@ -9,5 +9,5 @@
 | `ring-fragment` | Ring Crawler | [ring-fragment.png](../dist/sprites/editorial/loot/ring-fragment.png) |
 | `drift-membrane` | Drift Ray | [drift-membrane.png](../dist/sprites/editorial/loot/drift-membrane.png) |
 
-- ค่าดรอปอยู่ใน `species[].loot` ของ [world.js](../dist/world.js) การเพิ่มไอเท็มและแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อที่แสดงตามภาษาอยู่ใน [profile.js](../dist/profile.js)
+- ค่าดรอปอยู่ใน `species[].loot` ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio การเพิ่มไอเท็มและแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อที่แสดงตามภาษาอยู่ใน [profile.js](../dist/profile.js)
 - ดู [มอนสเตอร์](monster.md) และ [ภาพรวมกระเป๋า](inventory.md)

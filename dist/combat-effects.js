@@ -566,6 +566,7 @@ function addCombatDefeat(monster) {
   combatDefeats.push({
     x, y, depth: monster.x + monster.y, color, elite: monster.elite, image: ready ? image : null, width: ready ? image.naturalWidth * scale : width,
     height: ready ? image.naturalHeight * scale : height, shards: defeatShards(monster.elite, height, color),
+    facing: monster.facing, pose: monsterPose(monster, hover),
     startedAt: frameTime, duration: defeatDuration,
   });
 }
@@ -667,8 +668,15 @@ function dyingMonsterVisuals(view) {
       const scale = 1 - age * .3;
       const width = effect.width * scale;
       const height = effect.height * scale;
+      const { lift, stretch, lean } = effect.pose;
+      ctx.save();
       ctx.globalAlpha = 1 - age * age;
-      ctx.drawImage(effect.image, effect.x - width / 2, effect.y - height, width, height);
+      ctx.translate(effect.x, effect.y - lift * (1 - age));
+      ctx.scale(effect.facing, 1);
+      ctx.rotate(lean * (1 - age));
+      ctx.scale(1 - stretch * .4, 1 + stretch);
+      ctx.drawImage(effect.image, -width / 2, -height, width, height);
+      ctx.restore();
     },
   }));
 }

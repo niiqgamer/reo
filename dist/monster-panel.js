@@ -92,7 +92,7 @@ function labelMonsterPanel(monster) {
   monsterPanelParts.level.hidden = dummy;
   const element = monster.kind.element ?? "Neutral";
   monsterPanelParts.tag.textContent = monster.elite ? "★ Elite" : "";
-  monsterPanelParts.name.textContent = strings[monster.kind.id] ?? monster.kind.name ?? monster.kind.id;
+  monsterPanelParts.name.textContent = monsterName(monster.kind);
   if (!dummy) {
     monsterPanelParts.level.textContent = "Lv " + monster.kind.level;
     monsterPanelParts.elementName.textContent = strings["element" + element] ?? element;
