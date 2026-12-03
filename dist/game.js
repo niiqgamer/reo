@@ -35,7 +35,7 @@ const translations = {
     equipmentSlots: "ช่องอุปกรณ์ตัวละคร", equipmentBag: "อุปกรณ์ในกระเป๋า", emptyEquipmentBag: "ไม่มีอุปกรณ์ที่ถอดไว้",
     equipmentDragHint: "ลากอาวุธลงกระเป๋าเพื่อถอด หรือลากกลับมาที่ช่องอาวุธเพื่อสวม",
     equipmentArtTitle: "คลังภาพอาวุธและเครื่องป้องกัน", equipmentArtHint: "เรียงรูปแบบ 5 Tier จากเรียบง่ายไปสู่แข็งแกร่ง ซ้ายไปขวา", equipmentArtJob: "อาชีพ", equipmentArtLevel: "เลเวลไอเท็ม",
-    equipmentPicker: "เพิ่มอุปกรณ์ลงกระเป๋า", equipmentPickerHint: "เลือกช่อง ระดับ และดาว แล้วกดเพิ่ม จากนั้นแตะรายการเพื่อสวม", equipmentSlot: "ช่องสวมใส่", equipmentItem: "ชนิดอุปกรณ์", equipmentTier: "Tier", equipmentAdd: "เพิ่มลงกระเป๋า", defense: "ป้องกัน (DEF)", equipmentAdded: "เพิ่มอุปกรณ์ลงกระเป๋าแล้ว", equipmentLevelRequired: "Base Level ยังไม่ถึงเลเวลอุปกรณ์",
+    equipmentPicker: "เพิ่มอุปกรณ์ลงกระเป๋า", equipmentPickerHint: "เลือกช่อง ระดับ และดาว แล้วกดเพิ่ม จากนั้นแตะรายการเพื่อสวม", equipmentSlot: "ช่องสวมใส่", equipmentItem: "ชนิดอุปกรณ์", equipmentTier: "Tier", equipmentAdd: "เพิ่มลงกระเป๋า", defense: "ป้องกัน (DEF)", equipmentAdded: "เพิ่มอุปกรณ์ลงกระเป๋าแล้ว", equipmentLevelRequired: "Base Level ยังไม่ถึงเลเวลอุปกรณ์", beginnerWeaponLocked: "มีดของ Beginner ถอดหรือเปลี่ยนไม่ได้จนกว่าจะเปลี่ยนอาชีพ",
     unequipWeapon: "ถอดอาวุธลงกระเป๋า",
     weaponSlotEmpty: "ช่องอาวุธว่าง",
     headgear: "ศีรษะ", aboveBody: "เหนือลำตัว", aura: "ออร่า", facialDecor: "ตกแต่งใบหน้า",
@@ -77,7 +77,7 @@ const translations = {
     equipmentSlots: "Character equipment slots", equipmentBag: "Equipment in bag", emptyEquipmentBag: "No unequipped items",
     equipmentDragHint: "Drag a weapon here to unequip it, or back to the weapon slot to equip it.",
     equipmentArtTitle: "Weapon and Armor Gallery", equipmentArtHint: "Five visual tiers progress from simple to formidable, left to right.", equipmentArtJob: "Job", equipmentArtLevel: "Item level",
-    equipmentPicker: "Add equipment to bag", equipmentPickerHint: "Choose a slot, level, and tier, then add it. Click a bag item to equip it.", equipmentSlot: "Equipment slot", equipmentItem: "Item type", equipmentTier: "Tier", equipmentAdd: "Add to bag", defense: "Defense (DEF)", equipmentAdded: "Equipment added to your bag.", equipmentLevelRequired: "Your Base Level is below this item's requirement.",
+    equipmentPicker: "Add equipment to bag", equipmentPickerHint: "Choose a slot, level, and tier, then add it. Click a bag item to equip it.", equipmentSlot: "Equipment slot", equipmentItem: "Item type", equipmentTier: "Tier", equipmentAdd: "Add to bag", defense: "Defense (DEF)", equipmentAdded: "Equipment added to your bag.", equipmentLevelRequired: "Your Base Level is below this item's requirement.", beginnerWeaponLocked: "The Beginner dagger stays equipped until you choose an Archetype.",
     unequipWeapon: "Move weapon to bag",
     weaponSlotEmpty: "Weapon slot is empty",
     headgear: "Headgear", aboveBody: "Above Body", aura: "Aura", facialDecor: "Facial Décor",
@@ -119,7 +119,7 @@ const translations = {
     equipmentSlots: "キャラクター装備スロット", equipmentBag: "持ち物の装備", emptyEquipmentBag: "外した装備はありません",
     equipmentDragHint: "武器をここにドラッグして外し、武器スロットに戻して装備します。",
     equipmentArtTitle: "武器・防具ギャラリー", equipmentArtHint: "左から右へ、シンプルなものから強力なものまで5段階で表示します。", equipmentArtJob: "職業", equipmentArtLevel: "アイテムレベル",
-    equipmentPicker: "装備をバッグに追加", equipmentPickerHint: "部位、レベル、Tierを選んで追加します。バッグのアイテムを選ぶと装備します。", equipmentSlot: "装備部位", equipmentItem: "装備タイプ", equipmentTier: "Tier", equipmentAdd: "バッグに追加", defense: "防御 (DEF)", equipmentAdded: "装備をバッグに追加しました。", equipmentLevelRequired: "Base Levelが装備条件に達していません。",
+    equipmentPicker: "装備をバッグに追加", equipmentPickerHint: "部位、レベル、Tierを選んで追加します。バッグのアイテムを選ぶと装備します。", equipmentSlot: "装備部位", equipmentItem: "装備タイプ", equipmentTier: "Tier", equipmentAdd: "バッグに追加", defense: "防御 (DEF)", equipmentAdded: "装備をバッグに追加しました。", equipmentLevelRequired: "Base Levelが装備条件に達していません。", beginnerWeaponLocked: "ビギナーの短剣は転職するまで外せません。",
     unequipWeapon: "武器をバッグに移動",
     weaponSlotEmpty: "武器スロットは空です",
     headgear: "頭装備", aboveBody: "上半身飾り", aura: "オーラ", facialDecor: "顔飾り",
@@ -1513,6 +1513,7 @@ document.querySelector("#archetype-form").addEventListener("submit", event => {
   archetypeDialog.close();
   labelEquipment();
   refreshEquipmentArtGallery(true);
+  renderEquippedSlots();
   refreshEquipmentPicker();
   refreshEquipmentPortrait();
   paintProgress();
@@ -2508,15 +2509,16 @@ function setEquipmentIcon(canvas, item) {
     return;
   }
   if (canvas.dataset.itemId === item.id) return;
-  let atlas = equipmentAtlasImages.get(item.atlas);
+  const source = equipmentIconSource(item);
+  let atlas = equipmentAtlasImages.get(source);
   if (!atlas) {
     atlas = new Image();
-    equipmentAtlasImages.set(item.atlas, atlas);
+    equipmentAtlasImages.set(source, atlas);
     atlas.addEventListener("load", () => {
       renderEquippedSlots();
       renderEquipmentBag();
     }, { once: true });
-    atlas.src = item.atlas;
+    atlas.src = source;
   }
   if (!atlas.complete || !atlas.naturalWidth) {
     canvas.hidden = true;
@@ -2678,6 +2680,7 @@ function equipEquipmentFromBag(id, targetSlot = "") {
     playSfx("deny");
     return;
   }
+  if (slot === "weapon" && beginnerWeaponLocked()) return;
   if (item.slot === "shield" && weaponTypes[progress.weapon]?.twoHanded) return;
   const previous = progress.equipment[slot];
   if (previous && previous !== id) progress.equipmentBag.push(previous);
@@ -2695,9 +2698,18 @@ function equipEquipmentFromBag(id, targetSlot = "") {
   playSfx("equip");
 }
 
+// Beginner keeps the starter dagger until promotion: it cannot be unequipped or swapped.
+function beginnerWeaponLocked() {
+  if (progress.job !== "beginner") return false;
+  showAction(translations[language.value].beginnerWeaponLocked);
+  playSfx("deny");
+  return true;
+}
+
 function unequipEquipmentSlot(slot) {
   const id = progress.equipment?.[slot];
   if (!id) return;
+  if (slot === "weapon" && beginnerWeaponLocked()) return;
   progress.equipmentBag.push(id);
   delete progress.equipment[slot];
   if (slot === "weapon") { progress.weapon = "unarmed"; progress.offhand = ""; }

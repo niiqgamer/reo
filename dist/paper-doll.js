@@ -58,19 +58,19 @@ function shieldForWeapon(job, weapon) {
 function normalizeLoadout(progress) {
   const equipment = progress.equipment && typeof progress.equipment === "object" ? progress.equipment : {};
   progress.equipment = equipment;
-  if (progress.weapon === "unarmed") {
-    equipment.weapon = "";
-    progress.offhand = "";
-    return;
-  }
-  const choices = jobWeapons[progress.job];
-  const legacyWeapon = { scepter1h: "wand", scepter2h: "staff" };
-  const weapon = Object.hasOwn(legacyWeapon, progress.weapon) ? legacyWeapon[progress.weapon] : progress.weapon;
-  progress.weapon = choices.includes(weapon) ? weapon : choices[0];
+  // Beginner always holds the starter dagger (the v2 sprites draw it into the body), so old unarmed saves get it back.
+  if (progress.job === "beginner") progress.weapon = "dagger";
   let weaponItem = getEquipmentItem(equipment.weapon);
-  if (!weaponItem || weaponItem.job !== progress.job || weaponItem.slot !== "weapon" || weaponItem.family !== progress.weapon) {
-    weaponItem = equipmentWeaponItem(progress.job, progress.weapon, equipmentLevelSets[progress.job][0]);
-    equipment.weapon = weaponItem?.id ?? "";
+  if (progress.weapon === "unarmed") equipment.weapon = "";
+  else {
+    const choices = jobWeapons[progress.job];
+    const legacyWeapon = { scepter1h: "wand", scepter2h: "staff" };
+    const weapon = Object.hasOwn(legacyWeapon, progress.weapon) ? legacyWeapon[progress.weapon] : progress.weapon;
+    progress.weapon = choices.includes(weapon) ? weapon : choices[0];
+    if (!weaponItem || weaponItem.job !== progress.job || weaponItem.slot !== "weapon" || weaponItem.family !== progress.weapon) {
+      weaponItem = equipmentWeaponItem(progress.job, progress.weapon, equipmentLevelSets[progress.job][0]);
+      equipment.weapon = weaponItem?.id ?? "";
+    }
   }
   for (const [slot, id] of Object.entries(equipment)) {
     if (!id) { delete equipment[slot]; continue; }
@@ -84,7 +84,7 @@ function normalizeLoadout(progress) {
     progress.equipmentBag.push(equipment.shield);
     delete equipment.shield;
   }
-  if (progress.offhand !== shieldForWeapon(progress.job, progress.weapon)) progress.offhand = "";
+  if (progress.weapon === "unarmed" || progress.offhand !== shieldForWeapon(progress.job, progress.weapon)) progress.offhand = "";
 }
 
 for (const [outfit, set] of Object.entries(outfitSprites)) {

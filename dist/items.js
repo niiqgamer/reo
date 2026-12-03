@@ -34,6 +34,10 @@ const itemOptionSets = [
 // Base equipment uses one option set per slot group: weapon, armor or accessory ("" = no options).
 const baseEquipmentOptionSets = {"weapon":"weapon-basic","armor":"armor-basic","accessory":""};
 
+// Base equipment groups (every tier of one design) with their own icon, sprites/equipment-icons/<group>.png.
+// The tier shows as a badge (coloured border + ★n); other groups use the ★1 cell of their atlas.
+const equipmentIconGroups = [];
+
 const itemStackLimit = 10000;
 const itemDbById = new Map(itemDb.map(item => [item.id, item]));
 const itemSellPrice = price => Math.floor(price / 2);

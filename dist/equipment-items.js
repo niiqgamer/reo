@@ -40,7 +40,8 @@ const equipmentCropHeight = { weapon: .075, bow: .11, crossbow: .10, rifle: .09,
 function registerEquipmentItem({ job, slot, level, tier, family, nameKey, variant = "", hands = 0, cropRow = "" }) {
   const levelId = String(level).padStart(2, "0");
   const familyId = variant ? `${family}-${variant}` : family;
-  const id = `${job}-${familyId}-lv${levelId}-t${tier}`;
+  // tier 0 = a single fixed piece with no tiers (the Beginner dagger); its ID has no -t<n> suffix.
+  const id = `${job}-${familyId}-lv${levelId}` + (tier ? `-t${tier}` : "");
   const rowKey = slot === "weapon" ? familyId : slot === "shield" ? "shield"
     : ["leftRing", "rightRing"].includes(slot) ? "ring"
       : ["leftBracelet", "rightBracelet"].includes(slot) ? "bracelet"
@@ -50,10 +51,12 @@ function registerEquipmentItem({ job, slot, level, tier, family, nameKey, varian
               : slot === "trouser" ? "trouser" : slot === "footgear" ? "footgear" : "arm";
   const cropKey = slot === "weapon" ? (cropRow || family)
     : Object.hasOwn(equipmentRows[job], rowKey) ? rowKey : rowKey;
-  const attack = slot === "weapon" ? Math.round(level / 5 + tier * 2) : 0;
-  const defense = Math.round((equipmentDefenseBase[slot] ?? 0) * (1 + level / 25) * (.55 + tier * .25));
+  const attack = slot === "weapon" ? Math.round(level / 5 + Math.max(1, tier) * 2) : 0;
+  const defense = Math.round((equipmentDefenseBase[slot] ?? 0) * (1 + level / 25) * (.55 + Math.max(1, tier) * .25));
   const item = {
     id, job, slot, level, tier, family, variant, nameKey, hands, attack, defense,
+    // Every tier of one design shares a group and one icon; the tier shows as a badge.
+    group: id.replace(/-t\d+$/, ""),
     atlas: `sprites/equipment-basics/equipment-${job}-lv${levelId}.png`,
     row: equipmentRows[job][cropKey] ?? equipmentRows[job][rowKey] ?? .5,
     cropHeight: equipmentCropHeight[cropKey] ?? equipmentCropHeight[slot] ?? .085,
@@ -68,7 +71,8 @@ for (const [job, levels] of Object.entries(equipmentLevelSets)) {
       const sets = family.sets && level === 10 ? family.sets : 1;
       for (let set = 1; set <= sets; set++) {
         const row = family.sets && level === 10 ? `sword${String.fromCharCode(64 + set)}` : family.row;
-        for (let tier = 1; tier <= 5; tier++) registerEquipmentItem({
+        // Beginner has one starter dagger with no tiers (tier 0); it cannot be unequipped and is lost on promotion.
+        for (const tier of job === "beginner" ? [0] : [1, 2, 3, 4, 5]) registerEquipmentItem({
           job, slot: "weapon", level, tier, family: family.type, nameKey: family.key, hands: family.hands,
           variant: family.sets && level === 10 ? `set${set}` : "",
           cropRow: row,
@@ -89,9 +93,9 @@ function equipmentWeaponItem(job, weaponType, preferredLevel = 10) {
   const levels = equipmentLevelSets[job] ?? [];
   const level = levels.includes(preferredLevel) ? preferredLevel : levels[0];
   for (const item of equipmentItemCatalog.values()) {
-    if (item.job === job && item.slot === "weapon" && item.family === weaponType && item.level === level && item.tier === 1) return item;
+    if (item.job === job && item.slot === "weapon" && item.family === weaponType && item.level === level && item.tier <= 1) return item;
   }
-  return [...equipmentItemCatalog.values()].find(item => item.job === job && item.slot === "weapon" && item.level === level && item.tier === 1) ?? null;
+  return [...equipmentItemCatalog.values()].find(item => item.job === job && item.slot === "weapon" && item.level === level && item.tier <= 1) ?? null;
 }
 
 function equipmentDefaultLoadout(job) {
@@ -115,23 +119,57 @@ function equipmentStatsFor(loadout = {}) {
   return result;
 }
 
+// One icon per group (all tiers of one design) at sprites/equipment-icons/<group>.png, listed in equipmentIconGroups
+// (items.js). A group without its own file uses the ★1 cell of its atlas for every tier.
+const equipmentTierColors = ["#9a9a8a", "#5aa05a", "#4b84c4", "#9a5cc4", "#d9a032"];
+
+function equipmentIconSource(item) {
+  const own = typeof equipmentIconGroups !== "undefined" && equipmentIconGroups.includes(item.group);
+  return own ? `sprites/equipment-icons/${item.group}.png` : item.atlas;
+}
+
+// sourceImage is either the group's own icon or the job atlas (a path under equipment-basics/).
 function drawEquipmentIcon(canvas, item, sourceImage) {
-  const cellWidth = sourceImage.naturalWidth / 5;
-  const cropHeight = Math.round(sourceImage.naturalHeight * item.cropHeight);
-  const sourceY = Math.max(0, Math.min(sourceImage.naturalHeight - cropHeight, Math.round(sourceImage.naturalHeight * item.row - cropHeight / 2)));
-  const tierColumn = item.tier - 1;
-  const sourceX = Math.round(tierColumn * cellWidth);
   canvas.width = 96;
   canvas.height = 96;
   const context = canvas.getContext("2d");
-  const ratio = Math.min(84 / cellWidth, 84 / cropHeight);
-  const width = cellWidth * ratio;
-  const height = cropHeight * ratio;
-  context.drawImage(sourceImage, sourceX, sourceY, cellWidth, cropHeight, (96 - width) / 2, (96 - height) / 2, width, height);
+  context.clearRect(0, 0, 96, 96);
+  let sourceX = 0, sourceY = 0, sourceWidth = sourceImage.naturalWidth, sourceHeight = sourceImage.naturalHeight;
+  if (sourceImage.src.includes("equipment-basics/")) {
+    sourceWidth = sourceImage.naturalWidth / 5;
+    sourceHeight = Math.round(sourceImage.naturalHeight * item.cropHeight);
+    sourceY = Math.max(0, Math.min(sourceImage.naturalHeight - sourceHeight, Math.round(sourceImage.naturalHeight * item.row - sourceHeight / 2)));
+  }
+  const ratio = Math.min(76 / sourceWidth, 76 / sourceHeight);
+  const width = sourceWidth * ratio;
+  const height = sourceHeight * ratio;
+  context.drawImage(sourceImage, sourceX, sourceY, sourceWidth, sourceHeight, (96 - width) / 2, (96 - height) / 2, width, height);
+  if (item.tier) drawEquipmentTierBadge(context, item.tier);
+}
+
+// Tier badge (style D): a rounded border in the tier colour and ★n in the bottom-right corner.
+function drawEquipmentTierBadge(context, tier) {
+  const color = equipmentTierColors[tier - 1] ?? equipmentTierColors[0];
+  context.save();
+  context.strokeStyle = color;
+  context.lineWidth = 5;
+  context.beginPath();
+  context.roundRect(2.5, 2.5, 91, 91, 16);
+  context.stroke();
+  context.font = "bold 21px sans-serif";
+  context.textAlign = "right";
+  context.textBaseline = "alphabetic";
+  context.lineJoin = "round";
+  context.lineWidth = 5;
+  context.strokeStyle = "#ffffff";
+  context.strokeText(`★${tier}`, 88, 88);
+  context.fillStyle = color;
+  context.fillText(`★${tier}`, 88, 88);
+  context.restore();
 }
 
 function equipmentItemLabel(item, strings) {
   if (!item) return "";
   const name = strings[item.nameKey] ?? item.nameKey;
-  return `${name} · Lv.${item.level} ${"★".repeat(item.tier)}`;
+  return `${name} · Lv.${item.level}` + (item.tier ? ` ${"★".repeat(item.tier)}` : "");
 }

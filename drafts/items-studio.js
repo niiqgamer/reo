@@ -35,11 +35,14 @@ const itemStudio = (() => {
   const originalSets = () => ({
     sets: itemOptionSets.map(set => ({ ...structuredClone(set), key: set.id })),
     base: { ...baseEquipmentOptionSets },
+    // Base equipment groups with their own icon; uploads hold new pictures (data URLs) until publish.
+    icons: [...equipmentIconGroups],
+    uploads: {},
   });
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem(storage)) || {}; } catch {}
   const itemDrafts = new Map(Object.entries(stored.items ?? {}).map(([k, item]) => [k, blank(item)]));
-  let setDraft = stored.sets ?? null;         // { sets, base } once saved
+  let setDraft = stored.sets ?? null;         // { sets, base, icons, uploads } once saved
   const pendingItems = new Map();
   let pendingSets = null;
   const allItems = () => new Map([...originals, ...itemDrafts, ...pendingItems]);
@@ -198,6 +201,8 @@ const itemStudio = (() => {
   }
   function setsEdited() {
     if (!pendingSets) pendingSets = structuredClone(currentSets());
+    pendingSets.icons ??= [...equipmentIconGroups];
+    pendingSets.uploads ??= {};
     for (const button of document.querySelectorAll('#item-tree [data-select^="set:"]')) button.classList.add('is-pending');
     renderPortrait();
     say('มีการแก้ไขรอบันทึก');
@@ -209,13 +214,57 @@ const itemStudio = (() => {
     return [['basic', 'Basic Info'], ['price', 'ราคาและกระเป๋า'], ...(item.category === 'usable' ? [['use', 'ผลการใช้']] : []), ['drops', 'ดรอปจาก']];
   }
 
+  // ---------- one icon per base equipment group (every tier), tier shown as a badge ----------
+  // Monster Studio's itemIcon draws base equipment from this source, so drafts show at once.
+  function groupIconSource(equipment) {
+    const sets = currentSets();
+    if (sets.uploads?.[equipment.group]) return sets.uploads[equipment.group];
+    return (sets.icons ?? []).includes(equipment.group) ? `../dist/sprites/equipment-icons/${equipment.group}.png` : '../dist/' + equipment.atlas;
+  }
+  function renderGroupIcon(item) {
+    const box = q('#item-group-icon');
+    const sets = currentSets();
+    const own = (sets.icons ?? []).includes(item.group);
+    const tiers = equipmentEntries.filter(entry => entry.equipment.group === item.group);
+    const input = h('input', { type: 'file', accept: 'image/png,image/webp' });
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (!/^image\/(png|webp)$/.test(file.type)) return say('ใช้ภาพ PNG หรือ WebP', true);
+      const reader = new FileReader();
+      reader.onload = () => {
+        setsEdited();
+        pendingSets.uploads = { ...pendingSets.uploads, [item.group]: reader.result };
+        if (!pendingSets.icons.includes(item.group)) pendingSets.icons.push(item.group);
+        renderItemTree();
+        renderItem();
+      };
+      reader.readAsDataURL(file);
+    });
+    const reset = h('button', { type: 'button', textContent: 'กลับไปใช้ภาพจากแอตลาส', hidden: !own, onclick: () => {
+      setsEdited();
+      pendingSets.icons = pendingSets.icons.filter(group => group !== item.group);
+      delete pendingSets.uploads[item.group];
+      renderItemTree();
+      renderItem();
+    } });
+    box.replaceChildren(
+      h('b', { textContent: 'ภาพไอคอนของกลุ่ม' }),
+      h('small', { textContent: (own ? `ใช้ภาพของกลุ่ม ${item.group}` : 'ยังใช้ภาพช่อง ★1 จากแอตลาส') + (item.tier ? ` ทั้ง ★1–★${tiers.length}` : ' (ไม่มี Tier)') }),
+      h('span', { className: 'row' }, ...tiers.map(entry => { const icon = itemIcon(entry); icon.classList.add('tier-icon'); return icon; })),
+      h('label', { className: 'file' }, item.tier ? 'อัปโหลดภาพเดียวใช้ทุก Tier' : 'อัปโหลดภาพไอคอน', input),
+      reset);
+  }
+
   function renderPortrait() {
+
     const [kind, ref] = splitSelection(current);
     const stage = q('#item-stage');
     const info = q('#item-info-stage');
     let name, meta, badge, badgeClass, facts;
     q('#item-icon-label').hidden = q('#item-info-label').hidden = kind !== 'item';
-    q('#item-info-title').hidden = info.hidden = kind === 'set';
+    q('#item-info-title').hidden = info.hidden = kind !== 'item';
+    q('#item-group-icon').hidden = kind !== 'base';
     if (kind === 'item') {
       const item = workingItem;
       const icon = iconOf(item);
@@ -229,7 +278,7 @@ const itemStudio = (() => {
       const item = baseItem(ref);
       const icon = itemIcon(equipmentEntries.find(entry => entry.id === ref));
       stage.replaceChildren(icon);
-      info.replaceChildren(h('span', { textContent: 'ภาพจากแอตลาส' }));
+      renderGroupIcon(item);
       name = baseName(ref); meta = ref; badge = 'อุปกรณ์พื้นฐาน'; badgeClass = 'equipment';
       const setId = currentSets().base[equipmentSlotGroup(item.slot)];
       facts = [['ซ้อนได้', 'ไม่ซ้อน'], ['ขาย NPC', `${itemSellPrice(baseEquipmentPrice(item)).toLocaleString()} B`], ['ATK / DEF', `${item.attack} / ${item.defense}`],
@@ -373,7 +422,7 @@ const itemStudio = (() => {
     const group = equipmentSlotGroup(item.slot);
     if (tab === 'basic') return [
       h('div', { className: 'fields three' }, readonly('ชื่อ', baseName(item.id)), readonly('Item ID', item.id), readonly('อาชีพ', jobs[item.job] ?? item.job),
-        readonly('ช่องสวม', slotNames[item.slot] ?? item.slot), readonly('Base Lv ขั้นต่ำ', item.level), readonly('Tier', '★'.repeat(item.tier)),
+        readonly('ช่องสวม', slotNames[item.slot] ?? item.slot), readonly('Base Lv ขั้นต่ำ', item.level), readonly('Tier', item.tier ? '★'.repeat(item.tier) : 'ไม่มี Tier (ชิ้นเดียว)'),
         readonly('ใช้กี่มือ', item.hands ? `${item.hands} มือ` : '–'), readonly('ATK', item.attack), readonly('DEF', item.defense)),
       note('🔒 อุปกรณ์พื้นฐานสร้างจากสูตรใน equipment-items.js แก้ที่นี่ไม่ได้ ชิ้นพิเศษจะสร้างเป็นอุปกรณ์คัสตอม (ขั้นถัดไป)'),
     ];
@@ -580,6 +629,7 @@ const itemStudio = (() => {
       return `  { id: ${json(item.id)}, names: ${json({ th: item.nameTh, en: item.nameEn, ja: item.nameJa })}, category: ${json(item.category)}, price: ${item.price}, info: ${Boolean(infoOf(item))}${desc}${use} },`;
     });
     const sets = currentSets();
+    const iconGroups = (sets.icons ?? []).filter(group => equipmentEntries.some(entry => entry.equipment.group === group));
     const setLines = sets.sets.map(set => `  { id: ${json(set.id)}, name: ${json(set.name)}, lines: [${set.lines[0]}, ${set.lines[1]}], stats: ${json(set.stats)} },`);
     return '"use strict";\n\n'
       + '// Generated by Items Studio (drafts/monster-admin.html → Items): edit items there and press นำเข้าเกมจริง.\n'
@@ -593,6 +643,9 @@ const itemStudio = (() => {
       + `const itemOptionSets = [\n${setLines.join('\n')}\n];\n\n`
       + '// Base equipment uses one option set per slot group: weapon, armor or accessory ("" = no options).\n'
       + `const baseEquipmentOptionSets = ${json(sets.base)};\n\n`
+      + '// Base equipment groups (every tier of one design) with their own icon, sprites/equipment-icons/<group>.png.\n'
+      + '// The tier shows as a badge (coloured border + ★n); other groups use the ★1 cell of their atlas.\n'
+      + `const equipmentIconGroups = ${json(iconGroups)};\n\n`
       + 'const itemStackLimit = 10000;\n'
       + 'const itemDbById = new Map(itemDb.map(item => [item.id, item]));\n'
       + 'const itemSellPrice = price => Math.floor(price / 2);\n'
@@ -610,8 +663,16 @@ const itemStudio = (() => {
         if (data) await writeFile(loot, item.id + suffix + '.png', data);
       }
     }
+    await writeGroupIcons(folder);
   }
-  const clearDrafts = () => localStorage.removeItem(storage);
+  async function writeGroupIcons(folder) {
+    const uploads = Object.entries(currentSets().uploads ?? {}).filter(([group]) => (currentSets().icons ?? []).includes(group));
+    if (!uploads.length) return;
+    const icons = await (await folder.getDirectoryHandle('sprites')).getDirectoryHandle('equipment-icons', { create: true });
+    for (const [group, data] of uploads) await writeFile(icons, group + '.png', await pngBlob(data));
+  }
+  const clearDrafts = 
+() => localStorage.removeItem(storage);
 
   function init() {
     q('#item-search-list').addEventListener('input', renderItemTree);
@@ -630,5 +691,5 @@ const itemStudio = (() => {
     if (kind === 'item' && !pendingItems.has(ref)) open(current);
   }
 
-  return { say, dropItems, hasPending, publishProblem, itemsFile, writeItemArt, clearDrafts, init, refresh };
+  return { say, groupIconSource, dropItems, hasPending, publishProblem, itemsFile, writeItemArt, clearDrafts, init, refresh };
 })();

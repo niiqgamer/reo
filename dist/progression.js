@@ -165,6 +165,12 @@ function chooseArchetype(progress, job) {
   progress.job = job;
   progress.jobLevel = 1;
   progress.jobExp = 0;
+  // The Beginner dagger (and other Beginner gear) is lost by normalizeLoadout. The new job starts unarmed
+  // with its starter weapon in the bag to equip by hand.
+  progress.weapon = "unarmed";
+  const starter = equipmentDefaultLoadout(job).weapon;
+  progress.equipmentBag ??= [];
+  if (starter && !progress.equipmentBag.includes(starter)) progress.equipmentBag.push(starter);
   normalizeLoadout(progress);
   return true;
 }
