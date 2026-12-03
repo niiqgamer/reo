@@ -171,6 +171,38 @@
   .notice > :last-child { white-space: nowrap; }
   #feedback[data-error='true'] { color: #913f32; }
 
+  /* Monsters ⇄ Items switch */
+  .title-left { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
+  .studio-switch { display: flex; gap: 3px; padding: 3px; background: #ded6c2; border-radius: 10px; }
+  .studio-switch button { padding: 5px 16px; border-radius: 8px; font-weight: 700; color: #4b5a4f; border: 0; background: transparent; }
+  .studio-switch button[aria-current='page'] { background: #375a47; color: #fff8e9; }
+
+  /* Items Studio */
+  .item-thumb { display: grid; place-items: center; }
+  .set-thumb, .set-mark { color: #6a3a85; font-weight: 700; }
+  .set-thumb { background: #ece0f2; }
+  .set-mark { font-size: 3rem; }
+  .icon-stage, .info-stage { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; overflow: hidden; }
+  .icon-stage { background: #e7dfc9; }
+  .icon-stage img, .icon-stage canvas { width: 46%; height: 46%; object-fit: contain; }
+  .info-stage { background: #d9d6c0; margin-top: 4px; }
+  .info-stage img { width: 92%; height: 92%; object-fit: contain; }
+  .icon-stage span, .info-stage span { font-size: .8rem; color: #586257; }
+  .stage-label { display: block; font-size: .78rem; color: #586257; margin-top: 10px; }
+  textarea { width: 100%; min-height: 58px; resize: vertical; font: inherit; font-weight: 400; background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 6px 9px; }
+  .readonly { padding: 6px 9px; background: #efe9d8; border-radius: 7px; font-weight: 400; overflow-wrap: anywhere; }
+  .lock { font-size: .78rem; color: #8a5a1a; font-weight: 400; }
+  .note-line { margin-top: 10px; font-size: .84rem; }
+  .option-preview { display: grid; gap: 4px; margin-top: 10px; font-size: .86rem; }
+  .option-preview div { background: #ece0f2; border-radius: 7px; padding: 3px 9px; display: flex; justify-content: space-between; }
+  .tree-add { width: 100%; margin: 3px 0 6px; font-size: .84rem; border-style: dashed; }
+  .link-note { color: #2d5577; }
+  .set-rows { margin-top: 12px; }
+  .set-rows .combo { min-width: 130px; }
+  #item-body .drop-actions + .note-line { margin-top: 6px; }
+  #item-body .table .combo { min-width: 150px; }
+  #item-feedback[data-error='true'] { color: #913f32; }
+
   @media (max-width: 1100px) { .grid { grid-template-columns: 214px 176px minmax(0, 1fr); } .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 860px) {
     html, body { overflow: auto; height: auto; }
@@ -186,13 +218,50 @@
 <header class="masthead"><div>Rare Earth Online</div></header>
 <main class="workspace">
   <div class="title">
-    <div><h1>Monster Studio</h1><p class="hint">สร้างมอนสเตอร์ Elite ตั้งค่าการต่อสู้ สกิล รางวัล และจุดเกิด</p></div>
+    <div class="title-left">
+      <div><h1 id="studio-title">Monster Studio</h1><p class="hint" id="studio-hint">สร้างมอนสเตอร์ Elite ตั้งค่าการต่อสู้ สกิล รางวัล และจุดเกิด</p></div>
+      <nav class="studio-switch" aria-label="เลือก Studio">
+        <button type="button" data-view="monsters" aria-current="page">Monsters</button>
+        <button type="button" data-view="items">Items</button>
+      </nav>
+    </div>
     <div class="title-actions">
-      <button id="publish" type="button" title="เขียน dist/monsters.js และภาพมอนสเตอร์ลงโฟลเดอร์ dist">นำเข้าเกมจริง</button>
+      <button id="publish" type="button" title="เขียน dist/monsters.js, dist/items.js และภาพลงโฟลเดอร์ dist">นำเข้าเกมจริง</button>
       <button class="primary" id="add" type="button">＋ เพิ่มมอนสเตอร์</button>
+      <button class="primary" id="add-item" type="button" hidden>＋ เพิ่มไอเท็ม</button>
     </div>
   </div>
-  <div class="grid">
+  <div class="grid" id="item-view" hidden>
+    <aside class="surface catalog" aria-labelledby="item-catalog-title">
+      <h2 id="item-catalog-title">ไอเท็มตามประเภท</h2>
+      <input id="item-search-list" type="search" placeholder="ค้นหาชื่อหรือ ID" aria-label="ค้นหาชื่อหรือ ID ไอเท็ม">
+      <nav class="tree" id="item-tree" aria-label="รายการไอเท็ม"></nav>
+      <p class="count"><small id="item-count"></small></p>
+    </aside>
+
+    <section class="surface portrait" aria-label="ภาพไอเท็ม">
+      <div class="icon-stage" id="item-stage"></div>
+      <h2 id="item-name"></h2>
+      <p class="meta" id="item-meta"></p>
+      <span class="badge" id="item-badge"></span>
+      <label class="file" id="item-icon-label">ภาพไอคอน PNG หรือ WebP<input id="item-icon-file" type="file" accept="image/png,image/webp"></label>
+      <span class="stage-label" id="item-info-title">ภาพใหญ่ (หน้าต่าง Item Info)</span>
+      <div class="info-stage" id="item-info-stage"></div>
+      <label class="file" id="item-info-label">ภาพใหญ่ PNG หรือ WebP<input id="item-info-file" type="file" accept="image/png,image/webp"></label>
+      <div class="facts" id="item-facts"></div>
+    </section>
+
+    <section class="surface editor" aria-labelledby="item-editor-name">
+      <div class="editor-head">
+        <div><h2 id="item-editor-name"></h2><small id="item-editor-meta"></small></div>
+        <button class="primary" type="button" id="item-save">บันทึกดราฟท์</button>
+      </div>
+      <nav class="tabs" id="item-tabs" aria-label="ตั้งค่าไอเท็ม"></nav>
+      <div class="body" id="item-body"></div>
+      <div class="notice"><small id="item-feedback" role="status"></small><small>ดราฟท์ในเบราว์เซอร์</small></div>
+    </section>
+  </div>
+  <div class="grid" id="monster-view">
     <aside class="surface catalog" aria-labelledby="catalog-title">
       <h2 id="catalog-title">มอนสเตอร์ตามพื้นที่</h2>
       <input id="search" type="search" placeholder="ค้นหาชื่อหรือ ID" aria-label="ค้นหาชื่อหรือ ID มอนสเตอร์">
@@ -338,6 +407,8 @@
 <script src="../dist/world.js"></script>
 <script src="../dist/monsters.js"></script>
 <script src="../dist/equipment-items.js"></script>
+<script src="../dist/items.js"></script>
+<script src="items-studio.js"></script>
 <script>
   const $ = selector => document.querySelector(selector);
   const editor = $('#editor');
@@ -385,14 +456,7 @@
   const categories = { etc: 'เบ็ดเตล็ด', usable: 'ของใช้', equipment: 'อุปกรณ์', artifact: 'อาร์ติแฟกต์', card: 'การ์ด' };
   // Random stat options belong to the item (Item DB option sets); a drop only says whether to use them.
   const dropOptions = { item: 'ตามไอเท็ม', none: 'ไม่มีออปชัน' };
-  // Items the game can drop today: they have loot art in sprites/editorial/loot and names in profile.js.
-  const lootItems = [
-    ['jelly-thread', 'เส้นใยวุ้น'], ['spore-cap', 'หมวกสปอร์'], ['ring-fragment', 'เศษเกราะวงแหวน'], ['drift-membrane', 'เยื่อกระเบนลอย'],
-    ['crag-claw', 'กรงเล็บหมีน้ำ'], ['crag-shell', 'เกล็ดเปลือกผา'], ['orbit-key', 'กุญแจวงโคจร', 'artifact'],
-    ['pore-frustule', 'เปลือกรูพรุน'], ['glass-sliver', 'เสี้ยนแก้วไดอะตอม'], ['star-cube', 'ลูกบาศก์ดารา', 'artifact'],
-    ['eyespot-cyst', 'จุดตาแดง'], ['flagellum-strand', 'แส้ยูกลีนา'], ['galaxy-vial', 'ขวดดาราจักร', 'usable'],
-    ['coil-sprout', 'ก้านขดอ่อน'], ['cilia-crown', 'มงกุฎขนซีเลีย'], ['eclipse-amulet', 'เครื่องรางสุริยคราส', 'artifact'],
-  ].map(([id, name, category = 'etc']) => ({ id, name, category, icon: lootArt + id + '.png', droppable: true }));
+  // Droppable items come from Items Studio (dist/items.js plus item drafts), so new items show up here at once.
   // Equipment is listed so the picker is ready for it, but the game cannot drop equipment yet.
   const slotNames = { weapon: 'อาวุธ', headgear: 'หมวก', aboveBody: 'ผ้าคลุม', aura: 'ออร่า', facialDecor: 'ของแต่งหน้า', necklace: 'สร้อยคอ',
     bodyArmor: 'ชุดเกราะ', shield: 'โล่', trouser: 'กางเกง', footgear: 'รองเท้า', leftRing: 'แหวนซ้าย', rightRing: 'แหวนขวา',
@@ -401,8 +465,8 @@
     id: item.id, category: 'equipment', equipment: item, droppable: false,
     name: `${item.slot === 'weapon' ? item.family : slotNames[item.slot] ?? item.slot} Lv.${item.level} ${'★'.repeat(item.tier)} · ${item.job}`,
   }));
-  const items = [...lootItems, ...equipmentEntries];
-  const itemById = new Map(items.map(item => [item.id, item]));
+  const pickerItems = () => [...itemStudio.dropItems(), ...equipmentEntries];
+  const itemById = { get: id => pickerItems().find(item => item.id === id) };
   const pickerLimit = 120;
 
   function defaults(monster = {}) {
@@ -619,6 +683,8 @@
       }
       return box;
     };
+    // Rebuilding the list would reset its scroll, so the list stays where the user left it.
+    const scroll = tree.scrollTop;
     tree.replaceChildren(...mapAreas.map(area => {
       const total = list.filter(([, monster]) => area.maps.some(map => map.id === monster.map)).length;
       if (flatArea(area)) return group('area', area.id, area.name, total, monsterList(monstersOn(area.maps[0].id)));
@@ -627,6 +693,7 @@
         list.filter(([, monster]) => monster.map === map.id).length, monsterList(monstersOn(map.id)))));
       return group('area', area.id, area.name, total, maps);
     }));
+    tree.scrollTop = scroll;
     const count = list.reduce((sum, [, monster]) => sum + (monster.count || 0), 0);
     $('#count').textContent = `${list.length} รายการ · ${list.filter(([, m]) => m.elite).length} Elite · ${count} ตัวในเกม`;
   }
@@ -879,6 +946,7 @@
 
   function renderPicker() {
     const query = $('#item-search').value.trim().toLowerCase();
+    const items = pickerItems();
     const pool = items.filter(item => (pickerFilter === 'all' || item.category === pickerFilter)
       && (!query || item.id.includes(query) || item.name.toLowerCase().includes(query)));
     const results = $('#results');
@@ -1252,7 +1320,6 @@
           const item = itemById.get(drop.id);
           return {
             id: drop.id, rate: drop.rate, min: drop.min, max: drop.max,
-            ...(item.category !== 'etc' ? { category: item.category } : {}),
             ...(item.category === 'equipment' && drop.options === 'none' ? { options: 'none' } : {}),
           };
         }),
@@ -1321,21 +1388,28 @@
 
   async function publishToGame(folderPicker = distFolder) {
     if (pending.size) return say('บันทึกดราฟท์ที่ยังแก้ค้างไว้ก่อนนำเข้าเกม', true);
+    if (itemStudio.hasPending()) { studioView('items'); return itemStudio.say('บันทึกดราฟท์ไอเท็มที่ยังแก้ค้างไว้ก่อนนำเข้าเกม', true); }
+    const itemProblem = itemStudio.publishProblem();
+    if (itemProblem) { studioView('items'); return itemStudio.say(itemProblem, true); }
     if (!window.showDirectoryPicker && folderPicker === distFolder) return say('เบราว์เซอร์นี้เขียนไฟล์ไม่ได้ ใช้ Chrome หรือ Edge', true);
     const entries = [...allMonsters()];
     const noArt = entries.find(([, monster]) => !monster.sourceArt && !monster.art);
     if (noArt) return say(`ใส่ภาพของ ${title(noArt[1])} ก่อนนำเข้าเกม`, true);
     const orphan = entries.find(([, monster]) => monster.elite && !allMonsters().get(monster.family));
     if (orphan) return say(`เลือกตัวปกติให้ Elite ${title(orphan[1])} ก่อนนำเข้าเกม`, true);
-    if (!confirm(`นำเข้ามอนสเตอร์ ${entries.length} รายการไปที่เกมจริง?\nไฟล์ dist/monsters.js และภาพมอนสเตอร์จะถูกเขียนทับ`)) return;
+    if (!confirm(`นำเข้ามอนสเตอร์ ${entries.length} รายการและไอเท็มไปที่เกมจริง?\nไฟล์ dist/monsters.js, dist/items.js และภาพมอนสเตอร์กับไอเท็มจะถูกเขียนทับ`)) return;
     publishButton.disabled = true;
     try {
       const folder = await folderPicker();
       const art = await (await folder.getDirectoryHandle('sprites')).getDirectoryHandle('editorial');
       for (const [, monster] of entries) await writeArt(art, monster);
+      await itemStudio.writeItemArt(folder);
+      await writeFile(folder, 'items.js', itemStudio.itemsFile());
       await writeFile(folder, 'monsters.js', monstersFile(entries));
       localStorage.removeItem(storageKey);
+      itemStudio.clearDrafts();
       say('นำเข้าเกมแล้ว รีโหลดเกมเพื่อดูผล · กำลังโหลดข้อมูลใหม่');
+      itemStudio.say('นำเข้าเกมแล้ว รีโหลดเกมเพื่อดูผล · กำลังโหลดข้อมูลใหม่');
       setTimeout(() => location.reload(), 1200);
     } catch (error) {
       if (error.name !== 'AbortError') say(error.message || 'นำเข้าเกมไม่สำเร็จ', true);
@@ -1345,7 +1419,31 @@
   }
   publishButton.addEventListener('click', () => publishToGame());
 
+  // ---------- Monsters ⇄ Items: one page, the switch stays in the same place ----------
+  const studioTexts = {
+    monsters: ['Monster Studio', 'สร้างมอนสเตอร์ Elite ตั้งค่าการต่อสู้ สกิล รางวัล และจุดเกิด'],
+    items: ['Items Studio', 'สร้างไอเท็ม ราคา ผลการใช้ ชุดออปชันสุ่ม และไอเท็มที่มอนดรอป'],
+  };
+  function studioView(view) {
+    const items = view === 'items';
+    document.querySelectorAll('[data-view]').forEach(button => {
+      if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    [$('#studio-title').textContent, $('#studio-hint').textContent] = studioTexts[view];
+    document.title = `${studioTexts[view][0]} · Rare Earth Online`;
+    $('#monster-view').hidden = items;
+    $('#item-view').hidden = !items;
+    $('#add').hidden = items;
+    $('#add-item').hidden = !items;
+    closeCombos();
+    if (items) itemStudio.refresh();
+    else renderDrops();
+  }
+  document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => studioView(button.dataset.view)));
+
   openMonster(allMonsters().keys().next().value);
+  itemStudio.init();
 </script>
 </body>
 </html>

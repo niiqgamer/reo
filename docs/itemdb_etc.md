@@ -28,5 +28,5 @@
 | `cilia-crown` | มงกุฎขนซีเลีย · Cilia Crown | Coil Vorticella | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/cilia-crown.png) · [ใหญ่](../dist/sprites/editorial/loot/cilia-crown-info.png) |
 | `eclipse-amulet` | เครื่องรางสุริยคราส · Eclipse Amulet | Coil Vorticella | 0.5% | อาร์ติแฟกต์ (`artifact`) | [เล็ก](../dist/sprites/editorial/loot/eclipse-amulet.png) · [ใหญ่](../dist/sprites/editorial/loot/eclipse-amulet-info.png) |
 
-- ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate, min, max}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) การแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อที่แสดงตามภาษาอยู่ใน [profile.js](../dist/profile.js)
+- ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate, min, max}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) การแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อสามภาษา ประเภท ราคา และคำอธิบายอยู่ใน [items.js](../dist/items.js) แก้ผ่าน [Items Studio](items-studio.md)
 - ดู [มอนสเตอร์](monster.md) และ [ภาพรวมกระเป๋า](inventory.md)

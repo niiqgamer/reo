@@ -131,6 +131,8 @@ const translations = {
 for (const [locale, messages] of Object.entries(draftText)) Object.assign(translations[locale], messages);
 for (const [locale, messages] of Object.entries(chatText)) Object.assign(translations[locale], messages);
 for (const [locale, messages] of Object.entries(monsterPanelText)) Object.assign(translations[locale], messages);
+// Item names come from the Item DB (items.js); a missing language falls back to English.
+for (const item of itemDb) for (const locale of Object.keys(translations)) translations[locale][item.id] = item.names[locale] || item.names.en || item.id;
 let gameFont;
 
 const game = document.querySelector("#game");

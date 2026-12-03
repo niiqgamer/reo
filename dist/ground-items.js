@@ -43,7 +43,7 @@ function groundItemImage(id) {
 function rollDrops(kind) {
   const table = kind.drops ?? (kind.loot ? [{ id: kind.loot, rate: 100 }] : []);
   return table.filter(({ id, rate }) => id && Math.random() * 100 < rate)
-    .map(({ id, rate, category, min = 1, max = min }) => ({ id, count: min + Math.floor(Math.random() * (Math.max(min, max) - min + 1)), rate, ...(category ? { category } : {}) }));
+    .map(({ id, rate, min = 1, max = min }) => ({ id, count: min + Math.floor(Math.random() * (Math.max(min, max) - min + 1)), rate }));
 }
 
 function lootOwner(monster) {
@@ -248,9 +248,10 @@ const rareGlowColors = {
 };
 const rareBurstTime = 1200;
 
-// Drop tables may set a category; otherwise equipment comes from the equipment catalog and the rest are etc.
+// The category comes from the Item DB (items.js); base equipment comes from the equipment catalog.
 function groundItemCategory(item) {
-  if (item.category in rareGlowColors) return item.category;
+  const category = itemDbById.get(item.id)?.category;
+  if (category in rareGlowColors) return category;
   return typeof equipmentItemCatalog !== "undefined" && equipmentItemCatalog.has(item.id) ? "equipment" : "etc";
 }
 

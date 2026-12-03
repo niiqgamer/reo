@@ -196,8 +196,8 @@ function paintProgress() {
   }
   const items = document.querySelector("#loot-list");
   items.replaceChildren();
-  const lootIds = new Set(species.flatMap(kind => (kind.drops ?? [{ id: kind.loot }]).map(({ id }) => id)).filter(Boolean));
-  for (const id of lootIds) {
+  // The Etcs tab lists the Item DB in order; base equipment lives in the Equipments tab.
+  for (const { id } of itemDb) {
     const count = progress.items[id];
     if (!Number.isFinite(count) || count < 1) continue;
     const item = document.createElement("li");

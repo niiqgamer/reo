@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Items Studio (ดราฟท์) · Rare Earth Online</title>
+<style>
+  @font-face { font-family: Noto; src: url('../dist/fonts/noto sans th/NotoSansThai-Regular.ttf') format('truetype'); }
+  @font-face { font-family: Noto; font-weight: 700; src: url('../dist/fonts/noto sans th/NotoSansThai-Bold.ttf') format('truetype'); }
+  :root { font: 15px/1.55 Noto, Tahoma, sans-serif; background: #eae5d9; color: #2e3e35; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body, h1, h2, h3, p, figure, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  small, .hint { color: #586257; }
+  .masthead { background: #273e34; color: #fff5dc; border-bottom: 3px solid #b88c58; }
+  .masthead div { max-width: 1320px; padding: 10px 22px; margin: auto; font-weight: 700; }
+  .workspace { width: min(100%, 1320px); min-height: 0; flex: 1; margin-inline: auto; padding: 12px 18px; display: flex; flex-direction: column; }
+  .title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .title p { font-size: .9rem; }
+  h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.04em; }
+  .title-actions { display: flex; gap: 8px; }
+  .grid { display: grid; grid-template-columns: 262px 222px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
+  .surface { background: #fbf6eb; border: 1px solid #d6cdb7; border-radius: 12px; min-width: 0; min-height: 0; }
+  input, select, button { color: inherit; font: inherit; }
+  input:not([type='checkbox']), button { background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 6px 9px; }
+  input { min-width: 0; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #60816d; }
+  button:disabled, input:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid #3e735d; outline-offset: 2px; }
+  .primary { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
+  label, .field { display: grid; align-content: start; gap: 3px; font-weight: 700; min-width: 0; }
+  .field-label { font-weight: 700; }
+  .check { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; }
+  .check input { margin-top: 5px; }
+  .check b { display: block; }
+  .check small { display: block; }
+
+  /* Monster tree: area > map > monster, Elite records under their normal kind */
+  .catalog { padding: 12px; display: flex; flex-direction: column; }
+  .catalog h2 { font-size: 1.02rem; margin-bottom: 8px; }
+  .catalog > input { margin-bottom: 8px; }
+  .tree { overflow-y: auto; flex: 1; min-height: 0; padding-right: 3px; }
+  .tree details { margin-bottom: 3px; }
+  .tree summary { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 7px; cursor: pointer; list-style: none; font-weight: 700; }
+  .tree summary::-webkit-details-marker { display: none; }
+  .tree summary::before { content: '▸'; width: 12px; color: #7b7257; }
+  .tree details[open] > summary::before { content: '▾'; }
+  .tree summary:hover { background: #efe8d6; }
+  .tree summary small { margin-left: auto; font-weight: 400; }
+  .area > summary { font-size: .95rem; color: #273e34; }
+  .map { margin-left: 14px; }
+  .map > summary { font-size: .88rem; color: #4b5a4f; }
+  .monsters { margin-left: 18px; border-left: 1px dashed #cfc5ab; padding-left: 6px; }
+  .area > .monsters { margin-left: 12px; }
+  .entry { display: flex; gap: 8px; align-items: center; width: 100%; padding: 4px 6px; margin-block: 2px; text-align: left; border-color: transparent; background: transparent; }
+  .entry[aria-pressed='true'] { background: #e2e9db; border-color: #adbea9; }
+  .entry span { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+  .entry small { display: block; font-size: .76rem; }
+  .entry.is-elite { margin-left: 14px; width: calc(100% - 14px); }
+  .entry.is-pending b::after { content: ' •'; color: #b46a18; }
+  .thumb { width: 38px; height: 38px; border-radius: 8px; flex: none; background: #e7dfc9; object-fit: contain; padding: 2px; }
+  .is-elite .thumb { background: #f1dfb9; box-shadow: inset 0 0 0 1.5px #d9a457; }
+  .elite-tag { color: #9a6b12; font-weight: 700; }
+  .empty-map { display: block; padding: 4px 8px; }
+  .count { padding-top: 8px; font-variant-numeric: tabular-nums; }
+
+  /* Portrait column: stays while tabs change */
+  .portrait { padding: 12px; align-self: start; max-height: 100%; overflow-y: auto; }
+  .stage { display: grid; position: relative; aspect-ratio: 1; border-radius: 10px; background: #d7d9be; place-items: center; }
+  .stage.elite { background: radial-gradient(circle at 50% 70%, #f3dfae, #d9caa0); box-shadow: inset 0 0 0 2px #d9a457; }
+  .stage:after { content: ''; position: absolute; bottom: 15%; width: 44%; height: 10%; border-radius: 50%; background: #5c5e4645; }
+  .stage img { z-index: 1; width: 82%; height: 76%; object-fit: contain; object-position: center bottom; align-self: end; margin-bottom: 15%; }
+  .stage span { color: #485447; z-index: 1; }
+  .portrait h2 { font-size: 1.05rem; margin-top: 9px; text-align: center; overflow-wrap: anywhere; }
+  .portrait .meta { text-align: center; font-size: .84rem; }
+  .badge { display: block; width: max-content; margin: 6px auto 0; padding: 1px 9px; border-radius: 8px; font-size: .8rem; font-weight: 700; background: #e2e9db; }
+  .badge.elite { background: #f1dfb9; color: #7c5410; }
+  .portrait .file, .portrait .field { margin-top: 10px; font-size: .83rem; }
+  .portrait .file input { width: 100%; padding: 3px 5px; font-size: .8rem; }
+  .facts { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: .8rem; }
+  .facts div { background: #efe9d8; border-radius: 7px; padding: 3px 7px; }
+  .facts b { display: block; font-size: .9rem; overflow-wrap: anywhere; }
+
+  /* Editor */
+  .editor { display: flex; flex-direction: column; }
+  .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; background: #eceada; border-radius: 12px 12px 0 0; }
+  .editor-head h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; background: #f5efdf; padding: 5px 8px; border-bottom: 1px solid #e0d8c7; }
+  .tabs button { border: 1px solid transparent; background: transparent; }
+  .tabs button[aria-pressed='true'] { border-color: #a5b79d; background: #e5eadc; font-weight: 700; }
+  .body { padding: 12px 15px; overflow: hidden auto; flex: 1; min-height: 0; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fields input { width: 100%; }
+  .wide { grid-column: 1 / -1; }
+  fieldset { display: grid; min-width: 0; gap: 9px; border: 1px solid #cecab8; border-radius: 9px; margin: 0 0 12px; padding: 12px; }
+  legend { padding-inline: 5px; font-weight: 700; }
+  .segmented { display: flex; gap: 4px; }
+  .segmented button[aria-pressed='true'] { background: #375a47; border-color: #375a47; color: #fff8e9; font-weight: 700; }
+  .actions-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .computed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .metric { padding: 6px 10px; background: #e7eadc; border-radius: 8px; font-size: .86rem; }
+  .metric output { display: block; font-weight: 700; font-size: 1.05rem; }
+  .player-test { margin-top: 12px; }
+  .ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
+
+  /* Dropdown with a capped, scrolling list so long lists never run off the page */
+  .combo { position: relative; min-width: 0; }
+  .combo-toggle { width: 100%; display: flex; align-items: center; gap: 6px; text-align: left; font-weight: 400; min-width: 0; }
+  .combo-toggle span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .combo-toggle::after { content: '▾'; margin-left: auto; }
+  .combo ul { position: absolute; z-index: 20; left: 0; min-width: 100%; width: max-content; max-width: 320px; top: calc(100% + 3px); max-height: 212px; overflow-y: auto; background: #fbf6eb; border: 1px solid #bfbba8; border-radius: 8px; padding: 3px; box-shadow: 0 8px 16px #3441352b; }
+  .combo.up ul { top: auto; bottom: calc(100% + 3px); }
+  .combo li button { width: 100%; text-align: left; border-color: transparent; background: transparent; padding: 4px 8px; font-weight: 400; }
+  .combo li button:hover, .combo li button[aria-selected='true'] { background: #e2e9db; }
+
+  /* Tables: skills and drops */
+  .table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .table th { text-align: left; font-size: .8rem; color: #586257; padding: 3px 6px; border-bottom: 1px solid #ddd3bd; }
+  .table td { padding: 4px 5px; border-bottom: 1px solid #ece3cf; vertical-align: middle; }
+  .table input { width: 66px; text-align: right; padding: 4px 6px; }
+  .table .qty input { width: 46px; }
+  .skills .combo { min-width: 140px; }
+  .skills td:first-child { color: #7b7257; font-variant-numeric: tabular-nums; }
+  .skills tr.empty .combo-toggle { color: #8b8a78; }
+  .remove { width: 30px; height: 30px; padding: 0; }
+  .item-cell { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 3px 7px; font-weight: 400; }
+  .item-cell small { display: block; font-size: .74rem; }
+  .item-icon { width: 32px; height: 32px; border-radius: 7px; object-fit: contain; background: #eee3ca; flex: none; }
+  .cat { display: inline-block; padding: 0 7px; border-radius: 7px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+  .cat-etc { background: #e7e1cf; color: #5c5640; }
+  .cat-usable { background: #d9ecd5; color: #2f6a35; }
+  .cat-equipment { background: #d6e3ef; color: #2d5577; }
+  .cat-artifact { background: #e8daf0; color: #6a3a85; }
+  .cat-card { background: #f2e0cf; color: #85512a; }
+  .rare { color: #9a6b12; font-weight: 700; }
+  .drop-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+
+  /* Item picker */
+  dialog { width: min(660px, 94vw); max-height: 86vh; padding: 0; border: 1px solid #bfbba8; border-radius: 14px; background: #fbf6eb; color: inherit; box-shadow: 0 18px 40px #2734302e; }
+  dialog::backdrop { background: #27343066; }
+  .picker { display: flex; flex-direction: column; max-height: 86vh; }
+  .picker-head { padding: 12px 14px 8px; display: grid; gap: 8px; border-bottom: 1px solid #e0d8c7; }
+  .picker-title { display: flex; justify-content: space-between; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { padding: 2px 10px; border-radius: 14px; font-size: .84rem; }
+  .chips button[aria-pressed='true'] { background: #375a47; border-color: #375a47; color: #fff8e9; }
+  .chips button[aria-pressed='true'] small { color: #e6eee2; }
+  .results { overflow-y: auto; padding: 6px 8px; flex: 1; min-height: 120px; }
+  .results h3 { font-size: .8rem; color: #586257; margin: 6px 6px 3px; }
+  .result { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 9px; align-items: center; width: 100%; text-align: left; border-color: transparent; background: transparent; padding: 5px 7px; }
+  .result:hover:not(:disabled) { background: #e9eee1; }
+  .result .item-icon { width: 38px; height: 38px; }
+  .result small { display: block; font-size: .76rem; }
+  .picker-foot { padding: 8px 14px; border-top: 1px solid #e0d8c7; font-size: .82rem; color: #586257; }
+
+  /* Spawns */
+  .spawn-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(200px, 1fr); gap: 12px; align-items: start; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #d5cda9; cursor: crosshair; }
+  .spawn-side { display: grid; gap: 8px; align-content: start; }
+  .coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .coordinates input { width: 100%; }
+  #spawn-rows { display: grid; gap: 2px; max-height: 220px; overflow-y: auto; }
+  .spawn-row { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid #ded5c2; padding: 3px 4px; }
+  .notice { display: flex; gap: 8px; justify-content: space-between; padding: 5px 13px; min-height: 33px; border-top: 1px solid #e0d8c7; color: #586257; }
+  .notice > :last-child { white-space: nowrap; }
+  #feedback[data-error='true'] { color: #913f32; }
+
+  @media (max-width: 1100px) { .grid { grid-template-columns: 214px 176px minmax(0, 1fr); } .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 860px) {
+    html, body { overflow: auto; height: auto; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .tree { max-height: 240px; }
+    .portrait { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 10px; }
+    .portrait .stage { grid-row: span 6; }
+    .fields, .fields.three, .ai-grid, .spawn-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* ---- Items Studio draft ---- */
+  .studio-switch { display: flex; gap: 3px; padding: 3px; background: #ded6c2; border-radius: 10px; margin-left: 18px; }
+  .studio-switch a, .studio-switch button { padding: 5px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; color: #4b5a4f; border: 0; background: transparent; }
+  .studio-switch [aria-current='page'] { background: #375a47; color: #fff8e9; }
+  .title-left { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .draft-note { background: #fff3cf; border: 1px dashed #c69a3d; border-radius: 9px; padding: 6px 12px; font-size: .84rem; margin-bottom: 10px; }
+  .icon-stage { aspect-ratio: 1; border-radius: 12px; background: #e7dfc9; display: grid; place-items: center; }
+  .icon-stage img, .icon-stage canvas { width: 46%; height: 46%; object-fit: contain; image-rendering: auto; }
+  .info-stage { aspect-ratio: 1; border-radius: 12px; background: #d9d6c0; display: grid; place-items: center; margin-top: 8px; overflow: hidden; }
+  .info-stage img { width: 92%; height: 92%; object-fit: contain; }
+  .info-stage span { font-size: .8rem; color: #586257; }
+  .stage-label { font-size: .78rem; color: #586257; margin-top: 8px; display: block; }
+  .tree .cat-head > summary { font-size: .95rem; color: #273e34; }
+  .tree .set-entry .thumb { display: grid; place-items: center; font-weight: 700; color: #6a3a85; background: #ece0f2; }
+  textarea { width: 100%; min-height: 62px; resize: vertical; font: inherit; background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 6px 9px; }
+  .readonly { padding: 6px 9px; background: #efe9d8; border-radius: 7px; font-weight: 400; }
+  .lock { font-size: .78rem; color: #8a5a1a; font-weight: 400; }
+  .option-preview { display: grid; gap: 4px; margin-top: 8px; font-size: .86rem; }
+  .option-preview div { background: #ece0f2; border-radius: 7px; padding: 3px 9px; display: flex; justify-content: space-between; }
+  .slot { position: relative; width: 44px; aspect-ratio: 1; border-radius: 10px; background: #e7dfc9; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .slot.big { width: 100%; border-radius: 12px; }
+  .slot > img, .slot > canvas { width: 74%; height: 74%; object-fit: contain; }
+  .slot.big > img, .slot.big > canvas { width: 46%; height: 46%; }
+  .slot .stars { position: absolute; pointer-events: none; white-space: nowrap; }
+  .st-a .stars { right: 3px; bottom: 1px; font-size: 10px; color: #ffd04f; letter-spacing: -1px; text-shadow: 0 0 2px #3a2a00, 0 0 2px #3a2a00; }
+  .st-b .stars { left: 0; right: 0; bottom: 0; background: #273e34d0; color: #ffd76a; font-size: 9px; text-align: center; line-height: 14px; }
+  .st-c .stars { left: 3px; top: 3px; background: #375a47; color: #ffe9a8; font-size: 10px; font-weight: 700; border-radius: 7px; padding: 0 5px; line-height: 15px; }
+  .st-d { box-shadow: inset 0 0 0 3px var(--tier); } .st-d .stars { right: 5px; bottom: 2px; font-size: 10px; font-weight: 700; color: var(--tier); text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+  .slot.big .stars { font-size: 15px; line-height: 22px; }
+  .badge-pick { display: grid; gap: 6px; }
+  .badge-pick label { display: flex; align-items: center; gap: 10px; font-weight: 400; padding: 4px 8px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; }
+  .badge-pick label:has(input:checked) { background: #e2e9db; border-color: #adbea9; }
+  .badge-pick .row { display: flex; gap: 5px; }
+  .batch { margin-top: 10px; font-size: .82rem; display: grid; gap: 6px; }
+  .batch .row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .batch .slot { width: 34px; }
+  .tree-add { width: 100%; margin: 3px 0 6px; font-size: .84rem; border-style: dashed; }
+  .link-note { font-size: .8rem; color: #2d5577; }
+  .table select { background: #fffaf0; border: 1px solid #bfbba8; border-radius: 7px; padding: 4px 6px; max-width: 230px; }
+  #monster-view { flex: 1; min-height: 0; border: 0; border-radius: 12px; width: 100%; background: #eae5d9; }
+  .q { background: #fff3cf; border-left: 3px solid #c69a3d; padding: 4px 9px; border-radius: 0 7px 7px 0; font-size: .82rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="masthead"><div>Rare Earth Online</div></header>
+<main class="workspace">
+  <div class="title">
+    <div class="title-left">
+      <div><h1 id="studio-title">Items Studio</h1><p class="hint" id="studio-hint">สร้างไอเท็ม ราคา ผลการใช้ อุปกรณ์ และชุดออปชันสุ่ม</p></div>
+      <nav class="studio-switch" aria-label="เลือก Studio"><button type="button" data-view="monsters">Monsters</button><button type="button" data-view="items" aria-current="page">Items</button></nav>
+    </div>
+    <div class="title-actions">
+      <button type="button" disabled title="ดราฟท์">นำเข้าเกมจริง</button>
+      <button class="primary" type="button" id="add-item">＋ เพิ่มไอเท็ม</button>
+    </div>
+  </div>
+  <p class="draft-note">ดราฟท์รอบ 3 · ข้อมูลจริงจากเกมแต่ยังบันทึกไม่ได้ · กด Monsters / Items สลับไปมาได้ · ป้ายดาวแบบ D</p>
+  <iframe id="monster-view" title="Monster Studio" hidden></iframe>
+  <div class="grid" id="items-view">
+    <aside class="surface catalog">
+      <h2>ไอเท็มตามประเภท</h2>
+      <input id="search" type="search" placeholder="ค้นหาชื่อหรือ ID" aria-label="ค้นหาไอเท็ม">
+      <nav class="tree" id="tree"></nav>
+      <p class="count"><small id="count"></small></p>
+    </aside>
+
+    <section class="surface portrait">
+      <div class="icon-stage" id="icon-stage"></div>
+      <h2 id="p-name"></h2>
+      <p class="meta" id="p-meta"></p>
+      <span class="badge" id="p-badge"></span>
+      <label class="file" id="icon-file">ภาพไอคอน PNG<input type="file" accept="image/png,image/webp"></label>
+      <span class="stage-label" id="info-label">ภาพใหญ่ (หน้าต่าง Item Info)</span>
+      <div class="info-stage" id="info-stage"></div>
+      <label class="file" id="info-file">ภาพใหญ่ PNG<input type="file" accept="image/png,image/webp"></label>
+      <div class="batch" id="batch"></div>
+      <div class="facts" id="facts"></div>
+    </section>
+
+    <form class="surface editor" id="editor" novalidate>
+      <div class="editor-head"><div><h2 id="e-name"></h2><small id="e-meta"></small></div><button class="primary" type="button">บันทึกดราฟท์</button></div>
+      <nav class="tabs" id="tabs"></nav>
+      <div class="body" id="body"></div>
+      <div class="notice"><small>ดราฟท์</small><small>ข้อมูลจะเขียนลง dist/items.js</small></div>
+    </form>
+  </div>
+</main>
+
+<script src="../dist/monsters.js"></script>
+<script src="../dist/equipment-items.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
+const lootArt = '../dist/sprites/editorial/loot/';
+const categories = { etc: 'เบ็ดเตล็ด', usable: 'ของใช้', artifact: 'อาร์ติแฟกต์', card: 'การ์ด', equipment: 'อุปกรณ์' };
+const jobs = { beginner: 'Beginner', fighter: 'Fighter', ranger: 'Ranger', spellcaster: 'Spellcaster', supporter: 'Supporter' };
+const slotNames = { weapon: 'อาวุธ', headgear: 'หมวก', aboveBody: 'ผ้าคลุม', aura: 'ออร่า', facialDecor: 'ของแต่งหน้า', necklace: 'สร้อยคอ',
+  bodyArmor: 'ชุดเกราะ', shield: 'โล่', trouser: 'กางเกง', footgear: 'รองเท้า', leftRing: 'แหวนซ้าย', rightRing: 'แหวนขวา', leftBracelet: 'กำไลซ้าย', rightBracelet: 'กำไลขวา' };
+const weaponNames = { dagger: 'มีด', sword: 'ดาบ', greatsword: 'ดาบใหญ่', axe1h: 'ขวานมือเดียว', axe2h: 'ขวานสองมือ', bow: 'ธนู', crossbow: 'หน้าไม้', rifle: 'ปืน', thrown: 'อาวุธปา',
+  orb: 'ออร์บ', dualOrb: 'ออร์บคู่', wand: 'คทาเล็ก', staff: 'คทาใหญ่', staff1h: 'ไม้เท้ามือเดียว', staff2h: 'ไม้เท้าใหญ่', book: 'สมุด', codex: 'โคเด็กซ์' };
+const tierColors = ['#9a9a8a', '#5aa05a', '#4b84c4', '#9a5cc4', '#d9a032'];
+const badgeStyles = { a: 'A · ดาวทองมุมขวาล่าง', b: 'B · แถบดาวใต้ไอคอน', c: 'C · ป้าย ★3 มุมซ้ายบน', d: 'D · ขอบสีตาม Tier + ★3' };
+let badgeStyle = 'd'; // chosen: coloured tier border + ★n
+const sellOf = price => Math.floor(price / 2);
+
+// ---------- data (mock values; the real Studio reads dist/items.js) ----------
+const loot = [
+  ['jelly-thread', 'เส้นใยวุ้น', 'Jelly Thread'], ['spore-cap', 'หมวกสปอร์', 'Spore Cap'], ['ring-fragment', 'เศษเกราะวงแหวน', 'Ring Fragment'], ['drift-membrane', 'เยื่อกระเบนลอย', 'Drift Membrane'],
+  ['crag-claw', 'กรงเล็บหมีน้ำ', 'Crag Claw'], ['crag-shell', 'เกล็ดเปลือกผา', 'Crag Shell Flake'], ['orbit-key', 'กุญแจวงโคจร', 'Orbit Key', 'artifact'],
+  ['pore-frustule', 'เปลือกรูพรุน', 'Porous Frustule'], ['glass-sliver', 'เสี้ยนแก้วไดอะตอม', 'Glass Sliver'], ['star-cube', 'ลูกบาศก์ดารา', 'Star Cube', 'artifact'],
+  ['eyespot-cyst', 'จุดตาแดง', 'Red Eyespot'], ['flagellum-strand', 'แส้ยูกลีนา', 'Flagellum Strand'], ['galaxy-vial', 'ขวดดาราจักร', 'Galaxy Vial', 'usable'],
+  ['coil-sprout', 'ก้านขดอ่อน', 'Coil Sprout'], ['cilia-crown', 'มงกุฎขนซีเลีย', 'Cilia Crown'], ['eclipse-amulet', 'เครื่องรางสุริยคราส', 'Eclipse Amulet', 'artifact'],
+].map(([id, nameTh, nameEn, category = 'etc']) => ({ kind: 'loot', id, nameTh, nameEn, category, price: category === 'etc' ? 24 : 1000,
+  info: !['jelly-thread', 'spore-cap', 'ring-fragment', 'drift-membrane'].includes(id),
+  effects: id === 'galaxy-vial' ? [{ type: 'healHpPct', value: 30, duration: 0 }, { type: 'buff', stat: 'INT', value: 3, duration: 60 }] : [], cooldown: id === 'galaxy-vial' ? 10 : 0 }));
+// Base equipment stays generated by equipment-items.js; the Studio only shows it.
+const base = [...equipmentItemCatalog.values()].map(eq => ({ kind: 'base', id: eq.id, category: 'equipment', eq,
+  nameTh: `${eq.slot === 'weapon' ? weaponNames[eq.family] ?? eq.family : slotNames[eq.slot]}${eq.variant ? ' ' + eq.variant.toUpperCase() : ''} Lv.${eq.level}`,
+  nameEn: '', price: eq.level * eq.tier * 40 }));
+// Custom equipment: one group = one design in 5 tiers that can share one picture (batch art); stars tell the tiers apart.
+const artRef = base.find(i => i.eq.job === 'fighter' && i.eq.family === 'axe1h' && i.eq.level === 25 && i.eq.tier === 1).eq;
+const groups = [{ id: 'crag-breaker', nameTh: 'ขวานผาแตก', nameEn: 'Crag Breaker', job: 'fighter', slot: 'weapon', family: 'axe1h', level: 15, hands: 1, sharedArt: true, optionSet: 'weapon-basic' }];
+const custom = groups.flatMap(g => [1, 2, 3, 4, 5].map(tier => ({ kind: 'custom', group: g, id: `${g.id}-t${tier}`, category: 'equipment', tier,
+  nameTh: g.nameTh, nameEn: g.nameEn, attack: 6 + tier * 3, defense: 0, price: 1500 * tier })));
+const optionStats = ['STR', 'AGI', 'VIT', 'INT', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'Max HP', 'Max SP', 'HIT', 'FLEE', 'Critical', 'ASPD %', 'ดาเมจธาตุ %', 'ดาเมจต่อเผ่า %'];
+const optionSets = [
+  { id: 'weapon-basic', name: 'อาวุธพื้นฐาน', lines: [0, 2], rows: [['STR', 1, 3, 30], ['DEX', 1, 3, 30], ['ATK', 2, 6, 25], ['Critical', 1, 3, 10], ['ASPD %', 1, 3, 5]] },
+  { id: 'armor-basic', name: 'ชุดเกราะพื้นฐาน', lines: [0, 1], rows: [['VIT', 1, 3, 40], ['DEF', 1, 4, 35], ['Max HP', 10, 50, 20], ['MDEF', 1, 3, 5]] },
+];
+// Base equipment gets one option set per group of slots.
+const baseGroupNames = { weapon: 'อาวุธ', armor: 'เกราะ', accessory: 'เครื่องประดับ' };
+const baseGroupOf = slot => slot === 'weapon' ? 'weapon' : ['headgear', 'bodyArmor', 'shield', 'trouser', 'footgear', 'aboveBody'].includes(slot) ? 'armor' : 'accessory';
+const baseOptionSets = { weapon: 'weapon-basic', armor: 'armor-basic', accessory: '' };
+const all = () => [...loot, ...custom, ...base];
+const effectTypes = { healHp: 'ฟื้น HP', healHpPct: 'ฟื้น HP %', healSp: 'ฟื้น SP', healSpPct: 'ฟื้น SP %', cure: 'ล้างสถานะ', buff: 'บัฟสเตตัส', returnTown: 'วาร์ปกลับเมือง' };
+const monsterLabel = k => `${k.elite ? 'Elite ' : ''}${k.names?.en ?? k.id} · ${k.map === 'great-path' ? 'Path to the Great' : 'Field 01'}`;
+const dropSources = id => species.flatMap(k => (k.drops ?? []).filter(d => d.id === id).map(d => ({ k, d })));
+
+// ---------- icons with tier stars ----------
+const atlases = new Map();
+function atlasIcon(eq, canvas) {
+  const path = '../dist/' + eq.atlas;
+  let a = atlases.get(path); if (!a) { a = new Image(); a.src = path; atlases.set(path, a); }
+  const paint = () => drawEquipmentIcon(canvas, eq, a);
+  a.complete && a.naturalWidth ? paint() : a.addEventListener('load', paint, { once: true });
+  return canvas;
+}
+function slot(item, big = false, style = badgeStyle, tierOverride) {
+  const box = el('span', { className: 'slot' + (big ? ' big' : '') });
+  const tier = tierOverride ?? (item.kind === 'custom' ? item.tier : 0);
+  if (item.kind === 'loot') box.append(el('img', { src: lootArt + item.id + '.png', alt: '' }));
+  else box.append(atlasIcon(item.kind === 'custom' ? artRef : item.eq, el('canvas')));
+  // Base equipment already shows its tier in the atlas art; stars go on items that share one picture.
+  if (tier) {
+    box.classList.add('st-' + style); box.style.setProperty('--tier', tierColors[tier - 1]);
+    box.append(el('span', { className: 'stars', textContent: style === 'c' || style === 'd' ? '★' + tier : '★'.repeat(tier) }));
+  }
+  return box;
+}
+
+// ---------- tree: built once; picking an entry only moves the highlight, so the list never jumps ----------
+let current = 'galaxy-vial', tab = 'basic';
+const openGroups = new Set(['cat-etc', 'cat-usable', 'custom', 'crag-breaker', 'sets']);
+const findItem = id => all().find(i => i.id === id);
+function entry(key, thumb, title, sub) {
+  const b = el('button', { type: 'button', className: 'entry' }, thumb, el('span', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
+  b.dataset.key = key; b.setAttribute('aria-pressed', key === current);
+  b.onclick = () => select(key);
+  return b;
+}
+function group(id, label, count, cls, fill) {
+  const body = el('div', { className: 'monsters' });
+  const d = el('details', { className: cls, open: openGroups.has(id) || !!$('#search').value.trim() }, el('summary', {}, label, el('small', { textContent: count })), body);
+  let filled = false;
+  const ensure = () => { if (d.open && !filled) { filled = true; fill(body); } };
+  d.addEventListener('toggle', () => { d.open ? openGroups.add(id) : openGroups.delete(id); ensure(); });
+  ensure();
+  return d;
+}
+function renderTree() {
+  const tree = $('#tree'), scroll = tree.scrollTop;
+  const q = $('#search').value.trim().toLowerCase();
+  const match = i => !q || `${i.id} ${i.nameTh} ${i.nameEn}`.toLowerCase().includes(q);
+  const itemEntry = i => entry(i.id, slot(i), i.nameTh + (i.kind === 'custom' ? ' ' + '★'.repeat(i.tier) : ''), i.id);
+  const parts = ['etc', 'usable', 'artifact', 'card'].map(cat => {
+    const list = loot.filter(i => i.category === cat && match(i));
+    return group('cat-' + cat, categories[cat], list.length, 'area cat-head', body => {
+      body.append(...list.map(itemEntry));
+      if (!list.length) body.append(el('small', { className: 'empty-map', textContent: 'ยังไม่มีไอเท็ม' }));
+    });
+  });
+  const customList = custom.filter(match);
+  parts.push(group('custom', 'อุปกรณ์คัสตอม', customList.length, 'area cat-head', body => {
+    for (const g of groups) {
+      const list = customList.filter(i => i.group === g);
+      if (list.length) body.append(group(g.id, `${g.nameTh} Lv.${g.level}`, '★1–5', 'map', b => b.append(...list.map(itemEntry))));
+    }
+    body.append(el('button', { type: 'button', className: 'tree-add', textContent: '＋ สร้างอุปกรณ์คัสตอม (ครบ 5 Tier)', onclick: () => alert('ตัวจริง: ตั้งชื่อ อาชีพ ช่องสวม เลเวล แล้วสร้าง 5 เรคคอร์ด ★1–★5 ที่ใช้ภาพเดียวกัน') }));
+  }));
+  const baseList = base.filter(match);
+  parts.push(group('base', 'อุปกรณ์พื้นฐาน (จากสูตร)', baseList.length, 'area cat-head', body => {
+    for (const job of Object.keys(jobs)) {
+      const mine = baseList.filter(i => i.eq.job === job);
+      if (!mine.length) continue;
+      body.append(group('job-' + job, jobs[job], mine.length, 'map', jb => {
+        for (const s of [...new Set(mine.map(i => i.eq.slot))]) {
+          const list = mine.filter(i => i.eq.slot === s);
+          jb.append(group(`slot-${job}-${s}`, slotNames[s], list.length, 'map', b => b.append(...list.map(i => entry(i.id, slot(i), `${i.nameTh} ${'★'.repeat(i.eq.tier)}`, i.id)))));
+        }
+      }));
+    }
+  }));
+  parts.push(group('sets', 'ชุดออปชันสุ่ม', optionSets.length, 'area cat-head', body => {
+    body.append(...optionSets.map(s => entry('set:' + s.id, el('span', { className: 'thumb', textContent: '✦' }), s.name, `${s.rows.length} ค่า · ${s.lines[0]}–${s.lines[1]} บรรทัด`)));
+    body.append(el('button', { type: 'button', className: 'tree-add', textContent: '＋ ชุดออปชันใหม่', onclick: addSet }));
+  }));
+  tree.replaceChildren(...parts);
+  tree.scrollTop = scroll;
+  $('#count').textContent = `${loot.length} ไอเท็ม · คัสตอม ${custom.length} · พื้นฐาน ${base.length} · ชุดออปชัน ${optionSets.length}`;
+}
+function select(key) {
+  current = key;
+  for (const b of document.querySelectorAll('#tree [data-key]')) b.setAttribute('aria-pressed', b.dataset.key === key);
+  const item = findItem(key);
+  if (item && !tabsFor(item).some(([k]) => k === tab)) tab = 'basic';
+  renderDetail();
+}
+function addSet() {
+  let n = optionSets.length + 1; while (optionSets.some(s => s.id === 'set-' + n)) n++;
+  optionSets.push({ id: 'set-' + n, name: 'ชุดออปชันใหม่ ' + n, lines: [0, 1], rows: [['STR', 1, 2, 10]] });
+  openGroups.add('sets'); current = 'set:set-' + n; renderTree(); renderDetail();
+}
+
+// ---------- editor ----------
+function tabsFor(item) {
+  const t = [['basic', 'Basic Info'], ['price', 'ราคาและกระเป๋า']];
+  if (item.category === 'usable') t.push(['use', 'ผลการใช้']);
+  if (item.category === 'equipment') t.push(['equip', 'อุปกรณ์'], ['options', 'ออปชันสุ่ม']);
+  t.push(['drops', 'ดรอปจาก']);
+  return t;
+}
+const field = (label, input, cls = '') => el('label', { className: cls }, label, input);
+const input = (value, type = 'text', extra = {}) => el('input', { value, type, ...extra });
+const select$ = (options, value, extra = {}) => el('select', { style: 'background:#fffaf0;border:1px solid #bfbba8;border-radius:7px;padding:6px 9px', ...extra },
+  ...Object.entries(options).map(([k, v]) => el('option', { value: k, textContent: v, selected: String(k) === String(value) })));
+const ask = text => el('p', { className: 'q', textContent: '❓ ' + text });
+const lockNote = text => el('p', { className: 'hint', style: 'margin-top:10px', textContent: '🔒 ' + text });
+
+function renderItem(item) {
+  const out = el('div'), locked = item.kind === 'base';
+  if (tab === 'basic') {
+    out.append(el('div', { className: 'fields' },
+      field('ชื่อภาษาไทย', input(item.nameTh, 'text', { disabled: locked })), field('English Name', input(item.nameEn, 'text', { disabled: locked })),
+      field('Japanese Name', input('', 'text', { lang: 'ja', disabled: locked })), field('Item ID', input(item.id, 'text', { disabled: item.kind !== 'loot' })),
+      field('ประเภท', select$(categories, item.category, { disabled: item.category === 'equipment' })), el('div'),
+      field('คำอธิบาย (ไทย)', el('textarea', { placeholder: 'ข้อความในหน้าต่าง Item Info', disabled: locked }), 'wide'),
+      field('Description (EN)', el('textarea', { disabled: locked }), 'wide'), field('説明 (JA)', el('textarea', { lang: 'ja', disabled: locked }), 'wide')));
+    if (locked) out.append(lockNote('อุปกรณ์พื้นฐานใช้ชื่อและค่าจากสูตรใน equipment-items.js ถ้าต้องการชิ้นพิเศษ ให้สร้างเป็นอุปกรณ์คัสตอม'));
+    if (item.kind === 'custom') out.append(lockNote('ชื่อและคำอธิบายใช้ร่วมกันทั้ง 5 Tier ID เป็น <กลุ่ม>-t1 … t5'));
+  }
+  if (tab === 'price') {
+    const sell = el('span', { className: 'readonly', textContent: sellOf(item.price).toLocaleString() + ' Bytes' });
+    const price = input(item.price, 'number', { min: 0, disabled: locked, oninput: e => { item.price = Math.max(0, +e.target.value || 0); sell.textContent = sellOf(item.price).toLocaleString() + ' Bytes'; } });
+    out.append(el('div', { className: 'fields three' },
+      field('ราคาตั้งต้น (Bytes)', price),
+      el('div', { className: 'field' }, el('span', { className: 'field-label', textContent: 'ราคาขายให้ NPC' }), sell, el('small', { className: 'lock', textContent: 'ครึ่งหนึ่งของราคาตั้งต้น อัตโนมัติ' })),
+      el('div', { className: 'field' }, el('span', { className: 'field-label', textContent: 'ซ้อนได้ต่อช่อง' }),
+        el('span', { className: 'readonly', textContent: item.category === 'equipment' ? 'ไม่ซ้อน (1 ชิ้นต่อช่อง)' : '10,000 ชิ้น เกินขึ้นช่องใหม่' }),
+        el('small', { className: 'lock', textContent: 'กฎตามประเภท' }))));
+    out.append(el('p', { className: 'hint', style: 'margin-top:10px', textContent: 'ร้าน NPC ขายที่ราคาตั้งต้น และของจากร้านไม่มีออปชันสุ่มเสมอ' }));
+    if (locked) out.append(lockNote(`ราคาตั้งต้นของอุปกรณ์พื้นฐานใช้สูตร Lv × Tier × 40 = ${item.price.toLocaleString()} Bytes`));
+  }
+  if (tab === 'use') {
+    const rows = el('tbody', {}, ...item.effects.map((e, i) => el('tr', {}, el('td', { textContent: i + 1 }),
+      el('td', {}, select$(effectTypes, e.type)), el('td', {}, e.type === 'buff' ? select$(Object.fromEntries(optionStats.slice(0, 6).map(s => [s, s])), e.stat) : '–'),
+      el('td', {}, input(e.value, 'number')), el('td', {}, input(e.duration, 'number')), el('td', {}, el('button', { type: 'button', className: 'remove', textContent: '✕' })))));
+    out.append(el('fieldset', {}, el('legend', { textContent: 'ผลเมื่อกดใช้ (mock เก็บค่าไว้ก่อน)' }),
+      el('table', { className: 'table' }, el('thead', {}, el('tr', {}, ...['#', 'ผล', 'สเตตัส', 'ค่า', 'ระยะเวลา (วิ)', ''].map(t => el('th', { textContent: t })))), rows),
+      el('div', { className: 'drop-actions' }, el('button', { type: 'button', textContent: '＋ เพิ่มผล' }), el('small', { textContent: 'ระยะเวลา 0 = ผลทันที' }))));
+    out.append(el('div', { className: 'fields three' }, field('คูลดาวน์ (วิ)', input(item.cooldown, 'number')),
+      el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: true }), el('span', {}, el('b', { textContent: 'ใช้แล้วหมดไป' })))));
+  }
+  if (tab === 'equip') {
+    const eq = item.kind === 'base' ? item.eq : { ...item.group, tier: item.tier, attack: item.attack, defense: item.defense };
+    out.append(el('div', { className: 'fields three' },
+      field('อาชีพ', select$(jobs, eq.job, { disabled: locked })), field('ช่องสวม', select$(slotNames, eq.slot, { disabled: locked })), field('Base Lv ขั้นต่ำ', input(eq.level, 'number', { disabled: locked })),
+      field('Tier (★)', input(eq.tier, 'number', { disabled: true })), field('ใช้กี่มือ', select$({ 0: '–', 1: 'มือเดียว', 2: 'สองมือ' }, eq.hands, { disabled: locked })), el('div'),
+      field('ATK', input(eq.attack, 'number', { disabled: locked })), field('DEF', input(eq.defense, 'number', { disabled: locked })), field('MATK', input(0, 'number', { disabled: locked }))));
+    if (locked) out.append(lockNote(`ค่าจากสูตร: ATK ${eq.attack} · DEF ${eq.defense} · ภาพจากแอตลาส ${eq.atlas.split('/').pop()}`));
+    else {
+      out.append(lockNote('อาชีพ ช่องสวม เลเวล และจำนวนมือใช้ร่วมกันทั้งกลุ่ม ส่วน ATK DEF MATK และราคาตั้งแยกแต่ละ Tier'));
+      out.append(badgePicker());
+    }
+  }
+  if (tab === 'options') {
+    const setId = item.kind === 'custom' ? item.group.optionSet : baseOptionSets[baseGroupOf(item.eq.slot)];
+    const set = optionSets.find(s => s.id === setId);
+    out.append(el('div', { className: 'fields' }, field(locked ? `ชุดออปชันของหมวด ${baseGroupNames[baseGroupOf(item.eq.slot)]} (ใช้กับทุกชิ้นในหมวด)` : 'ชุดออปชันสุ่มของชิ้นนี้', select$({ '': 'ไม่มีออปชัน', ...Object.fromEntries(optionSets.map(s => [s.id, s.name])) }, setId, { onchange: e => { if (locked) baseOptionSets[baseGroupOf(item.eq.slot)] = e.target.value; else item.group.optionSet = e.target.value; renderDetail(); } }))));
+    if (set) out.append(el('div', { className: 'option-preview' }, el('small', { textContent: `ได้ ${set.lines[0]}–${set.lines[1]} บรรทัด สุ่มจากรายการนี้ตามน้ำหนัก ค่าเดียวกันไม่ออกซ้ำในชิ้นเดียว` }),
+      ...set.rows.map(([s, a, b, w]) => el('div', {}, el('span', { textContent: `${s} +${a}–${b}` }), el('small', { textContent: `น้ำหนัก ${w}` })))));
+    if (locked) out.append(lockNote('อุปกรณ์พื้นฐานตั้งชุดออปชันได้ทีละหมวด: อาวุธ, เกราะ และเครื่องประดับ'));
+  }
+  if (tab === 'drops') out.append(dropEditor(item));
+  return out;
+}
+
+// Drops live on the monster records; editing here edits the same rows Monster Studio shows in Rewards.
+function dropEditor(item) {
+  const wrap = el('div');
+  const draw = () => {
+    const src = dropSources(item.id);
+    const options = Object.fromEntries(species.map(k => [k.id, monsterLabel(k)]));
+    const rows = src.map(({ k, d }) => el('tr', {},
+      el('td', {}, select$(options, k.id, { onchange: e => { k.drops.splice(k.drops.indexOf(d), 1); const to = species.find(s => s.id === e.target.value); (to.drops ??= []).push(d); draw(); } })),
+      el('td', {}, input(d.rate, 'number', { min: 0, max: 100, step: 'any', oninput: e => { d.rate = +e.target.value; } })),
+      el('td', { className: 'qty' }, input(d.min ?? 1, 'number', { min: 1, oninput: e => { d.min = +e.target.value; } }), ' – ', input(d.max ?? d.min ?? 1, 'number', { min: 1, oninput: e => { d.max = +e.target.value; } })),
+      el('td', {}, el('button', { type: 'button', textContent: 'เปิดมอน', title: 'สลับไป Monster Studio ที่มอนตัวนี้', onclick: () => showView('monsters') })),
+      el('td', {}, el('button', { type: 'button', className: 'remove', textContent: '✕', onclick: () => { k.drops.splice(k.drops.indexOf(d), 1); draw(); } }))));
+    const free = species.filter(k => !(k.drops ?? []).some(d => d.id === item.id));
+    wrap.replaceChildren(
+      el('table', { className: 'table' }, el('thead', {}, el('tr', {}, ...['มอนสเตอร์', 'อัตรา %', 'จำนวน', '', ''].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows)),
+      src.length ? null : el('p', { className: 'hint', textContent: 'ยังไม่มีมอนสเตอร์ตัวไหนดรอปไอเท็มนี้' }),
+      el('div', { className: 'drop-actions' },
+        el('button', { type: 'button', textContent: '＋ ให้มอนตัวอื่นดรอปด้วย', disabled: !free.length || item.category === 'equipment',
+          onclick: () => { (free[0].drops ??= []).push({ id: item.id, rate: 1, min: 1, max: 1 }); draw(); } }),
+        el('small', { className: 'link-note', textContent: '↔ แถวนี้คือแถวเดียวกับตารางดรอปในแท็บ Rewards ของมอนตัวนั้น แก้ฝั่งไหนก็ขึ้นอีกฝั่ง' })),
+      item.category === 'equipment' ? el('p', { className: 'hint', textContent: 'อุปกรณ์ยังเพิ่มเป็นของดรอปไม่ได้จนกว่าเกมจะดรอปอุปกรณ์ได้' }) : null);
+  };
+  draw();
+  return wrap;
+}
+
+function badgePicker() {
+  const sample = custom[0];
+  return el('fieldset', { style: 'margin-top:12px' }, el('legend', { textContent: 'เลือกแบบป้ายดาวบนภาพ (ใช้ทั้งเกม)' }),
+    el('div', { className: 'badge-pick' }, ...Object.entries(badgeStyles).map(([key, label]) => el('label', {},
+      el('input', { type: 'radio', name: 'badge', checked: key === badgeStyle, onchange: () => { badgeStyle = key; renderTree(); renderDetail(); } }),
+      el('span', { className: 'row' }, ...[1, 2, 3, 4, 5].map(t => slot(sample, false, key, t))), el('span', { textContent: label })))));
+}
+
+function renderSet(set) {
+  const rows = el('tbody', {}, ...set.rows.map(([s, a, b, w], i) => el('tr', {}, el('td', { textContent: i + 1 }), el('td', {}, select$(Object.fromEntries(optionStats.map(x => [x, x])), s)),
+    el('td', {}, input(a, 'number')), el('td', {}, input(b, 'number')), el('td', {}, input(w, 'number')), el('td', {}, el('button', { type: 'button', className: 'remove', textContent: '✕' })))));
+  const users = groups.filter(g => g.optionSet === set.id).length + Object.values(baseOptionSets).filter(id => id === set.id).length;
+  return el('div', {},
+    el('div', { className: 'fields three' }, field('ชื่อชุด', input(set.name)), field('Set ID', input(set.id)), el('div'),
+      field('จำนวนบรรทัดต่ำสุด', input(set.lines[0], 'number')), field('จำนวนบรรทัดสูงสุด', input(set.lines[1], 'number'))),
+    el('fieldset', { style: 'margin-top:12px' }, el('legend', { textContent: 'ค่าที่สุ่มได้ (ค่าเดียวกันไม่ออกซ้ำในชิ้นเดียว)' }),
+      el('table', { className: 'table' }, el('thead', {}, el('tr', {}, ...['#', 'สเตตัส', 'ต่ำสุด', 'สูงสุด', 'น้ำหนัก', ''].map(t => el('th', { textContent: t })))), rows),
+      el('div', { className: 'drop-actions' }, el('button', { type: 'button', textContent: '＋ เพิ่มค่า' }), el('small', { textContent: `ใช้กับ ${users} กลุ่ม (คัสตอม + หมวดพื้นฐาน)` }))));
+}
+
+function renderDetail() {
+  const isSet = current.startsWith('set:');
+  const set = isSet ? optionSets.find(s => 'set:' + s.id === current) : null;
+  const item = isSet ? null : findItem(current);
+  $('#icon-stage').replaceChildren(isSet ? el('span', { textContent: '✦', style: 'font-size:3rem;color:#6a3a85' }) : slot(item, true));
+  $('#p-name').textContent = isSet ? set.name : item.nameTh + (item.kind === 'custom' ? ' ' + '★'.repeat(item.tier) : '');
+  $('#p-meta').textContent = isSet ? set.id : item.id;
+  $('#p-badge').textContent = isSet ? 'ชุดออปชันสุ่ม' : item.kind === 'custom' ? 'อุปกรณ์คัสตอม' : item.kind === 'base' ? 'อุปกรณ์พื้นฐาน' : categories[item.category];
+  $('#p-badge').className = 'badge cat cat-' + (isSet ? 'artifact' : item.category);
+  const equip = !isSet && item.category === 'equipment';
+  $('#icon-file').hidden = isSet || equip;
+  $('#info-file').hidden = isSet || item.kind === 'base';
+  $('#info-label').hidden = $('#info-stage').hidden = isSet;
+  if (!isSet) $('#info-stage').replaceChildren(item.info ? el('img', { src: lootArt + item.id + '-info.png', alt: '' }) : el('span', { textContent: item.kind === 'base' ? 'ภาพจากแอตลาส' : 'ยังไม่มีภาพใหญ่' }));
+  // Batch art: one upload covers every tier of a custom group; stars on the icon tell tiers apart.
+  const batch = $('#batch'); batch.replaceChildren();
+  if (item?.kind === 'custom') {
+    const tiers = custom.filter(i => i.group === item.group);
+    batch.append(el('b', { textContent: 'ชุดภาพ (Batch)' }),
+      el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: item.group.sharedArt, onchange: e => { item.group.sharedArt = e.target.checked; renderDetail(); } }),
+        el('span', {}, el('b', { textContent: 'ใช้ภาพเดียวกันทุก Tier' }), el('small', { textContent: 'อัปโหลดครั้งเดียว ใช้ทั้ง ★1–★5' }))),
+      el('span', { className: 'row' }, ...tiers.map(i => slot(i))),
+      el('label', { className: 'file' }, item.group.sharedArt ? 'ภาพไอคอนของทั้งกลุ่ม' : `ภาพไอคอน ★${item.tier}`, el('input', { type: 'file', accept: 'image/png,image/webp' })));
+  }
+  if (item?.kind === 'base') batch.append(el('small', { className: 'hint', textContent: 'อุปกรณ์พื้นฐานจะเปลี่ยนเป็นภาพเดียวทุก Tier + ป้ายดาว ภายหลัง (ตอนนี้ยังใช้ภาพแยก Tier จากแอตลาส)' }));
+  const facts = isSet ? [['บรรทัด', `${set.lines[0]}–${set.lines[1]}`], ['ค่าในชุด', set.rows.length]]
+    : [['ซ้อนได้', item.category === 'equipment' ? 'ไม่ซ้อน' : '10,000'], ['ขาย NPC', sellOf(item.price).toLocaleString() + ' B'], ['ดรอปจาก', dropSources(item.id).length + ' ตัว'],
+       item.kind === 'loot' ? ['ผลการใช้', item.effects.length ? item.effects.length + ' ผล' : '–'] : ['ATK', item.kind === 'base' ? item.eq.attack : item.attack]];
+  $('#facts').replaceChildren(...facts.map(([k, v]) => el('div', {}, k, el('b', { textContent: v }))));
+  $('#e-name').textContent = $('#p-name').textContent;
+  $('#e-meta').textContent = isSet ? 'ชุดออปชันสุ่ม · ใช้กับอุปกรณ์' : `${$('#p-badge').textContent} · ${item.id}`;
+  const tabs = isSet ? [['set', 'ตั้งค่าชุดออปชัน']] : tabsFor(item);
+  if (isSet) tab = 'set';
+  else if (tab === 'set') tab = 'basic';
+  $('#tabs').replaceChildren(...tabs.map(([k, label]) => { const b = el('button', { type: 'button', textContent: label }); b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; renderDetail(); }; return b; }));
+  $('#body').replaceChildren(isSet ? renderSet(set) : renderItem(item));
+}
+
+// ---------- Monsters ⇄ Items switch: one page, the switch stays in the same place ----------
+function showView(view) {
+  const monsters = view === 'monsters';
+  for (const b of document.querySelectorAll('[data-view]')) b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  $('#studio-title').textContent = monsters ? 'Monster Studio' : 'Items Studio';
+  $('#studio-hint').textContent = monsters ? 'สร้างมอนสเตอร์ Elite ตั้งค่าการต่อสู้ สกิล รางวัล และจุดเกิด' : 'สร้างไอเท็ม ราคา ผลการใช้ อุปกรณ์ และชุดออปชันสุ่ม';
+  $('#items-view').hidden = monsters; $('#monster-view').hidden = !monsters;
+  for (const b of document.querySelectorAll('.title-actions button')) b.hidden = monsters;
+  const frame = $('#monster-view');
+  if (monsters && !frame.getAttribute('src')) {
+    // Draft only: Monster Studio runs inside a frame without its own header, so the page keeps one title and one switch.
+    frame.onload = () => frame.contentDocument.head.append(Object.assign(frame.contentDocument.createElement('style'), { textContent: '.masthead,.title>div:first-child{display:none!important}.title{justify-content:flex-end}' }));
+    frame.src = 'monster-admin.html';
+  }
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => showView(b.dataset.view);
+$('#search').addEventListener('input', renderTree);
+$('#add-item').onclick = () => alert('ตัวจริง: เปิดไอเท็มใหม่ว่าง ๆ ให้เลือกประเภทก่อน');
+renderTree(); renderDetail();
+</script>
+</body>
+</html>
