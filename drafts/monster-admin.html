@@ -65,7 +65,7 @@
   .view-choice button { padding: 3px 8px; }
   .view-choice button[aria-pressed='true'] { background: #e0e9da; border-color: #91a78b; }
   .file-label { display: block; margin-top: 7px; font-size: .84rem; }
-  .file-label input { width: 100%; margin-top: 3px; padding: 3px 5px; font-size: .82rem; }
+  .file-label input, .file-label select { width: 100%; margin-top: 3px; padding: 3px 5px; font-size: .82rem; }
   .ability-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   fieldset { display: grid; min-width: 0; gap: 10px; border: 1px solid #cecab8; border-radius: 9px; margin: 0; padding: 12px; }
   legend { padding-inline: 5px; font-weight: 700; }
@@ -198,6 +198,7 @@
               <button type="button" data-variant="normal" aria-pressed="true">ปกติ</button><button type="button" data-variant="elite" aria-pressed="false">Elite</button>
             </div>
             <label class="file-label">ภาพ PNG หรือ WebP<input id="art" type="file" accept="image/png,image/webp"></label>
+            <label class="file-label">ภาพหันไปทาง<select name="artFacing"><option value="right">ขวา</option><option value="left">ซ้าย</option></select></label>
           </figure>
         </div>
       </section>
@@ -298,7 +299,7 @@
   const flags = ['aggressive', 'looter', 'runAway', 'immobile'];
   const numericFields = [...primaryStats, 'level', 'hp', 'def', 'mdef', 'range', 'attack', 'matk', 'base', 'job', 'byteMin', 'byteMax',
     'statusChance', 'eliteStatusChance', 'normalCount', 'eliteCount'];
-  const textFields = ['nameTh', 'nameEn', 'nameJa', 'id', 'race', 'size', 'element', 'attackType', 'status', 'eliteStatus'];
+  const textFields = ['nameTh', 'nameEn', 'nameJa', 'id', 'race', 'size', 'element', 'attackType', 'status', 'eliteStatus', 'artFacing'];
   const lootArt = '../dist/sprites/editorial/loot/';
   const items = [
     ['', 'ไม่มีไอเท็ม'], ['jelly-thread', 'เส้นใยวุ้น', lootArt + 'jelly-thread.png'],
@@ -319,7 +320,7 @@
     const magic = monster.attackType === 'magic';
     return {
       id: '', nameTh: '', nameEn: '', nameJa: names[monster.sourceArt || monster.id]?.[2] ?? '',
-      race: '', size: '', element: 'Neutral', attackType: 'melee', level: 1,
+      race: '', size: '', element: 'Neutral', attackType: 'melee', level: 1, artFacing: 'right',
       ...Object.fromEntries(primaryStats.map(stat => [stat, 1])),
       hp: 20, def: 0, mdef: 0, range: ({melee: 2, ranged: 9, magic: 7})[monster.attackType] ?? 2,
       attack: magic ? 0 : (monster.damage ?? 3), matk: magic ? (monster.damage ?? 3) : 0,
@@ -822,7 +823,7 @@
   // "นำเข้าเกมจริง": write dist/monsters.js and the monster art into the project's dist folder.
   const publishButton = document.querySelector('#publish');
   const fileGroups = [
-    ['id', 'names'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
+    ['id', 'names', 'artFacing'], ['race', 'size', 'element', 'level', 'attackType'], primaryStats,
     ['hp', 'def', 'mdef', 'range', 'attack', 'matk', 'damage'], ['status', 'statusChance', 'eliteStatus', 'eliteStatusChance'],
     flags, ['base', 'job', 'byteMin', 'byteMax', 'drops'], ['normalCount', 'eliteCount'], ['nests'], ['eliteNests'],
   ];

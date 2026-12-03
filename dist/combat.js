@@ -337,7 +337,8 @@ function monsterVisual(monster) {
         const h = image.naturalHeight * scale;
         ctx.save();
         ctx.translate(x + hit, y - hover - lift);
-        ctx.scale(monster.facing, 1);
+        // monster.facing is the way it looks on screen (1 right, -1 left); art drawn facing left is mirrored first.
+        ctx.scale(monster.kind.artFacing === "left" ? -monster.facing : monster.facing, 1);
         ctx.rotate(lean);
         ctx.scale(1 - stretch * .4, 1 + stretch);
         ctx.drawImage(image, -w / 2, -h, w, h);

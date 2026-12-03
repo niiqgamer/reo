@@ -4,7 +4,7 @@
 // Counts above the placed nests spawn on random open cells. Damage is attack, or matk for magic attackers.
 const species = [
   {
-    id: "web-jelly", names: {"nameTh":"วุ้นใยตาเดียว","nameEn":"One-eyed Web Jelly","nameJa":"単眼ウェブゼリー"},
+    id: "web-jelly", names: {"nameTh":"วุ้นใยตาเดียว","nameEn":"One-eyed Web Jelly","nameJa":"単眼ウェブゼリー"}, artFacing: "right",
     race: "", size: "", element: "Fire", level: 5, attackType: "melee",
     str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1,
     hp: 22, def: 0, mdef: 0, range: 2, attack: 4, matk: 0, damage: 4,
@@ -16,7 +16,7 @@ const species = [
     eliteNests: [[32.7,12.5],[8.5,14.5]],
   },
   {
-    id: "sporecap", names: {"nameTh":"เห็ดเดินได้","nameEn":"Sporecap","nameJa":"スポアキャップ"},
+    id: "sporecap", names: {"nameTh":"เห็ดเดินได้","nameEn":"Sporecap","nameJa":"スポアキャップ"}, artFacing: "right",
     race: "", size: "", element: "Poison", level: 6, attackType: "magic",
     str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1,
     hp: 26, def: 0, mdef: 0, range: 7, attack: 0, matk: 4, damage: 4,
@@ -28,7 +28,7 @@ const species = [
     eliteNests: [[29.6,26.2],[21.5,41.5]],
   },
   {
-    id: "ring-crawler", names: {"nameTh":"ตัวคลานเกราะวงแหวน","nameEn":"Ring Crawler","nameJa":"リングクローラー"},
+    id: "ring-crawler", names: {"nameTh":"ตัวคลานเกราะวงแหวน","nameEn":"Ring Crawler","nameJa":"リングクローラー"}, artFacing: "left",
     race: "", size: "", element: "Earth", level: 7, attackType: "melee",
     str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1,
     hp: 31, def: 0, mdef: 0, range: 2, attack: 5, matk: 0, damage: 5,
@@ -40,7 +40,7 @@ const species = [
     eliteNests: [[51.8,12.5],[71.5,25.5]],
   },
   {
-    id: "drift-ray", names: {"nameTh":"กระเบนลอย","nameEn":"Drift Ray","nameJa":"ドリフトレイ"},
+    id: "drift-ray", names: {"nameTh":"กระเบนลอย","nameEn":"Drift Ray","nameJa":"ドリフトレイ"}, artFacing: "right",
     race: "", size: "", element: "Water", level: 8, attackType: "ranged",
     str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1,
     hp: 29, def: 0, mdef: 0, range: 9, attack: 6, matk: 0, damage: 6,

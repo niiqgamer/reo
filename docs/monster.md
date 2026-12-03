@@ -33,13 +33,15 @@ Elite มี HP 2.45 เท่าโดยปัดเป็นจำนวน�
 ใต้มอนแต่ละตัวมีหลอดเลือดเล็ก 56×5px ส่วนมอนที่กำลังตี มอนที่ Lock ไว้ หรือมอนที่ไล่ตีผู้เล่นอยู่ จะแสดงชื่อ เลเวล ธาตุ สถานะ และเลือดที่ [แผงเลือดมอน](monster-panel.md) ตัว Elite มีป้าย `★ Elite` และหลอดสีทอง
 
 - ค่าสายพันธุ์และรังอยู่ใน `species` ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ตัวที่เกิดจริง รางวัล และการเกิดซ้ำอยู่ใน [combat.js](../dist/combat.js)
+- มอนหันซ้ายหรือขวาตามทางที่เดิน และหันหาผู้เล่นทุกครั้งที่ตั้งท่าโจมตี เกมกลับด้านภาพตาม `artFacing` ของสายพันธุ์ ซึ่งบอกว่าภาพต้นฉบับหันไปทางไหน (`"right"` หรือ `"left"`) ตอนนี้ Ring Crawler หันซ้าย ตัวอื่นหันขวา ภาพปกติและ Elite ต้องหันทางเดียวกัน ภาพที่วาดหน้าตรงมองกล้องจะดูไม่หันแม้กลับด้าน จึงต้องใช้ภาพเฉียง 3/4
+- ภาพ Web Jelly และ Sporecap (ปกติและ Elite) เปลี่ยนเป็นแบบเฉียง 3/4 หันขวา จากแผ่นภาพ ImageGen 4 คอลัมน์ × 3 แถว (เฉียง 20°, 35°, 50°) ที่สร้างจากภาพเดิม โดยเลือกแถวกลาง 35° ตัดเป็นภาพละตัวที่ขอบโปร่ง
 - เกมโหลดภาพตาม ID และรูปแบบ `<id>-elite.png` จาก [editorial](../dist/sprites/editorial/) ดู [การต่อสู้](combat.md) และ [รายการของดรอป](itemdb_etc.md)
 
 ## Monster Studio
 
 [monster-admin.html](../drafts/monster-admin.html) ใช้สร้างและแก้มอนสเตอร์ เปิดผ่าน localhost ด้วย Chrome หรือ Edge ปุ่ม “บันทึกดราฟท์” เก็บงานไว้ใน `localStorage` ของเบราว์เซอร์ ส่วนปุ่ม **นำเข้าเกมจริง** เขียนข้อมูลลงโปรเจกต์ หน้าจอพอดีจอโดยไม่มีแถบเลื่อน แบ่งเป็นแท็บ
 
-- **Basic Info** ชื่อไทย อังกฤษ ญี่ปุ่น, Monster ID, Races, Sizes, Elements, เลเวล และภาพปกติ/Elite
+- **Basic Info** ชื่อไทย อังกฤษ ญี่ปุ่น, Monster ID, Races, Sizes, Elements, เลเวล, ภาพปกติ/Elite และ “ภาพหันไปทาง” ขวาหรือซ้าย (`artFacing`) ให้ตรงกับภาพที่อัปโหลด
 - **Primary Stats** STR, AGI, VIT, INT, DEX, LUK
 - **Secondary Stats** HP, DEF, MDEF, Range, Attack, Magic Attack และค่าคำนวณ Required HIT / Required FLEE พร้อมช่องลองใส่ Lv/DEX/AGI ผู้เล่น
 - **Abilities & AI** รูปแบบการโจมตี สถานะของตัวปกติและ Elite และ Monster AI: Aggressive, Looter, Run-away, Immobile
@@ -115,6 +117,19 @@ Use case: stylized-concept. Input image is the REO A3 monster design approval. P
 ```
 
 </details>
+## พรอมป์ภาพเฉียง 3/4 ของ Web Jelly และ Sporecap
+
+แนบภาพเดิม 4 ไฟล์จาก [editorial](../dist/sprites/editorial/) ใช้แถวกลาง (35°)
+
+<details>
+<summary>jelly-sporecap-3q</summary>
+
+```text
+Use case: precise-object-edit. Input images are the current production REO monster sprites: web jelly, web jelly elite, sporecap, sporecap elite. Keep each creature's exact design, palette, painted texture, face style, accents and proportions. Redraw them turned to a 3/4 view facing toward the RIGHT side of the screen: body, face, eyes and smile shifted toward screen-right so the creature clearly looks right, isometric game camera, at rest. Produce one transparent sprite atlas: 4 columns (web jelly, web jelly elite, sporecap, sporecap elite) by 3 rows of turn strength (row 1 slight 20°, row 2 medium 35°, row 3 strong 50°). Each sprite fully separate and centered in its equal cell with generous transparent gutters. Elites stay larger with their crystal crowns. Soft game art, clean edges, true alpha. No shadows, ground, labels, text, grid lines or background.
+```
+
+</details>
+
 ## แถบสถานะใต้ตัวมอนสเตอร์
 
 มอนสเตอร์ที่ยังมีชีวิตในฉากแสดงแถบ HP สีแดงและชื่อแบบ `🔥 Web Jelly [LV.5]` ใต้จุดยืน ชื่อใช้ขอบอักษรสีเข้มบนฉากโดยตรง ตัว Elite มีคำว่า `Elite` นำหน้าชื่อ ชื่อและแถบคงขนาดบนหน้าจอเมื่อซูม
