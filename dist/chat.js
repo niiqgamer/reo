@@ -91,7 +91,7 @@ function postItemPickup(item, quantity) {
     return;
   }
   const pickup = { item, n: quantity, at: now };
-  postChat("notice", () => chatFormat(chatStrings().chatItem, { item: chatStrings()[item] ?? item, n: combatNumberFormat.format(pickup.n) }));
+  postChat("notice", () => chatFormat(chatStrings().chatItem, { item: bagItemName(item, chatStrings()), n: combatNumberFormat.format(pickup.n) }));
   chatMessages.at(-1).pickup = pickup;
 }
 

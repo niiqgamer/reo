@@ -45,7 +45,7 @@ The walking sheets use eight 96 × 112 columns in the same direction order, with
 
 Each weapon is a transparent PNG named `weapon-<id>.png` in that same folder. The normalized `grip` and `offGrip` coordinates in `weaponTypes` identify its primary and secondary hand positions. The renderer rotates and foreshortens the same sprite around its primary grip for each facing. Blades, crossbows, scepters, and staves point right in the source sprites. The bow is upright with the string on the left.
 
-Equipment atlases load separately from [sprites/equipment-basics](../dist/sprites/equipment-basics/) and are browsed in Inventory → Equipments. The equipment catalog crops per-item icons at runtime and connects them to the character's equipment slots and save data. Armor art is not yet layered over the walking/standing Paper Doll sprites; weapons in the scene still use the established Paper Doll weapon sprites and grip metadata.
+Equipment atlases load separately from [sprites/equipment-basics](../dist/sprites/equipment-basics/) and are browsed in Items Studio and [equipment-art.md](equipment-art.md). The equipment catalog crops per-item icons at runtime and connects them to the character's equipment slots and save data. Armor art is not yet layered over the walking/standing Paper Doll sprites; weapons in the scene still use the established Paper Doll weapon sprites and grip metadata.
 
 | Weapon | ID | Hands | Shared motion |
 | --- | --- | --- | --- |

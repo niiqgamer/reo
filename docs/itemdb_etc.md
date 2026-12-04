@@ -11,7 +11,7 @@
 
 ## ไอเท็มจาก Path to The Great
 
-ทุกชิ้นมีภาพสองขนาด ภาพเล็ก `<id>.png` ใช้ตอนตกพื้นและในกระเป๋า ภาพใหญ่ `<id>-info.png` เก็บไว้สำหรับหน้าต่าง Item Info ซึ่งยังไม่มีในเกม ชิ้นที่ดรอป 0.5% เป็นของหายาก มีแสงตามประเภทและประกาศเมื่อเก็บได้ ([ไอเท็มบนพื้น](combat.md#ไอเท็มบนพื้น)) ตอนนี้ทุกชิ้นรวมถึงของใช้และอาร์ติแฟกต์แสดงในแท็บ Etcs จนกว่าจะมีแคตตาล็อกของประเภทนั้น
+ทุกชิ้นมีภาพสองขนาด ภาพเล็ก `<id>.png` ใช้ตอนตกพื้นและในกระเป๋า ภาพใหญ่ `<id>-info.png` แสดงในกล่อง Item Info เมื่อคลิกไอเท็มในกระเป๋า ชิ้นที่ดรอป 0.5% เป็นของหายาก มีแสงตามประเภทและประกาศเมื่อเก็บได้ ([ไอเท็มบนพื้น](combat.md#ไอเท็มบนพื้น)) ไอเท็มเข้าแท็บตาม `category` ใน Item DB: ของใช้ไป Usables อาร์ติแฟกต์ไป Artifacts ที่เหลือไป Etcs ซ้อนได้ช่องละ 10,000 ชิ้น ([กระเป๋า](inventory.md))
 
 | ID | ชื่อ | ดรอปจาก | อัตรา | ประเภท | ภาพ |
 |---|---|---|---:|---|---|
@@ -28,5 +28,5 @@
 | `cilia-crown` | มงกุฎขนซีเลีย · Cilia Crown | Coil Vorticella | 25% | เบ็ดเตล็ด | [เล็ก](../dist/sprites/editorial/loot/cilia-crown.png) · [ใหญ่](../dist/sprites/editorial/loot/cilia-crown-info.png) |
 | `eclipse-amulet` | เครื่องรางสุริยคราส · Eclipse Amulet | Coil Vorticella | 0.5% | อาร์ติแฟกต์ (`artifact`) | [เล็ก](../dist/sprites/editorial/loot/eclipse-amulet.png) · [ใหญ่](../dist/sprites/editorial/loot/eclipse-amulet-info.png) |
 
-- ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate, min, max}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) การแสดงจำนวนอยู่ใน [combat.js](../dist/combat.js) ชื่อสามภาษา ประเภท ราคา และคำอธิบายอยู่ใน [items.js](../dist/items.js) แก้ผ่าน [Items Studio](items-studio.md)
+- ตารางดรอปอยู่ใน `species[].drops` (`[{id, rate, min, max}]`) ของ [monsters.js](../dist/monsters.js) ซึ่งสร้างจาก Monster Studio ไอเท็มตกพื้นและเก็บเข้ากระเป๋าผ่าน [ground-items.js](../dist/ground-items.js) ช่องกระเป๋าอยู่ใน [inventory.js](../dist/inventory.js) ชื่อสามภาษา ประเภท ราคา และคำอธิบายอยู่ใน [items.js](../dist/items.js) แก้ผ่าน [Items Studio](items-studio.md)
 - ดู [มอนสเตอร์](monster.md) และ [ภาพรวมกระเป๋า](inventory.md)

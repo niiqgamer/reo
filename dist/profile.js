@@ -242,7 +242,7 @@ function newProgress() {
     job: "beginner", weapon: "dagger", offhand: "",
     equipment: equipmentDefaultLoadout("beginner"),
     stats, beginnerSkillPoints: 0,
-    byte: 0, token: 0, kills: 0, items: {}, hotbar: {}, equipmentBag: [],
+    byte: 0, token: 0, kills: 0, hotbar: {}, bag: emptyBag(), bagSlots: bagStartSlots,
   };
 }
 
@@ -295,17 +295,20 @@ function readProgress(id) {
     if (layoutVersion < 3) defaults.x += fieldExpansionV3;
     defaults.fieldLayoutVersion = field.layoutVersion;
   }
-  for (const key of ["items", "hotbar"]) {
+  for (const key of ["hotbar"]) {
     if (stored[key] && typeof stored[key] === "object" && !Array.isArray(stored[key])) defaults[key] = stored[key];
   }
-  if (Array.isArray(stored.equipmentBag)) {
-    defaults.equipmentBag = stored.equipmentBag.map(entry => {
+  // Saves from before the slot bag keep their items counts and equipmentBag ids; normalizeBag converts them.
+  const legacyBag = {
+    ...stored,
+    equipmentBag: Array.isArray(stored.equipmentBag) ? stored.equipmentBag.map(entry => {
       if (typeof entry === "string") return getEquipmentItem(entry) ? entry : "";
       if (getEquipmentItem(entry?.itemId)) return entry.itemId;
       if (entry?.type === "weapon" && typeof entry.id === "string") return equipmentWeaponItem(defaults.job, entry.id)?.id ?? "";
       return "";
-    }).filter(Boolean);
-  }
+    }).filter(Boolean) : [],
+  };
+  normalizeBag(defaults, legacyBag);
   return defaults;
 }
 

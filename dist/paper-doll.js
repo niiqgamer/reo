@@ -79,11 +79,8 @@ function normalizeLoadout(progress) {
   }
   weaponItem = getEquipmentItem(equipment.weapon);
   if (weaponItem) progress.weapon = weaponItem.family;
-  if (weaponTypes[progress.weapon].twoHanded && equipment.shield) {
-    progress.equipmentBag ??= [];
-    progress.equipmentBag.push(equipment.shield);
-    delete equipment.shield;
-  }
+  // A two-handed weapon takes the shield off; the shield stays in its bag slot (bagSyncWorn clears its worn flag).
+  if (weaponTypes[progress.weapon].twoHanded && equipment.shield) delete equipment.shield;
   if (progress.weapon === "unarmed" || progress.offhand !== shieldForWeapon(progress.job, progress.weapon)) progress.offhand = "";
 }
 

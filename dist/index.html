@@ -28,6 +28,7 @@
   <script src="status.js" defer></script>
   <script src="chat.js" defer></script>
   <script src="monster-panel.js" defer></script>
+  <script src="inventory.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -281,49 +282,42 @@
       </section>
       <section class="panel" id="inventory" aria-labelledby="inventory-title" hidden>
         <header class="panel-head"><h2 id="inventory-title" data-text="inventory"></h2><button class="close" data-label="close" type="button"><span class="close-mark" aria-hidden="true">×</span><span class="character-back" data-text="backToCharacter"></span></button></header>
-        <div class="panel-body">
-          <div class="panel-tabs" role="group" data-label="inventory">
-            <button data-page="usables" aria-controls="inventory-usables" aria-pressed="false" type="button" data-text="usables"></button>
-            <button data-page="equipments" aria-controls="inventory-equipments" aria-pressed="false" type="button" data-text="equipmentTab"></button>
-            <button data-page="artifacts" aria-controls="inventory-artifacts" aria-pressed="false" type="button" data-text="artifacts"></button>
-            <button data-page="etcs" aria-controls="inventory-etcs" aria-pressed="true" type="button" data-text="etcs"></button>
-            <button data-page="quests" aria-controls="inventory-quests" aria-pressed="false" type="button" data-text="quests"></button>
+        <div class="panel-body bag-body">
+          <div class="bag-tabs" role="group" data-label="inventory">
+            <button data-bag-tab="usable" aria-pressed="true" type="button">Usables</button>
+            <button data-bag-tab="equipment" aria-pressed="false" type="button">Equipments</button>
+            <button data-bag-tab="artifact" aria-pressed="false" type="button">Artifacts</button>
+            <button data-bag-tab="etc" aria-pressed="false" type="button">Etcs</button>
+            <button data-bag-tab="quest" aria-pressed="false" type="button">Quest Items</button>
+          </div>
+          <div class="bag-toolbar">
+            <details class="equipment-test" id="equipment-test" hidden>
+              <summary data-text="equipmentTest"></summary>
+              <div class="equipment-picker">
+                <div class="equipment-picker-controls">
+                  <label><span data-text="equipmentSlot"></span><select id="equipment-select-slot"></select></label>
+                  <label><span data-text="equipmentItem"></span><select id="equipment-select-kind"></select></label>
+                  <label><span data-text="equipmentArtLevel"></span><select id="equipment-select-level"></select></label>
+                  <label><span data-text="equipmentTier"></span><select id="equipment-select-tier"></select></label>
+                </div>
+                <button id="equipment-add-item" type="button" data-text="equipmentAdd"></button>
+              </div>
+            </details>
+            <button class="bag-sort" id="bag-sort" type="button"><span aria-hidden="true">⇅</span> <span data-text="bagSort"></span></button>
+          </div>
+          <div class="bag-grid" id="bag-grid" role="group" data-label="bagGrid"></div>
+          <div class="bag-footer">
+            <span class="bag-count"><span data-text="bagSlotsLabel"></span> <b id="bag-used">0</b>/<span id="bag-capacity">100</span></span>
+            <button class="bag-buy" id="bag-buy" type="button" data-label="bagBuy">+</button>
+            <span class="bag-pages"><button id="bag-prev" type="button" data-label="bagPrev">◀</button><span id="bag-page">1/4</span><button id="bag-next" type="button" data-label="bagNext">▶</button></span>
           </div>
           <div class="wallet"><span><i class="coin silver" aria-hidden="true"></i><b id="byte-balance">0</b> Byte</span><span><i class="coin gold" aria-hidden="true"></i><b id="token-balance">0</b> Token</span></div>
-          <div id="inventory-usables" data-content="usables" hidden><p data-text="noUsables"></p></div>
-          <div id="inventory-equipments" data-content="equipments" hidden>
-            <p data-text="equipmentDragHint"></p>
-            <dl class="status-values"><dt data-text="equipmentWeapon"></dt><dd id="inventory-weapon"></dd></dl>
-            <section class="equipment-art-browser" aria-labelledby="equipment-art-title">
-              <strong id="equipment-art-title" data-text="equipmentArtTitle"></strong>
-              <p data-text="equipmentArtHint"></p>
-              <div class="equipment-art-controls">
-                <label><span data-text="equipmentArtJob"></span><select id="equipment-art-job"></select></label>
-                <label><span data-text="equipmentArtLevel"></span><select id="equipment-art-level"></select></label>
-              </div>
-              <figure><img id="equipment-art-image" alt=""><figcaption id="equipment-art-caption"></figcaption></figure>
-            </section>
-            <div class="equipment-picker">
-              <strong data-text="equipmentPicker"></strong>
-              <p data-text="equipmentPickerHint"></p>
-              <div class="equipment-picker-controls">
-                <label><span data-text="equipmentSlot"></span><select id="equipment-select-slot"></select></label>
-                <label><span data-text="equipmentItem"></span><select id="equipment-select-kind"></select></label>
-                <label><span data-text="equipmentArtLevel"></span><select id="equipment-select-level"></select></label>
-                <label><span data-text="equipmentTier"></span><select id="equipment-select-tier"></select></label>
-              </div>
-              <button id="equipment-add-item" type="button" data-text="equipmentAdd"></button>
-            </div>
-            <div class="equipment-bag" id="equipment-bag" data-equipment-bag>
-              <strong data-text="equipmentBag"></strong>
-              <p id="equipment-bag-empty" data-text="emptyEquipmentBag"></p>
-              <div class="equipment-bag-items" id="equipment-bag-items"></div>
-            </div>
-          </div>
-          <div id="inventory-artifacts" data-content="artifacts" hidden><p data-text="noArtifacts"></p></div>
-          <div id="inventory-etcs" data-content="etcs"><p id="inventory-empty" data-text="empty"></p><ul class="loot-list" id="loot-list"></ul></div>
-          <div id="inventory-quests" data-content="quests" hidden><strong data-text="arrival"></strong><p data-text="objective"></p><small id="field-kills"></small></div>
         </div>
+        <div class="resize" aria-hidden="true"></div>
+      </section>
+      <section class="panel" id="quests" aria-labelledby="quests-title" hidden>
+        <header class="panel-head"><h2 id="quests-title" data-text="quests"></h2><button class="close" data-label="close" type="button">×</button></header>
+        <div class="panel-body"><strong data-text="arrival"></strong><p data-text="objective"></p><small id="field-kills"></small></div>
         <div class="resize" aria-hidden="true"></div>
       </section>
       <section class="panel" id="socials" aria-labelledby="socials-title" hidden>
@@ -360,20 +354,12 @@
         <div class="menu-grid" data-menu-page="home">
           <button data-window="character" aria-controls="character" aria-expanded="false" type="button"><b aria-hidden="true">♙</b><span data-text="character"></span></button>
           <button data-window="status" aria-controls="status" aria-expanded="false" type="button"><b aria-hidden="true">▥</b><span data-text="status"></span></button>
-          <button data-menu="inventory" aria-controls="menu-inventory" aria-expanded="false" type="button"><b aria-hidden="true">▣</b><span data-text="inventory"></span></button>
+          <button data-window="inventory" aria-controls="inventory" aria-expanded="false" type="button"><b aria-hidden="true">▣</b><span data-text="inventory"></span></button>
           <button data-window="skills" aria-controls="skills" aria-expanded="false" type="button"><b aria-hidden="true">✦</b><span data-text="skills"></span></button>
-          <button data-window="inventory" data-open-page="quests" aria-controls="inventory" type="button"><b aria-hidden="true">▤</b><span data-text="quests"></span></button>
+          <button data-window="quests" aria-controls="quests" aria-expanded="false" type="button"><b aria-hidden="true">▤</b><span data-text="quests"></span></button>
           <button data-menu="socials" aria-controls="menu-socials" aria-expanded="false" type="button"><b aria-hidden="true">♧</b><span data-text="socials"></span></button>
           <button data-window="token-shop" aria-controls="token-shop" aria-expanded="false" type="button"><b aria-hidden="true">⌂</b><span data-text="shop"></span></button>
           <button data-window="main-menu" aria-controls="main-menu" aria-expanded="false" aria-keyshortcuts="Escape" type="button"><b aria-hidden="true">⚙</b><span data-text="settings"></span></button>
-        </div>
-        <div class="menu-branch" data-menu-page="inventory" id="menu-inventory" hidden>
-          <button data-menu="home" type="button" data-text="menuBack"></button>
-          <button data-window="inventory" data-open-page="usables" aria-controls="inventory" type="button" data-text="usables"></button>
-          <button data-window="inventory" data-open-page="equipments" aria-controls="inventory" type="button" data-text="equipmentTab"></button>
-          <button data-window="inventory" data-open-page="artifacts" aria-controls="inventory" type="button" data-text="artifacts"></button>
-          <button data-window="inventory" data-open-page="etcs" aria-controls="inventory" type="button" data-text="etcs"></button>
-          <button data-window="inventory" data-open-page="quests" aria-controls="inventory" type="button" data-text="quests"></button>
         </div>
         <div class="menu-branch" data-menu-page="socials" id="menu-socials" hidden>
           <button data-menu="home" type="button" data-text="menuBack"></button>
@@ -466,6 +452,21 @@
         <p class="auto-limit" id="auto-offline-status" data-text="autoOfflineUnavailable"></p>
       </div>
     </section>
+    <dialog class="archetype-dialog bag-dialog" id="drop-dialog" aria-labelledby="drop-title">
+      <form method="dialog">
+        <h2 id="drop-title"></h2>
+        <div class="drop-amount" id="drop-amount"><input type="range" id="drop-range" min="1" value="1" data-label="dropConfirm"><input type="number" id="drop-count" min="1" value="1" inputmode="numeric" data-label="dropConfirm"></div>
+        <p data-text="dropWarn"></p>
+        <div class="archetype-actions"><button value="cancel" data-text="cancel"></button><button value="drop" data-text="dropConfirm"></button></div>
+      </form>
+    </dialog>
+    <dialog class="archetype-dialog bag-dialog" id="bag-buy-dialog" aria-labelledby="bag-buy-title">
+      <form method="dialog">
+        <h2 id="bag-buy-title" data-text="bagBuy"></h2>
+        <p><b id="bag-buy-text"></b><br><small id="bag-buy-note"></small><br><small class="bag-buy-short" id="bag-buy-short" data-text="bagTokenShort" hidden></small></p>
+        <div class="archetype-actions"><button value="cancel" data-text="cancel"></button><button value="buy" id="bag-buy-confirm" data-text="bagBuyConfirm"></button></div>
+      </form>
+    </dialog>
     <dialog class="archetype-dialog" id="archetype-dialog" aria-labelledby="archetype-title" aria-describedby="archetype-message">
       <form id="archetype-form">
         <h2 id="archetype-title">Iona</h2>

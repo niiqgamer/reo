@@ -5,7 +5,7 @@ const translations = {
     world: "เมือง Gadolinium คลิกหรือแตะพื้นเพื่อเดิน", region: "เขตตั้งถิ่นฐาน", town: "เมืองตลาดท่าอวกาศ", loadingScene: "กำลังโหลดฉาก", loadingImages: "กำลังโหลดภาพ", loadingGround: "กำลังวาดพื้นแผนที่", loadingObjects: "กำลังจัดวางฉาก", loadingReady: "พร้อมแล้ว",
     hint: "คลิกหรือแตะพื้นเพื่อเดิน", character: "ตัวละคร", inventory: "กระเป๋า", quests: "ภารกิจ", map: "แผนที่",
     language: "ภาษา", orientation: "สลับแนวนอนและแนวตั้ง", theme: "สลับโหมดสว่างและสลัว", close: "ปิดหน้าต่าง",
-    menu: "เมนูเกม", recruit: "นักสำรวจฝึกหัด", level: "เลเวล 1", empty: "กระเป๋ายังว่าง",
+    menu: "เมนูเกม", recruit: "นักสำรวจฝึกหัด", level: "เลเวล 1",
     arrival: "ก้าวแรกใน Gadolinium", objective: "ออกจากลานคริสตัลแล้วเดินไปสำรวจตลาด โรงช่าง และลานจอดยาน",
     draft: "ดราฟท์ 02 · เมืองตลาดท่าอวกาศ", gate: "ประตูสำรวจ", workshop: "โรงช่าง", square: "ลานคริสตัล",
     market: "ตลาดโมดูลขนส่ง", landing: "ลานจอดยาน",
@@ -28,14 +28,13 @@ const translations = {
     clearSkill: "ล้างช่อง", emptySkill: "ช่องว่าง", usedSkill: "ทดลองใช้",
     scan: "สแกนแร่", flare: "ไฟสัญญาณ", shield: "โล่พลังงาน", sprint: "เร่งฝีเท้า",
     menuButton: "เมนู", menuBack: "‹ เมนู", settings: "ตั้งค่า", status: "สถานะ", socials: "สังคม", shop: "Token Shop",
-    usables: "ของใช้", equipmentTab: "อุปกรณ์", artifacts: "อาร์ติแฟกต์", etcs: "เบ็ดเตล็ด",
+    equipmentTab: "อุปกรณ์",
     friends: "เพื่อน", party: "ปาร์ตี้", guild: "กิลด์", noFriends: "ยังไม่มีเพื่อน", noParty: "ยังไม่ได้เข้าปาร์ตี้", noGuild: "ยังไม่ได้เข้ากิลด์",
-    noUsables: "ยังไม่มีของใช้", noArtifacts: "ยังไม่มีอาร์ติแฟกต์", noProducts: "ยังไม่มีสินค้า",
+    noProducts: "ยังไม่มีสินค้า",
     equipmentMode: "ประเภทอุปกรณ์", costume: "คอสตูม", noCostume: "ยังไม่ได้สวมคอสตูม", characterWindows: "หน้าต่างตัวละคร",
-    equipmentSlots: "ช่องอุปกรณ์ตัวละคร", equipmentBag: "อุปกรณ์ในกระเป๋า", emptyEquipmentBag: "ไม่มีอุปกรณ์ที่ถอดไว้",
-    equipmentDragHint: "ลากอาวุธลงกระเป๋าเพื่อถอด หรือลากกลับมาที่ช่องอาวุธเพื่อสวม",
-    equipmentArtTitle: "คลังภาพอาวุธและเครื่องป้องกัน", equipmentArtHint: "เรียงรูปแบบ 5 Tier จากเรียบง่ายไปสู่แข็งแกร่ง ซ้ายไปขวา", equipmentArtJob: "อาชีพ", equipmentArtLevel: "เลเวลไอเท็ม",
-    equipmentPicker: "เพิ่มอุปกรณ์ลงกระเป๋า", equipmentPickerHint: "เลือกช่อง ระดับ และดาว แล้วกดเพิ่ม จากนั้นแตะรายการเพื่อสวม", equipmentSlot: "ช่องสวมใส่", equipmentItem: "ชนิดอุปกรณ์", equipmentTier: "Tier", equipmentAdd: "เพิ่มลงกระเป๋า", defense: "ป้องกัน (DEF)", equipmentAdded: "เพิ่มอุปกรณ์ลงกระเป๋าแล้ว", equipmentLevelRequired: "Base Level ยังไม่ถึงเลเวลอุปกรณ์", beginnerWeaponLocked: "มีดของ Beginner ถอดหรือเปลี่ยนไม่ได้จนกว่าจะเปลี่ยนอาชีพ",
+    equipmentSlots: "ช่องอุปกรณ์ตัวละคร",
+    equipmentArtLevel: "เลเวลไอเท็ม",
+    equipmentSlot: "ช่องสวมใส่", equipmentItem: "ชนิดอุปกรณ์", equipmentTier: "Tier", equipmentAdd: "เพิ่มลงกระเป๋า", defense: "ป้องกัน (DEF)", equipmentAdded: "เพิ่มอุปกรณ์ลงกระเป๋าแล้ว", equipmentLevelRequired: "Base Level ยังไม่ถึงเลเวลอุปกรณ์", beginnerWeaponLocked: "มีดของ Beginner ถอดหรือเปลี่ยนไม่ได้จนกว่าจะเปลี่ยนอาชีพ",
     unequipWeapon: "ถอดอาวุธลงกระเป๋า",
     weaponSlotEmpty: "ช่องอาวุธว่าง",
     headgear: "ศีรษะ", aboveBody: "เหนือลำตัว", aura: "ออร่า", facialDecor: "ตกแต่งใบหน้า",
@@ -47,7 +46,7 @@ const translations = {
     world: "Gadolinium town. Click or tap the ground to walk.", region: "Settlement", town: "Spaceport market town", loadingScene: "Loading area", loadingImages: "Loading images", loadingGround: "Painting ground", loadingObjects: "Placing scenery", loadingReady: "Ready",
     hint: "Click or tap the ground to walk", character: "Character", inventory: "Inventory", quests: "Quests", map: "Map",
     language: "Language", orientation: "Switch landscape or portrait layout", theme: "Switch light or dim mode", close: "Close window",
-    menu: "Game menu", recruit: "Explorer recruit", level: "Level 1", empty: "Your inventory is empty",
+    menu: "Game menu", recruit: "Explorer recruit", level: "Level 1",
     arrival: "First steps in Gadolinium", objective: "Head out from Crystal Plaza to explore the market, workshop, and landing pad.",
     draft: "Draft 02 · Spaceport market", gate: "Expedition Gate", workshop: "Workshop", square: "Crystal Plaza",
     market: "Cargo Market", landing: "Landing Pad",
@@ -70,14 +69,13 @@ const translations = {
     clearSkill: "Clear slot", emptySkill: "Empty slot", usedSkill: "Tested",
     scan: "Ore Scan", flare: "Beacon Flare", shield: "Energy Shield", sprint: "Sprint",
     menuButton: "Menu", menuBack: "‹ Menu", settings: "Settings", status: "Status", socials: "Socials", shop: "Token Shop",
-    usables: "Usables", equipmentTab: "Equipments", artifacts: "Artifacts", etcs: "Etcs",
+    equipmentTab: "Equipments",
     friends: "Friends", party: "Party", guild: "Guild", noFriends: "No friends yet", noParty: "You are not in a party", noGuild: "You are not in a guild",
-    noUsables: "No usable items", noArtifacts: "No artifacts", noProducts: "No products available",
+    noProducts: "No products available",
     equipmentMode: "Equipment type", costume: "Costume", noCostume: "No costume equipped", characterWindows: "Character windows",
-    equipmentSlots: "Character equipment slots", equipmentBag: "Equipment in bag", emptyEquipmentBag: "No unequipped items",
-    equipmentDragHint: "Drag a weapon here to unequip it, or back to the weapon slot to equip it.",
-    equipmentArtTitle: "Weapon and Armor Gallery", equipmentArtHint: "Five visual tiers progress from simple to formidable, left to right.", equipmentArtJob: "Job", equipmentArtLevel: "Item level",
-    equipmentPicker: "Add equipment to bag", equipmentPickerHint: "Choose a slot, level, and tier, then add it. Click a bag item to equip it.", equipmentSlot: "Equipment slot", equipmentItem: "Item type", equipmentTier: "Tier", equipmentAdd: "Add to bag", defense: "Defense (DEF)", equipmentAdded: "Equipment added to your bag.", equipmentLevelRequired: "Your Base Level is below this item's requirement.", beginnerWeaponLocked: "The Beginner dagger stays equipped until you choose an Archetype.",
+    equipmentSlots: "Character equipment slots",
+    equipmentArtLevel: "Item level",
+    equipmentSlot: "Equipment slot", equipmentItem: "Item type", equipmentTier: "Tier", equipmentAdd: "Add to bag", defense: "Defense (DEF)", equipmentAdded: "Equipment added to your bag.", equipmentLevelRequired: "Your Base Level is below this item's requirement.", beginnerWeaponLocked: "The Beginner dagger stays equipped until you choose an Archetype.",
     unequipWeapon: "Move weapon to bag",
     weaponSlotEmpty: "Weapon slot is empty",
     headgear: "Headgear", aboveBody: "Above Body", aura: "Aura", facialDecor: "Facial Décor",
@@ -89,7 +87,7 @@ const translations = {
     world: "ガドリニウムの街。地面をクリックまたはタップして移動。", region: "居住区", town: "宇宙港の市場街", loadingScene: "エリアを読み込み中", loadingImages: "画像を読み込み中", loadingGround: "地面を描画中", loadingObjects: "風景を配置中", loadingReady: "準備完了",
     hint: "地面をクリックまたはタップして移動", character: "キャラクター", inventory: "持ち物", quests: "クエスト", map: "マップ",
     language: "言語", orientation: "横画面と縦画面を切り替える", theme: "ライトと薄暗いモードを切り替える", close: "ウィンドウを閉じる",
-    menu: "ゲームメニュー", recruit: "見習い探索者", level: "レベル 1", empty: "持ち物はまだありません",
+    menu: "ゲームメニュー", recruit: "見習い探索者", level: "レベル 1",
     arrival: "ガドリニウムでの第一歩", objective: "結晶広場から市場、工房、着陸場を探索しよう。",
     draft: "試作 02 · 宇宙港の市場街", gate: "遠征門", workshop: "工房", square: "結晶広場",
     market: "貨物市場", landing: "着陸場",
@@ -112,14 +110,13 @@ const translations = {
     clearSkill: "解除", emptySkill: "空きスロット", usedSkill: "試用",
     scan: "鉱石探査", flare: "信号弾", shield: "エネルギーシールド", sprint: "ダッシュ",
     menuButton: "メニュー", menuBack: "‹ メニュー", settings: "設定", status: "ステータス", socials: "交流", shop: "トークンショップ",
-    usables: "消耗品", equipmentTab: "装備", artifacts: "アーティファクト", etcs: "その他",
+    equipmentTab: "装備",
     friends: "フレンド", party: "パーティー", guild: "ギルド", noFriends: "フレンドはまだいません", noParty: "パーティーに未参加です", noGuild: "ギルドに未加入です",
-    noUsables: "消耗品がありません", noArtifacts: "アーティファクトがありません", noProducts: "販売中の商品はありません",
+    noProducts: "販売中の商品はありません",
     equipmentMode: "装備タイプ", costume: "コスチューム", noCostume: "コスチュームを装備していません", characterWindows: "キャラクターウィンドウ",
-    equipmentSlots: "キャラクター装備スロット", equipmentBag: "持ち物の装備", emptyEquipmentBag: "外した装備はありません",
-    equipmentDragHint: "武器をここにドラッグして外し、武器スロットに戻して装備します。",
-    equipmentArtTitle: "武器・防具ギャラリー", equipmentArtHint: "左から右へ、シンプルなものから強力なものまで5段階で表示します。", equipmentArtJob: "職業", equipmentArtLevel: "アイテムレベル",
-    equipmentPicker: "装備をバッグに追加", equipmentPickerHint: "部位、レベル、Tierを選んで追加します。バッグのアイテムを選ぶと装備します。", equipmentSlot: "装備部位", equipmentItem: "装備タイプ", equipmentTier: "Tier", equipmentAdd: "バッグに追加", defense: "防御 (DEF)", equipmentAdded: "装備をバッグに追加しました。", equipmentLevelRequired: "Base Levelが装備条件に達していません。", beginnerWeaponLocked: "ビギナーの短剣は転職するまで外せません。",
+    equipmentSlots: "キャラクター装備スロット",
+    equipmentArtLevel: "アイテムレベル",
+    equipmentSlot: "装備部位", equipmentItem: "装備タイプ", equipmentTier: "Tier", equipmentAdd: "バッグに追加", defense: "防御 (DEF)", equipmentAdded: "装備をバッグに追加しました。", equipmentLevelRequired: "Base Levelが装備条件に達していません。", beginnerWeaponLocked: "ビギナーの短剣は転職するまで外せません。",
     unequipWeapon: "武器をバッグに移動",
     weaponSlotEmpty: "武器スロットは空です",
     headgear: "頭装備", aboveBody: "上半身飾り", aura: "オーラ", facialDecor: "顔飾り",
@@ -1313,7 +1310,7 @@ function drawScene() {
     ...scenery,
     ...alive.map(monsterVisual),
     ...(zone.hunt ? dyingMonsterVisuals(view) : []),
-    ...(zone.hunt ? groundItemVisuals(view) : []),
+    ...groundItemVisuals(view),
     { depth: player.x + player.y, draw: drawPlayer },
   ];
   const playerDepth = player.x + player.y;
@@ -1512,7 +1509,6 @@ document.querySelector("#archetype-form").addEventListener("submit", event => {
   playSfx("confirm");
   archetypeDialog.close();
   labelEquipment();
-  refreshEquipmentArtGallery(true);
   renderEquippedSlots();
   refreshEquipmentPicker();
   refreshEquipmentPortrait();
@@ -1548,7 +1544,7 @@ canvas.addEventListener("pointerdown", event => {
 
   clearCombatTarget();
   unlockTarget();
-  const item = zone.hunt ? groundItemAt(centerX + offsetX, centerY + offsetY) : null;
+  const item = groundItemAt(centerX + offsetX, centerY + offsetY);
   if (item) {
     if (!startPickup(item)) playSfx("deny");
     return;
@@ -1566,7 +1562,7 @@ canvas.addEventListener("pointerdown", event => {
 
 // The grab cursor shows while the mouse is over an item on the ground (ground-items.js).
 canvas.addEventListener("pointermove", event => {
-  if (event.pointerType !== "mouse" || !activeCharacter || sceneLoading || !zone.hunt || !groundItems.length) {
+  if (event.pointerType !== "mouse" || !activeCharacter || sceneLoading || !groundItems.length) {
     setGrabCursor(false);
     return;
   }
@@ -1862,7 +1858,6 @@ async function enterAdventure(character, saved) {
   saveActiveSession("game", character.id);
   labelSitButton();
   labelEquipment();
-  refreshEquipmentArtGallery(true);
   refreshEquipmentPicker();
   progress.hp = Math.min(maximumHp(), saved.hp || maximumHp());
   player.direction = saved.direction;
@@ -2380,7 +2375,6 @@ function translate() {
   updateMapZoom();
   updateLauncherLabels();
   labelEquipment();
-  refreshEquipmentArtGallery();
   renderEquippedSlots();
   refreshEquipmentPicker();
   const selectedArchetype = archetypeChoice.value;
@@ -2464,42 +2458,6 @@ for (const button of game.querySelectorAll("[data-page]")) {
   button.addEventListener("click", () => showPanelPage(button.closest(".panel"), button.dataset.page));
 }
 
-function renderEquipmentBag() {
-  const bag = document.querySelector("#equipment-bag-items");
-  if (!bag) return;
-  bag.replaceChildren();
-  const items = Array.isArray(progress.equipmentBag) ? progress.equipmentBag : [];
-  for (const id of items) {
-    const item = getEquipmentItem(typeof id === "string" ? id : id?.itemId);
-    if (!item) continue;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "equipment-bag-item";
-    button.draggable = true;
-    button.dataset.equipmentId = item.id;
-    const icon = document.createElement("span");
-    icon.className = "equipment-bag-icon";
-    icon.setAttribute("aria-hidden", "true");
-    const canvas = document.createElement("canvas");
-    setEquipmentIcon(canvas, item);
-    icon.append(canvas);
-    const label = document.createElement("span");
-    label.textContent = equipmentItemLabel(item, translations[language.value]);
-    button.setAttribute("aria-label", label.textContent);
-    button.append(icon, label);
-    bag.append(button);
-  }
-  document.querySelector("#equipment-bag-empty").hidden = items.length > 0;
-}
-
-const equipmentArtLevels = {
-  beginner: ["01"],
-  fighter: ["10", "25", "50"],
-  ranger: ["10", "25", "50"],
-  spellcaster: ["10", "25", "50"],
-  supporter: ["10", "25", "50"],
-};
-
 const equipmentAtlasImages = new Map();
 
 function setEquipmentIcon(canvas, item) {
@@ -2516,7 +2474,7 @@ function setEquipmentIcon(canvas, item) {
     equipmentAtlasImages.set(source, atlas);
     atlas.addEventListener("load", () => {
       renderEquippedSlots();
-      renderEquipmentBag();
+      renderInventory();
     }, { once: true });
     atlas.src = source;
   }
@@ -2546,47 +2504,11 @@ function renderEquippedSlots() {
     const canvas = art?.querySelector("canvas");
     if (!label || !canvas || !symbol) continue;
     element.toggleAttribute("data-equipped", Boolean(item));
-    element.draggable = Boolean(item);
     element.setAttribute("aria-label", item ? equipmentItemLabel(item, strings) : strings[equipmentSlotLabelKey(slot)]);
     label.textContent = item ? equipmentItemLabel(item, strings) : strings[equipmentSlotLabelKey(slot)];
     setEquipmentIcon(canvas, item);
     symbol.hidden = !canvas.hidden;
   }
-}
-
-function refreshEquipmentArtGallery(followCharacter = false) {
-  const jobSelect = document.querySelector("#equipment-art-job");
-  const levelSelect = document.querySelector("#equipment-art-level");
-  const image = document.querySelector("#equipment-art-image");
-  const caption = document.querySelector("#equipment-art-caption");
-  if (!jobSelect || !levelSelect || !image || !caption) return;
-  const jobs = Object.keys(equipmentArtLevels);
-  const previousJob = jobSelect.value;
-  const selectedJob = followCharacter || !jobs.includes(previousJob)
-    ? (equipmentArtLevels[progress?.job] ? progress.job : "beginner")
-    : previousJob;
-  const strings = translations[language.value];
-  jobSelect.replaceChildren(...jobs.map(job => {
-    const option = document.createElement("option");
-    option.value = job;
-    option.textContent = strings[job];
-    return option;
-  }));
-  jobSelect.value = selectedJob;
-
-  const levels = equipmentArtLevels[selectedJob];
-  const previousLevel = levelSelect.value;
-  levelSelect.replaceChildren(...levels.map(level => {
-    const option = document.createElement("option");
-    option.value = level;
-    option.textContent = `Lv. ${Number(level)}`;
-    return option;
-  }));
-  const level = levels.includes(previousLevel) ? previousLevel : levels[0];
-  levelSelect.value = level;
-  image.src = `sprites/equipment-basics/equipment-${selectedJob}-lv${level}.png`;
-  image.alt = `${strings[selectedJob]} · Lv. ${Number(level)} · ${strings.equipmentArtTitle}`;
-  caption.textContent = `${strings[selectedJob]} · Lv. ${Number(level)}`;
 }
 
 function refreshEquipmentPicker() {
@@ -2637,24 +2559,22 @@ function refreshEquipmentPicker() {
   }));
   if (kinds.some(item => item.id === oldKind)) kindSelect.value = oldKind;
   const selected = getEquipmentItem(kindSelect.value);
-  const alreadyOwned = selected && (progress.equipmentBag.includes(selected.id) || Object.values(progress.equipment ?? {}).includes(selected.id));
-  addButton.disabled = !selected || selected.level > progress.baseLevel || alreadyOwned;
-  addButton.title = selected && selected.level > progress.baseLevel ? translations[language.value].equipmentLevelRequired : "";
+  const full = selected && !bagCanAdd(progress, selected.id);
+  addButton.disabled = !selected || selected.level > progress.baseLevel || full;
+  addButton.title = selected && selected.level > progress.baseLevel ? translations[language.value].equipmentLevelRequired
+    : full ? translations[language.value].bagFull : "";
 }
 
 function addSelectedEquipmentToBag() {
   const id = document.querySelector("#equipment-select-kind").value;
   const item = getEquipmentItem(id);
-  if (!item || item.level > progress.baseLevel || progress.equipmentBag.includes(id) || Object.values(progress.equipment ?? {}).includes(id)) return;
-  progress.equipmentBag.push(id);
+  if (!item || item.level > progress.baseLevel || !bagAdd(progress, id)) return;
   saveEquipmentLoadout();
   refreshEquipmentPicker();
   showAction(translations[language.value].equipmentAdded);
   playSfx("loot");
 }
 
-document.querySelector("#equipment-art-job").addEventListener("change", () => refreshEquipmentArtGallery());
-document.querySelector("#equipment-art-level").addEventListener("change", () => refreshEquipmentArtGallery());
 for (const id of ["equipment-select-slot", "equipment-select-kind", "equipment-select-level", "equipment-select-tier"]) {
   document.querySelector(`#${id}`).addEventListener("change", () => refreshEquipmentPicker());
 }
@@ -2663,6 +2583,7 @@ document.querySelector("#equipment-add-item").addEventListener("click", addSelec
 function saveEquipmentLoadout() {
   progress.offhand = progress.weapon === "unarmed" ? "" : shieldForWeapon(progress.job, progress.weapon);
   normalizeLoadout(progress);
+  bagSyncWorn(progress);
   writeSave("character:" + activeCharacter.id, progress);
   refreshEquipmentPortrait();
   renderEquippedSlots();
@@ -2670,28 +2591,31 @@ function saveEquipmentLoadout() {
   paintProgress();
 }
 
-function equipEquipmentFromBag(id, targetSlot = "") {
-  const index = progress.equipmentBag.indexOf(id);
-  const item = getEquipmentItem(id);
-  const slot = targetSlot || item?.slot;
-  if (index < 0 || !item || item.job !== progress.job || slot !== item.slot) return;
-  if (item.level > progress.baseLevel) {
-    showAction(translations[language.value].equipmentLevelRequired);
+// Wears the piece in the Equipments tab slot at index; the piece it replaces stays in its own bag slot, unworn.
+function equipEquipmentFromBag(index) {
+  const entry = progress.bag.equipment[index];
+  const item = getEquipmentItem(entry?.id);
+  if (!item || entry.worn) return;
+  const strings = translations[language.value];
+  if (item.job !== progress.job) {
+    showAction(strings.wrongJob);
     playSfx("deny");
     return;
   }
+  if (item.level > progress.baseLevel) {
+    showAction(strings.equipmentLevelRequired);
+    playSfx("deny");
+    return;
+  }
+  const slot = item.slot;
   if (slot === "weapon" && beginnerWeaponLocked()) return;
   if (item.slot === "shield" && weaponTypes[progress.weapon]?.twoHanded) return;
-  const previous = progress.equipment[slot];
-  if (previous && previous !== id) progress.equipmentBag.push(previous);
-  progress.equipmentBag.splice(index, 1);
-  progress.equipment[slot] = id;
+  for (const other of progress.bag.equipment) if (other?.worn === slot) delete other.worn;
+  entry.worn = slot;
+  progress.equipment[slot] = item.id;
   if (slot === "weapon") {
     progress.weapon = item.family;
-    if (item.hands === 2 && progress.equipment.shield) {
-      progress.equipmentBag.push(progress.equipment.shield);
-      delete progress.equipment.shield;
-    }
+    if (item.hands === 2) delete progress.equipment.shield;
   }
   if (slot === "shield") progress.offhand = shieldForWeapon(progress.job, progress.weapon);
   saveEquipmentLoadout();
@@ -2710,46 +2634,12 @@ function unequipEquipmentSlot(slot) {
   const id = progress.equipment?.[slot];
   if (!id) return;
   if (slot === "weapon" && beginnerWeaponLocked()) return;
-  progress.equipmentBag.push(id);
   delete progress.equipment[slot];
   if (slot === "weapon") { progress.weapon = "unarmed"; progress.offhand = ""; }
   if (slot === "shield") progress.offhand = "";
   saveEquipmentLoadout();
   playSfx("unequip");
 }
-
-game.addEventListener("dragstart", event => {
-  const slot = event.target.closest("[data-equipment-slot]");
-  const item = event.target.closest(".equipment-bag-item");
-  const slotName = slot?.dataset.equipmentSlot;
-  const slotId = slotName && progress.equipment?.[slotName];
-  const payload = slotId
-    ? { source: "slot", slot: slotName, id: slotId }
-    : item ? { source: "bag", id: item.dataset.equipmentId } : null;
-  if (!payload) { event.preventDefault(); return; }
-  event.dataTransfer.setData("text/plain", JSON.stringify(payload));
-  event.dataTransfer.effectAllowed = "move";
-});
-
-game.addEventListener("dragover", event => {
-  if (event.target.closest("[data-equipment-slot], [data-equipment-bag]")) event.preventDefault();
-});
-
-game.addEventListener("drop", event => {
-  const slot = event.target.closest("[data-equipment-slot]");
-  const bag = event.target.closest("[data-equipment-bag]");
-  if (!slot && !bag) return;
-  event.preventDefault();
-  let item;
-  try { item = JSON.parse(event.dataTransfer.getData("text/plain")); } catch { return; }
-  if (slot && item.source === "bag") equipEquipmentFromBag(item.id, slot.dataset.equipmentSlot);
-  if (bag && item.source === "slot") unequipEquipmentSlot(item.slot);
-});
-
-document.querySelector("#equipment-bag-items").addEventListener("click", event => {
-  const item = event.target.closest(".equipment-bag-item");
-  if (item) equipEquipmentFromBag(item.dataset.equipmentId);
-});
 
 function activateEquipmentSlot(event) {
   if (event.type === "keydown" && !["Enter", " "].includes(event.key)) return;
@@ -2783,7 +2673,7 @@ function boundPanel(panel, x, y, width, height) {
   const availableHeight = game.clientHeight - margin * 2;
   const minWidth = panel === attachedPanel ? 145 : panel === characterPanel ? 180 : 175;
   const panelWidth = clamp(width, Math.min(minWidth, availableWidth), availableWidth);
-  const contentSized = panel.id === "status" || panel === characterPanel;
+  const contentSized = panel.id === "status" || panel.id === "inventory" || panel === characterPanel;
   const panelHeight = contentSized ? height : clamp(height, Math.min(110, availableHeight), availableHeight);
   panel.style.width = `${panelWidth}px`;
   panel.style.height = contentSized ? "auto" : `${panelHeight}px`;
@@ -2976,6 +2866,7 @@ updateLayout();
 setupLauncher();
 setupStats();
 setupAutoPickupSetting();
+setupInventory();
 // Items can vanish or be stolen under a still mouse, so the grab cursor is rechecked by the next move only;
 // clear it when the item under it is gone.
 setInterval(() => { if (!groundItems.length) setGrabCursor(false); }, 500);
