@@ -31,8 +31,17 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 60% 4
 /* Character panel (mock drop target) */
 #character { left: 24px; top: 80px; width: 260px; }
 #character.drop-hover { outline: 2px dashed var(--accent); outline-offset: 3px; }
-.equip-grid { display: grid; grid-template-columns: repeat(4, var(--slot)); gap: var(--gap); padding: 12px; justify-content: center; }
-.equip-grid .slot span.lbl { position: absolute; inset: auto 0 -1px 0; font-size: 9px; text-align: center; color: var(--muted); opacity: .8; }
+#character { width: 300px; background: #f6e4d3f7; color: #48352f; border-color: #d9b39c; }
+#character .panel-head { justify-content: center; }
+.char-tabs { display: flex; gap: 6px; padding: 8px 12px 0; }
+.char-tabs span { flex: 1; text-align: center; padding: 4px; border-radius: 8px; border: 1px solid #d9b39c; font-size: 13px; }
+.char-tabs span:first-child { background: #f1c8aa; }
+.char-name { padding: 6px 12px; font-size: 13px; display: flex; justify-content: space-between; }
+.equip-grid { display: grid; grid-template-columns: repeat(4, var(--slot)); grid-template-rows: repeat(5, var(--slot)); gap: var(--gap); padding: 4px 12px 12px; justify-content: center; }
+#character .slot { background: #f1dccb; border-color: #dcbba6; }
+#character .slot.over { background: #f1c8aa; }
+.equip-grid .portrait { grid-column: 2 / 4; grid-row: 2 / 5; display: grid; place-items: center; font-size: 48px; opacity: .5; }
+.equip-grid .slot span.lbl { position: absolute; inset: auto 0 1px 0; font-size: 9px; text-align: center; color: #6e5147; pointer-events: none; }
 
 /* Inventory window */
 #inventory { left: calc(50% - 40px); top: 80px; width: calc(var(--slot) * 5 + var(--gap) * 4 + 28px); }
@@ -98,7 +107,9 @@ dialog button { padding: 5px 14px; border-radius: 8px; border: 1px solid var(--f
 </div>
 
 <section class="panel" id="character">
-  <header class="panel-head"><h2>Character (ลากมาวางเพื่อสวม)</h2></header>
+  <header class="panel-head"><h2>ตัวละคร</h2></header>
+  <div class="char-tabs"><span>อุปกรณ์</span><span>คอสตูม</span></div>
+  <div class="char-name"><b>Terra · Beginner</b><span>Base Lv. 12</span></div>
   <div class="equip-grid" id="equip-grid"></div>
 </section>
 
@@ -130,7 +141,7 @@ dialog button { padding: 5px 14px; border-radius: 8px; border: 1px solid var(--f
 <div class="note">
   <b>ดราฟท์ — ลองได้เลย</b><br>
   คลิก/จิ้ม 1 ครั้ง = อ่านคำอธิบาย · ดับเบิลคลิก/จิ้มค้าง = ใช้หรือสวม · คลิกขวา = เมนู (mockup)<br>
-  ลากไปช่องอื่น = ย้าย/สลับ · ลากไปการ์ด Character = สวม · ลากไปพื้น = ทิ้ง (ของ stack ถามจำนวน)<br>
+  ลากไปช่องอื่น = ย้าย/สลับ · ลากไปการ์ดตัวละคร (ตัวแทนการ์ดจริงในเกม) = สวมลงช่องของชิ้นนั้น · ลากไปพื้น = ทิ้ง (ของ stack ถามจำนวน)<br>
   ลากค้างที่ขอบซ้าย/ขวาของตาราง = เลื่อนหน้า
 </div>
 
@@ -168,7 +179,7 @@ const db = {
   "sword-lv10-t1":    { name: "ดาบมือเดียว Lv.10", cat: "equipment", slot: "อาวุธ", price: 1200, tier: 1, glyph: "🗡", desc: "ATK +6 · Fighter · Base Lv.10" },
   "sword-lv10-t3":    { name: "ดาบมือเดียว Lv.10", cat: "equipment", slot: "อาวุธ", price: 1200, tier: 3, glyph: "🗡", desc: "ATK +8 · Fighter · Base Lv.10" },
   "shield-lv10-t2":   { name: "โล่ Lv.10", cat: "equipment", slot: "โล่", price: 900, tier: 2, glyph: "⬡", desc: "DEF +5 · Fighter · Base Lv.10" },
-  "helm-lv10-t4":     { name: "หมวกเกราะ Lv.10", cat: "equipment", slot: "หมวก", price: 800, tier: 4, glyph: "⛑", desc: "DEF +2 · Fighter · Base Lv.10" },
+  "helm-lv10-t4":     { name: "หมวกเกราะ Lv.10", cat: "equipment", slot: "ศีรษะ", price: 800, tier: 4, glyph: "⛑", desc: "DEF +2 · Fighter · Base Lv.10" },
   "armor-lv25-t5":    { name: "เกราะ Lv.25", cat: "equipment", slot: "เกราะ", price: 2500, tier: 5, glyph: "▣", desc: "DEF +12 · Fighter · Base Lv.25" },
   "boots-lv10-t1":    { name: "รองเท้า Lv.10", cat: "equipment", slot: "รองเท้า", price: 600, tier: 1, glyph: "∷", desc: "DEF +2 · Fighter · Base Lv.10" },
 };
@@ -232,10 +243,16 @@ function render() {
   $("buy").disabled = cap.value >= cap.max;
 }
 
+// Stand-in for the game's existing Character card: same 14 slots in the same places (the real one is used in the game).
+const charLayout = [["ศีรษะ",1,1],["เหนือลำตัว",1,2],["ออร่า",1,3],["ตกแต่งใบหน้า",1,4],
+  ["สร้อยคอ",2,1],["อาวุธ",3,1],["กางเกง",4,1],["เกราะ",2,4],["โล่",3,4],["รองเท้า",4,4],
+  ["แหวนซ้าย",5,1],["แหวนขวา",5,2],["กำไลซ้าย",5,3],["กำไลขวา",5,4]];
 function renderEquip() {
   const g = $("equip-grid"); g.textContent = "";
-  ["อาวุธ", "โล่", "หมวก", "เกราะ", "กางเกง", "รองเท้า", "สร้อย", "แหวน"].forEach(label => {
+  const pic = document.createElement("div"); pic.className = "portrait"; pic.textContent = "🧍"; g.append(pic);
+  charLayout.forEach(([label, r, c]) => {
     const s = document.createElement("div"); s.className = "slot"; s.dataset.equip = label;
+    s.style.gridRow = r; s.style.gridColumn = c;
     if (worn[label]) s.append(itemEl({ id: worn[label], qty: 1 }));
     const l = document.createElement("span"); l.className = "lbl"; l.textContent = label; s.append(l);
     g.append(s);
