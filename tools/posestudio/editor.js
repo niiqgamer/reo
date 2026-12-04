@@ -552,7 +552,7 @@ function applyWeaponParent(ctx,arm,joints){
   ctx.scale(transform.size/100,transform.size/100);
   if(!joints.length)return arm.id;
 
-  // Draw the knife behind the glove using the same elbow and wrist transforms.
+  // Carry the attachment through the arm's elbow and wrist transforms.
   const anchorX=arm.w*arm.px,anchorY=arm.h*arm.py;
   ctx.translate(-anchorX,-anchorY);
   for(const joint of joints){
@@ -566,7 +566,7 @@ function applyWeaponParent(ctx,arm,joints){
   return joints.at(-1).id;
 }
 
-function renderExplorer(ctx,editing,scale,w,h,headFrames,foreground=false){
+function renderExplorer(ctx,editing,scale,w,h,headFrames,foreground=false,equipmentPreview){
   const images=explorerImages();
   const ready=images.every(image=>image.naturalWidth);
   if(editing){explorerHandles=[];el('preview').disabled=!ready;}
@@ -624,13 +624,22 @@ function renderExplorer(ctx,editing,scale,w,h,headFrames,foreground=false){
     const wireId=editing&&!playing&&bridgePanelOpen&&el('meshWire')?.checked?bridgeJointId:null;
     if(pieceJoints.length)drawLimb(ctx,image,width,height,left,top,pieceJoints,points,id,wireId);
     else{
-      ctx.drawImage(image,left,top,width,height);
+      if(isWeapon&&equipmentPreview?.drawSword)equipmentPreview.drawSword(ctx,piece);
+      else ctx.drawImage(image,left,top,width,height);
       if(id===1||isWeapon){
         ctx.translate(left,top);
         addRigTarget(ctx,points,id===1?'headTop':'bladeTip',width,height);
       }
     }
     ctx.restore();
+    if(id===3&&equipmentPreview?.drawShield&&pieceJoints.length){
+      const wrist=pieceJoints.at(-1);
+      ctx.save();
+      applyWeaponParent(ctx,piece,pieceJoints);
+      ctx.translate(piece.w*(wrist.x-piece.px),piece.h*(wrist.y-piece.py));
+      equipmentPreview.drawShield(ctx);
+      ctx.restore();
+    }
   }
   ctx.restore();
   if(!editing||!rigVisible||playing)return;

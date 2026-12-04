@@ -1,14 +1,18 @@
 "use strict";
 
+const meleeReach = 0.65;
 const jobCombat = {
-  beginner: { type: "melee", range: 1, damage: 12 },
-  fighter: { type: "melee", range: 1, damage: 12 },
+  beginner: { type: "melee", range: meleeReach, damage: 12 },
+  fighter: { type: "melee", range: meleeReach, damage: 12 },
   ranger: { type: "ranged", range: 9, damage: 10 },
   spellcaster: { type: "magic", range: 7, damage: 13 },
   supporter: { type: "magic", range: 5, damage: 9 },
 };
-const beginnerComboLength = 2000;
-const beginnerComboImpacts = [380,840,1210];
+const starterDaggerThrustImpact = 240;
+const starterDaggerThrustClipImpacts = [380];
+const beginnerComboLength = 1350;
+const beginnerComboImpacts = [290,630,910];
+const beginnerComboClipImpacts = [380,840,1210];
 const beginnerComboShares = [.30,.60,1];
 let starterComboTarget = null;
 const monsterCombat = {
@@ -74,7 +78,8 @@ const eliteMeleeSight = 5;
 const combatStatuses = {
   poison: { names: ["ติดพิษ", "Poisoned", "毒"], color: "#b5ef82", duration: 3000, interval: 1000, damage: 2 },
   burn: { names: ["ไฟไหม้", "Burning", "炎上"], color: "#ffad6f", duration: 1500, interval: 750, damage: 3 },
-  chill: { names: ["เย็นจัด", "Chilled", "冷気"], color: "#a9e4ff", duration: 3000 },
+  chill: { names: ["เย็นจัด", "Chilled", "冷気"], color: "#a9e4ff", duration: 3000, movement: "slow" },
+  haste: { names: ["เร่งฝีเท้า", "Haste", "加速"], color: "#a5efd8", movement: "haste" },
   stun: { names: ["มึนงง", "Stunned", "気絶"], color: "#ffe288", duration: 800 },
   curse: { names: ["โดนสาป", "Cursed", "呪い"], color: "#e2b3fa", duration: 4000 },
   petrify: { names: ["แข็งเป็นหิน", "Petrified", "石化"], color: "#e3dfe4", duration: 2000 },
@@ -416,6 +421,22 @@ function canStrike(from, to, range) {
   return distance >= 1 && distance <= range && clearPath(from, to, to === trainingDummy);
 }
 
+function canPlayerStrike(from, target, {type, range}) {
+  if (type !== "melee") return canStrike(from, target, range);
+  return tileDistance(from, target) === 1
+    && Math.hypot(from.x - target.x, from.y - target.y) <= range
+    && clearPath(from, target, target === trainingDummy);
+}
+
+function meleeApproachPoint(target, x, y) {
+  // Stay inside the neighboring tile so the attacker and target occupy different tiles.
+  const inset = 0.04;
+  return {
+    x: clamp(target.x, x + inset, x + 1 - inset),
+    y: clamp(target.y, y + inset, y + 1 - inset),
+  };
+}
+
 function statusesFor(target) {
   return target === player ? playerStatuses : target.statuses;
 }
@@ -428,20 +449,33 @@ function combatImmobilized(target) {
   return hasCombatStatus(target, "stun") || hasCombatStatus(target, "petrify");
 }
 
-function combatMoveSpeed(target) {
-  if (combatImmobilized(target)) return 0;
-  return hasCombatStatus(target, "chill") ? 0.65 : 1;
+function monsterMoveSpeedFactor(monster) {
+  if (combatImmobilized(monster)) return 0;
+  return hasCombatStatus(monster, "chill") ? 0.65 : 1;
 }
 
+function playerMoveSpeed() {
+  if (combatImmobilized(player)) return 0;
+  let speed = 5;
+  for (const [id, status] of playerStatuses) {
+    if (status.endsAt <= frameTime) continue;
+    const movement = combatStatuses[id].movement;
+    if (movement === "slow") return 3;
+    if (movement === "haste") speed = 7;
+  }
+  return speed;
+}
 
-
-function applyCombatStatus(target, id) {
+function applyCombatStatus(target, id, durationMs) {
   if (target === trainingDummy) return;
   const effect = combatStatuses[id];
+  if (!effect) return;
+  const duration = durationMs ?? effect.duration;
+  if (!Number.isFinite(duration) || duration <= 0) return;
   const statuses = statusesFor(target);
   const previous = statuses.get(id);
   statuses.set(id, {
-    endsAt: frameTime + effect.duration,
+    endsAt: frameTime + duration,
     nextTick: previous?.nextTick ?? frameTime + effect.interval,
   });
   if (!previous) playSfx("status");
@@ -612,7 +646,7 @@ function moveMonsterToward(monster, point, delta, speed) {
   const dx = point.x - monster.x;
   const dy = point.y - monster.y;
   const distance = Math.hypot(dx, dy);
-  const travel = Math.min(distance, delta * speed * combatMoveSpeed(monster));
+  const travel = Math.min(distance, delta * speed * monsterMoveSpeedFactor(monster));
   if (travel > 0) {
     faceMonster(monster, dx, dy);
     if (frameTime - monster.lastMoveAt > 180) monster.gaitDistance = 0;
@@ -770,7 +804,7 @@ function beginnerComboHits(baseDamage,speed) {
 
 function updatePlayerCombo(strike,elapsed) {
   const {target,combo} = strike;
-  if (combatImmobilized(player) || target.hp && !canStrike(player,target,strike.range)) {
+  if (combatImmobilized(player) || target.hp && !canPlayerStrike(player, target, strike)) {
     playerStrike = null;
     return;
   }
@@ -786,10 +820,10 @@ function updateCombat(delta) {
   updateCombatVisuals();
   // Items the player drops can lie in town too, so ground items tick on every map.
   updateGroundItems();
+  if (!updateCombatStatuses(player)) return;
   if (zone === town) {
     updateDummyDps();
   } else {
-    if (!updateCombatStatuses(player)) return;
     for (const monster of zoneCombatTargets()) {
       if (!updateMonster(monster, delta)) return;
     }
@@ -807,7 +841,7 @@ function updateCombat(delta) {
       return;
     }
     if (!strike.released && elapsed >= strike.motion.impact) {
-      if (!canStrike(player, strike.target, strike.range) || combatImmobilized(player)) {
+      if (!canPlayerStrike(player, strike.target, strike) || combatImmobilized(player)) {
         playerStrike = null;
         return;
       }
@@ -829,11 +863,14 @@ function updateCombat(delta) {
   const dx = monster.x - player.x;
   const dy = monster.y - player.y;
   const weapon = dollWeapon(progress.weapon);
-  const { type, range, damage } = jobCombat[progress.job];
-  if (!canStrike(player, monster, range)) {
-    if (frameTime >= nextChase) {
+  const attack = jobCombat[progress.job];
+  const { type, range, damage } = attack;
+  if (!canPlayerStrike(player, monster, attack)) {
+    if (frameTime >= nextChase || (type === "melee" && !route.length)) {
       nextChase = frameTime + 400;
-      route = findRoute(monster, player, point => canStrike(point, monster, range));
+      const inRange = point => canPlayerStrike(point, monster, attack);
+      const approachPoint = type === "melee" ? (x, y) => meleeApproachPoint(monster, x, y) : null;
+      route = findRoute(monster, player, inRange, approachPoint);
       if (!route.length) {
         attackTarget = null;
         if (autoActive) {
@@ -856,8 +893,7 @@ function updateCombat(delta) {
   const starter = wearsStarterDagger(activeCharacter?.look,progress.job,progress.weapon);
   const combo = starter && starterComboTarget === monster;
   const baseMotion = attackMotions[weapon.motion];
-  // Fit the opening thrust to the existing normal-attack interval.
-  const impact = combo ? beginnerComboImpacts[0] : starter ? weaponCycle*380/830 : baseMotion.impact;
+  const impact = combo ? beginnerComboImpacts[0] : starter ? starterDaggerThrustImpact : baseMotion.impact;
   const length = combo ? beginnerComboLength : starter ? weaponCycle : baseMotion.length;
   const motion = { ...baseMotion, impact:impact*speed, length:length*speed };
   const baseDamage = attackDamage(progress.baseLevel, stats, type, damage) + equipmentStatsFor(progress.equipment).attack;

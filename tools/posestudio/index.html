@@ -5,7 +5,44 @@
 *{box-sizing:border-box}body{margin:0;background:#efeee8;color:#253329;font:15px/1.55 "Segoe UI",Tahoma,sans-serif}header,footer,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{padding:16px 24px;background:#21382f;color:white}h1{font-size:24px;letter-spacing:-1px;margin:0 auto 0 0}h2{font-size:16px;margin:0 0 14px}button,select,input{font:inherit;color:inherit}button,select,input[type=text]{border:1px solid #c2c9be;background:#fffefa;border-radius:7px;padding:7px 10px}button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#dbebda}button:disabled{opacity:.45;cursor:default}header button,header input{color:#22392d}#save{background:#d6efb2}main{display:grid;grid-template-columns:190px minmax(250px,1fr) 215px;min-height:72vh}aside{padding:22px 16px;background:#faf9f4}section{min-width:0;display:flex;flex-direction:column}.stage{position:relative;flex:1;min-height:420px;background:radial-gradient(ellipse at 50% 42%,#fafaf4,#d9dfd4)}canvas{position:absolute;width:100%;height:100%;touch-action:none}.bar{padding:10px 14px;justify-content:center;border-top:1px solid #c6ccc1}.lib button{display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}aside select,aside input[type=range]{width:100%}label{display:block;margin:14px 0 4px}output{float:right;font-variant-numeric:tabular-nums}input[type=range]{accent-color:#48785b}footer{padding:12px 22px;color:#47564a;font-size:13px}#status{margin-left:auto}small{display:block;color:#526255;margin:12px 0}dialog{border:0;border-radius:14px;padding:16px;max-width:92vw}dialog img{display:block;height:min(62vh,540px);max-width:100%;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0/20px 20px}dialog::backdrop{background:#14261dc9}@media(max-width:800px){main{grid-template-columns:minmax(0,1fr) 180px}aside:first-child{grid-column:1/-1;padding:10px}.lib{display:flex;gap:6px;overflow:auto}.lib button{width:auto;flex-shrink:0}header{padding:12px}.stage{min-height:380px}}@media(max-width:520px){main{display:flex;flex-direction:column}aside{padding:12px}.stage{min-height:55vh}}
 </style>
 <link rel="stylesheet" href="editor.css">
-<header><h1>PoseStudio</h1><button id="theme" aria-pressed="true">Dim</button><input id="name" type="text" maxlength="64" aria-label="ชื่อท่า" value="ท่าใหม่"><button id="save">บันทึก</button><button id="publishMotion" title="บันทึกคลิปและส่งภาพเข้าเกม">ส่งเข้าเกม</button><button id="preview">ไฟล์</button></header>
+<dialog id="characterPreview" aria-labelledby="characterPreviewTitle">
+  <div class="dialog-heading">
+    <h2 id="characterPreviewTitle">ลองตัวละคร</h2>
+    <form method="dialog"><button>ปิด</button></form>
+  </div>
+  <div class="character-preview-options">
+    <label>ตัวละคร<select id="previewBody"></select></label>
+    <label>ทรงผม<select id="previewHair"></select></label>
+    <label>มือขวา<select id="previewWeapon"><option value="knife">มีด Beginner</option><option value="sword">ดาบ Fighter</option><option value="fighter-sword-lv10">ดาบ Lv.10</option><option value="none">มือเปล่า</option></select></label>
+    <label>มือซ้าย<select id="previewOffhand"><option value="none">มือเปล่า</option><option value="shield">โล่ Fighter</option><option value="fighter-shield-lv10">โล่ Lv.10</option></select></label>
+    <label>ท่าพรีวิว<select id="previewMotion"></select></label>
+  </div>
+  <canvas id="characterPreviewView" width="480" height="320" aria-label="ภาพพรีวิวตัวละคร"></canvas>
+  <div class="character-preview-actions">
+    <button id="playCharacterPreview" disabled>เล่น</button>
+    <div class="character-preview-zoom" role="group" aria-label="ซูมภาพพรีวิว">
+      <button id="previewZoomOut" type="button" aria-label="ซูมออก" disabled>−</button>
+      <button id="previewZoomReset" type="button" aria-label="คืนขนาดและตำแหน่งภาพ (100%)" title="คืนขนาดและตำแหน่งภาพ">100%</button>
+      <button id="previewZoomIn" type="button" aria-label="ซูมเข้า">+</button>
+    </div>
+    <span id="characterPreviewStatus" role="status"></span>
+  </div>
+  <div class="character-preview-grips">
+    <fieldset id="previewSwordGrip" hidden>
+      <legend>จุดจับดาบ Lv.10</legend>
+      <label>X (%) <input type="number" min="0" max="100" step="1" data-axis="0"></label>
+      <label>Y (%) <input type="number" min="0" max="100" step="1" data-axis="1"></label>
+      <button type="button">คืนค่า</button>
+    </fieldset>
+    <fieldset id="previewShieldGrip" hidden>
+      <legend>จุดจับโล่ Lv.10</legend>
+      <label>X (%) <input type="number" min="0" max="100" step="1" data-axis="0"></label>
+      <label>Y (%) <input type="number" min="0" max="100" step="1" data-axis="1"></label>
+      <button type="button">คืนค่า</button>
+    </fieldset>
+  </div>
+</dialog>
+<header><h1>PoseStudio</h1><button id="theme" aria-pressed="true">Dim</button><button id="openCharacterPreview" aria-haspopup="dialog">ลองตัวละคร</button><input id="name" type="text" maxlength="64" aria-label="ชื่อท่า" value="ท่าใหม่"><button id="save">บันทึก</button><button id="publishMotion" title="บันทึกคลิปและส่งภาพเข้าเกม">ส่งเข้าเกม</button><button id="preview">ไฟล์</button></header>
 <nav id="workspaceTabs" aria-label="พื้นที่ทำงาน"><button id="stageTab" aria-pressed="true">จัดท่า</button><button id="partsTab" aria-pressed="false">ชิ้นส่วน</button><button id="workTab" aria-pressed="false">งานตัวละคร</button></nav>
 <main><aside id="workspaceProjects"><div class="project-controls"><label for="model">ตัวละคร</label><select id="model"><option value="explorer">นักสำรวจผมเงิน</option><option value="reo">ผู้ชาย REO</option><option value="dummy">หุ่นกลาง 3D</option></select><div class="project-actions"><button id="collection">โปรเจกต์</button><button id="fresh">＋ ท่าเปล่า</button></div></div><section id="characterWorkShelf" aria-labelledby="characterWorkTitle"><div class="shelf-tools"><h2 id="characterWorkTitle">งานตัวละคร</h2><button id="removeCharacterWork" aria-label="ลบงานตัวละคร">ลบ</button></div><div id="characterWorkList"></div></section></aside>
 <section id="workspaceStage"><div class="bar" id="stageTools">
@@ -33,4 +70,4 @@
 <dialog id="collectionPage"><div class="dialog-heading"><h2>โปรเจกต์และคอลเลกชัน</h2><button type="button" data-close="collectionPage">ปิด</button></div><div class="shelf-tools"><select id="collectionProject" aria-label="เลือกโปรเจกต์"></select><button id="addProject" type="button">＋ โปรเจกต์</button><button id="removeProject" type="button" aria-label="ลบโปรเจกต์">ลบ</button></div><label for="projectState">สถานะท่าปัจจุบัน</label><select id="projectState"><option value="working">กำลังทำ</option><option value="done">เสร็จแล้ว</option></select><div id="library" class="collection-grid"></div></dialog>
 <dialog id="libraryAction" aria-labelledby="libraryActionTitle"><form id="libraryActionForm"><h2 id="libraryActionTitle"></h2><label id="libraryNameRow" for="libraryName">ชื่อ<input id="libraryName" type="text" maxlength="64"></label><p id="libraryActionDetail"></p><p id="libraryActionStatus" role="status"></p><div class="bar"><button id="cancelLibraryAction" type="button">ยกเลิก</button><button id="applyLibraryAction" type="submit"></button></div></form></dialog>
 <dialog id="assetPage"><div class="dialog-heading"><h2>คลังแอสเซ็ต</h2><button type="button" data-close="assetPage">ปิด</button></div><label for="assetSlot">ชิ้นส่วน</label><select id="assetSlot"></select><form id="assetForm"><label for="assetFile">เพิ่มภาพ PNG</label><input id="assetFile" type="file" accept="image/png" required><div id="assetSettings"><label>ขนาด % <input id="assetSize" type="number" min="10" max="400" value="100" required></label><label>จุดหมุน X % <input id="assetX" type="number" min="0" max="100" required></label><label>จุดหมุน Y % <input id="assetY" type="number" min="0" max="100" required></label></div><button type="submit">เพิ่มเข้าคลัง</button><p id="assetMessage" role="status"></p></form><div id="assetList" class="collection-grid"></div></dialog>
-<script src="reo-head.js"></script><script src="head-images.js"></script><script src="../../dist/explorer-heads.js"></script><script src="../../dist/editorial-avatar.js"></script><script src="explorer-art.js"></script><script src="mesh.js"></script><script src="editor.js"></script><script src="assets/master-rig/packed.js"></script><script src="master-rigs.js"></script><script src="idle-v2.js"></script><script src="motion-v2-drafts.js"></script><script src="idle1.js"></script><script src="attack1.js"></script><script src="walk1.js"></script><script src="beginner-sit.js"></script><script src="combo1.js"></script><script src="library.js"></script><script src="character-work.js"></script><script src="studio.js"></script><script src="reo-publish.js"></script></html>
+<script src="reo-head.js"></script><script src="head-images.js"></script><script src="../../dist/explorer-heads.js"></script><script src="../../dist/editorial-avatar.js"></script><script src="explorer-art.js"></script><script src="mesh.js"></script><script src="editor.js"></script><script src="assets/master-rig/packed.js"></script><script src="master-rigs.js"></script><script src="idle-v2.js"></script><script src="motion-v2-drafts.js"></script><script src="idle1.js"></script><script src="attack1.js"></script><script src="walk1.js"></script><script src="beginner-sit.js"></script><script src="combo1.js"></script><script src="library.js"></script><script src="character-work.js"></script><script src="studio.js"></script><script src="character-preview.js"></script><script src="reo-publish.js"></script></html>

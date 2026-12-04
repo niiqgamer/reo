@@ -968,6 +968,27 @@ function drawExplorerStarterPreview(brush, look, direction, portrait) {
   return drawStarterFrame(brush,look,direction,"idle",0,width/2,height*.97,Math.min(width/181,height/266));
 }
 
+function starterDaggerAttackProgress(strike,clip) {
+  const elapsed = frameTime - strike.startedAt;
+  const clipLength = clip.duration * 1000;
+  const clipImpacts = strike.combo ? beginnerComboClipImpacts : starterDaggerThrustClipImpacts;
+  let previousTime = 0;
+  let previousClipTime = 0;
+  // Retiming each segment keeps the authored contact frames with the damage and sound.
+  for (let index = 0; index < clipImpacts.length; index++) {
+    const time = strike.combo ? strike.combo.hits[index].time : strike.motion.impact;
+    const clipTime = clipImpacts[index];
+    if (elapsed <= time) {
+      const segment = (elapsed - previousTime) / (time - previousTime);
+      return (previousClipTime + (clipTime - previousClipTime) * segment) / clipLength;
+    }
+    previousTime = time;
+    previousClipTime = clipTime;
+  }
+  const recovery = (elapsed - previousTime) / (strike.motion.length - previousTime);
+  return (previousClipTime + (clipLength - previousClipTime) * recovery) / clipLength;
+}
+
 function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
   if (pose !== "idle") idle1StartedAt = undefined;
   if (!wearsStarterDagger(look,look.job,look.weapon)) return false;
@@ -980,7 +1001,7 @@ function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
     const cycle = slot==="walk" ? phase : reduceMotion?.matches ? 0 : (frameTime-idle1StartedAt)/(1000*clip.duration);
     t = Math.floor((cycle%1)*clip.frames.length)/(clip.frames.length-1);
   } else {
-    t = slot==="sit" ? sitAmount : slot==="pickup" ? phase : (frameTime-strike.startedAt)/strike.motion.length;
+    t = slot==="sit" ? sitAmount : slot==="pickup" ? phase : starterDaggerAttackProgress(strike,clip);
   }
   return drawStarterFrame(playerBrush,look,direction,slot,t,132,176,.5);
 }
@@ -1418,19 +1439,29 @@ function clearPath(from, to, allowBlockedDestination = false) {
   return true;
 }
 
-function findRoute(target, origin = player, inRange = null) {
+function findRoute(target, origin = player, inRange = null, approachPoint = null) {
   const start = { x: Math.floor(origin.x), y: Math.floor(origin.y), previous: null };
   const queue = [start];
   const visited = new Set([cellKey(zone, start.x, start.y)]);
   const steps = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const distance = node => Math.hypot(node.x + 0.5 - target.x, node.y + 0.5 - target.y);
   let closest = start;
+  let rangeEndpoint = null;
   const goalX = Math.floor(target.x);
   const goalY = Math.floor(target.y);
   for (let index = 0; index < queue.length; index++) {
     const current = queue[index];
     if (distance(current) < distance(closest)) closest = current;
-    if (inRange ? inRange({ x: current.x + 0.5, y: current.y + 0.5 }) : current.x === goalX && current.y === goalY) {
+    if (inRange) {
+      const point = approachPoint
+        ? approachPoint(current.x, current.y)
+        : { x: current.x + 0.5, y: current.y + 0.5 };
+      if (inRange(point)) {
+        rangeEndpoint = point;
+        closest = current;
+        break;
+      }
+    } else if (current.x === goalX && current.y === goalY) {
       closest = current;
       break;
     }
@@ -1444,10 +1475,11 @@ function findRoute(target, origin = player, inRange = null) {
       queue.push({ x, y, previous: current });
     }
   }
-  if (inRange && !inRange({ x: closest.x + 0.5, y: closest.y + 0.5 })) return [];
+  if (inRange && !rangeEndpoint) return [];
   const path = [];
   for (let node = closest; node !== null; node = node.previous) path.push({ x: node.x + 0.5, y: node.y + 0.5 });
   path.reverse();
+  if (approachPoint && rangeEndpoint) path.push(rangeEndpoint);
   if (!inRange && closest.x === goalX && closest.y === goalY) {
     const endpoint = {
       x: Math.min(goalX + 0.88, Math.max(goalX + 0.12, target.x)),
@@ -1462,7 +1494,7 @@ function findRoute(target, origin = player, inRange = null) {
     let next = path.length - 1;
     while (next > index && !clearPath(current, path[next])) next--;
     current = path[next];
-    if (Math.hypot(origin.x - current.x, origin.y - current.y) >= 0.04) smooth.push(current);
+    if (current === rangeEndpoint || Math.hypot(origin.x - current.x, origin.y - current.y) >= 0.04) smooth.push(current);
     index = next + 1;
   }
   return smooth;
@@ -1602,7 +1634,7 @@ function movePlayer(delta) {
   }
   const walking = route.length > 0;
   const previousStep = Math.floor(player.phase / Math.PI);
-  let remaining = delta * 3.6 * combatMoveSpeed(player);
+  let remaining = delta * playerMoveSpeed();
   while (route.length && remaining > 0) {
     const destination = route[0];
     const dx = destination.x - player.x;
