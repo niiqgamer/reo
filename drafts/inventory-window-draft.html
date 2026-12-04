@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REO — ดราฟท์หน้าต่าง Inventory</title>
+<style>
+@font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto sans th/NotoSansThai-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Noto Sans Thai"; src: url("../dist/fonts/noto sans th/NotoSansThai-SemiBold.ttf"); font-weight: 600; }
+:root {
+  --back: #594653; --surface: #654f59f7; --line: #f9dcc235; --text: #fff0e2; --muted: #efcfbe;
+  --accent: #ffd494; --frame: #c89f8a; --active: #796069; --lift: 0 8px 24px #60424b3e;
+  --slot: 52px; --gap: 6px;
+  --t1: #a9a29d; --t2: #7fc48a; --t3: #7fb6e6; --t4: #b892e6; --t5: #f1c25e;
+  font-family: "Noto Sans Thai", sans-serif; color: var(--text);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 60% 40%, #8a9a74, #5f6e55 70%); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.note { position: fixed; left: 12px; bottom: 12px; max-width: 520px; background: #0007; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+.note b { color: var(--accent); }
+.ground-label { position: fixed; right: 16px; bottom: 16px; font-size: 13px; opacity: .8; background: #0005; padding: 6px 10px; border-radius: 8px; }
+.menu-bar { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; }
+.menu-bar button { width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--frame); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; display: grid; place-items: center; cursor: pointer; }
+.menu-bar b { font-size: 18px; line-height: 1; }
+
+.panel { position: fixed; background: var(--surface); border: 1px solid var(--frame); border-radius: 14px; box-shadow: var(--lift); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: move; }
+.panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.close { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+
+/* Character panel (mock drop target) */
+#character { left: 24px; top: 80px; width: 260px; }
+#character.drop-hover { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.equip-grid { display: grid; grid-template-columns: repeat(4, var(--slot)); gap: var(--gap); padding: 12px; justify-content: center; }
+.equip-grid .slot span.lbl { position: absolute; inset: auto 0 -1px 0; font-size: 9px; text-align: center; color: var(--muted); opacity: .8; }
+
+/* Inventory window */
+#inventory { left: calc(50% - 40px); top: 80px; width: calc(var(--slot) * 5 + var(--gap) * 4 + 28px); }
+#inventory[hidden] { display: none; }
+.tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
+.tabs button { flex: auto; white-space: nowrap; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--active); color: var(--text); border-color: var(--frame); }
+.toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 12px; }
+.toolbar .count { margin-right: auto; }
+.toolbar .count b { color: var(--accent); }
+.toolbar button { padding: 3px 8px; border-radius: 8px; border: 1px solid var(--frame); background: var(--active); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: var(--gap); padding: 0 14px; }
+.slot { position: relative; width: var(--slot); height: var(--slot); aspect-ratio: 1; border-radius: 10px; background: #0000002a; border: 1px solid var(--line); display: grid; place-items: center; }
+.slot.locked { background: repeating-linear-gradient(45deg, #0000, #0000 6px, #ffffff08 6px, #ffffff08 12px); opacity: .55; }
+.slot.selected { outline: 2px solid var(--accent); }
+.slot.over { background: #ffd49433; }
+.item { width: 100%; height: 100%; border-radius: 10px; display: grid; place-items: center; cursor: grab; position: relative; touch-action: none; }
+.item img { width: 80%; height: 80%; object-fit: contain; pointer-events: none; }
+.item .glyph { font-size: 22px; pointer-events: none; }
+.item .qty { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: 600; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.item .star { position: absolute; right: 3px; bottom: 1px; font-size: 10px; font-weight: 600; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.item[data-tier] { box-shadow: inset 0 0 0 2px var(--tc); }
+.item.worn::after { content: "E"; position: absolute; left: 3px; top: 1px; font-size: 10px; font-weight: 700; color: var(--accent); }
+.pager { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px; font-size: 13px; }
+.pager button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--frame); background: var(--active); color: var(--text); cursor: pointer; }
+.pager button:disabled { opacity: .35; cursor: default; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--accent); }
+.wallet { display: flex; gap: 14px; padding: 0 14px 12px; font-size: 12px; color: var(--muted); }
+.wallet b { color: var(--text); }
+
+.ghost { position: fixed; width: var(--slot); height: var(--slot); pointer-events: none; opacity: .85; z-index: 50; transform: translate(-50%, -50%); background: var(--surface); border-radius: 10px; }
+
+/* Info popover */
+.info { position: fixed; z-index: 40; pointer-events: none; width: 230px; background: var(--back); border: 1px solid var(--frame); border-radius: 12px; padding: 10px 12px; box-shadow: var(--lift); font-size: 12px; line-height: 1.55; }
+.info h3 { margin: 0 0 2px; font-size: 14px; }
+.info .sub { color: var(--muted); }
+.info .hint { margin-top: 6px; color: var(--muted); opacity: .8; font-size: 11px; }
+
+/* Context menu */
+.ctx { position: fixed; z-index: 45; background: var(--back); border: 1px solid var(--frame); border-radius: 10px; padding: 4px; min-width: 150px; box-shadow: var(--lift); }
+.ctx button { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.ctx button:hover { background: var(--active); }
+.ctx button:disabled { opacity: .4; }
+.ctx small { display: block; padding: 4px 10px 2px; color: var(--muted); font-size: 10px; }
+
+dialog { background: var(--back); color: var(--text); border: 1px solid var(--frame); border-radius: 14px; padding: 16px; width: 280px; font: inherit; }
+dialog::backdrop { background: #0006; }
+dialog h3 { margin: 0 0 8px; font-size: 15px; }
+dialog .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+dialog input[type=number] { width: 80px; padding: 4px; border-radius: 6px; border: 1px solid var(--frame); background: #0003; color: var(--text); font: inherit; }
+dialog input[type=range] { flex: 1; }
+dialog .actions { display: flex; gap: 8px; justify-content: flex-end; }
+dialog button { padding: 5px 14px; border-radius: 8px; border: 1px solid var(--frame); background: var(--active); color: var(--text); font: inherit; cursor: pointer; }
+.toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: #000a; padding: 6px 14px; border-radius: 8px; font-size: 13px; z-index: 60; transition: opacity .3s; }
+</style>
+</head>
+<body>
+
+<div class="menu-bar">
+  <button id="open-inv" type="button"><b>▣</b>กระเป๋า</button>
+</div>
+
+<section class="panel" id="character">
+  <header class="panel-head"><h2>Character (ลากมาวางเพื่อสวม)</h2></header>
+  <div class="equip-grid" id="equip-grid"></div>
+</section>
+
+<section class="panel" id="inventory" aria-labelledby="inv-title">
+  <header class="panel-head"><h2 id="inv-title">Inventory</h2><button class="close" type="button" id="close-inv">×</button></header>
+  <div class="tabs" role="group" id="tabs">
+    <button data-tab="all" aria-pressed="true">ทั้งหมด</button>
+    <button data-tab="usable" aria-pressed="false">ใช้งาน</button>
+    <button data-tab="equipment" aria-pressed="false">อุปกรณ์</button>
+    <button data-tab="artifact" aria-pressed="false">อาร์ติแฟกต์</button>
+    <button data-tab="etc" aria-pressed="false">อื่น ๆ</button>
+  </div>
+  <div class="toolbar">
+    <span class="count">ช่อง <b id="used">0</b>/<span id="cap">100</span></span>
+    <button id="sort" type="button" title="ชื่อ > ราคา (อุปกรณ์: ชื่อ > ราคา > ความหายาก)">⇅ จัดเรียง</button>
+    <button id="buy" type="button">+ ซื้อช่อง</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="pager">
+    <button id="prev" type="button">◀</button>
+    <span id="page-label">1/4</span>
+    <div class="dots" id="dots"></div>
+    <button id="next" type="button">▶</button>
+  </div>
+  <div class="wallet"><span>⚪ <b id="byte">12,450</b> Byte</span><span>🟡 <b id="token">120</b> Token</span></div>
+</section>
+
+<div class="ground-label">⬇ พื้นที่ว่าง = พื้นในเกม (ลากมาวาง = ทิ้ง)</div>
+<div class="note">
+  <b>ดราฟท์ — ลองได้เลย</b><br>
+  คลิก/จิ้ม 1 ครั้ง = อ่านคำอธิบาย · ดับเบิลคลิก/จิ้มค้าง = ใช้หรือสวม · คลิกขวา = เมนู (mockup)<br>
+  ลากไปช่องอื่น = ย้าย/สลับ · ลากไปการ์ด Character = สวม · ลากไปพื้น = ทิ้ง (ของ stack ถามจำนวน)<br>
+  ลากค้างที่ขอบซ้าย/ขวาของตาราง = เลื่อนหน้า
+</div>
+
+<dialog id="drop-dialog">
+  <form method="dialog">
+    <h3 id="drop-title">ทิ้งไอเท็ม</h3>
+    <div class="row"><input type="range" id="drop-range" min="1" value="1"><input type="number" id="drop-num" min="1" value="1"></div>
+    <div class="actions"><button value="cancel">ยกเลิก</button><button value="ok" id="drop-ok">ทิ้ง</button></div>
+  </form>
+</dialog>
+<dialog id="buy-dialog">
+  <form method="dialog">
+    <h3>ซื้อช่องกระเป๋าเพิ่ม</h3>
+    <p style="font-size:13px;margin:0">+25 ช่อง (1 หน้า) ราคา <b>50 Token</b><br><small style="color:var(--muted)">ราคา/จำนวนเป็นตัวอย่าง รอผู้ใช้กำหนด</small></p>
+    <div class="actions" style="margin-top:12px"><button value="cancel">ยกเลิก</button><button value="ok">ซื้อ</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const PAGE = 25;
+const loot = id => "../dist/sprites/editorial/loot/" + id + ".png";
+const tierColor = t => `var(--t${t})`;
+const db = {
+  "galaxy-vial":      { name: "ขวดดาราจักร", cat: "usable", price: 3000, desc: "ฟื้นฟู HP 30% · คูลดาวน์ 10 วินาที", img: loot("galaxy-vial") },
+  "jelly-thread":     { name: "เส้นใยวุ้น", cat: "etc", price: 20, desc: "เส้นใยเหนียวจากวุ้น ใช้เป็นวัตถุดิบ", img: loot("jelly-thread") },
+  "spore-cap":        { name: "หมวกสปอร์", cat: "etc", price: 20, desc: "หมวกเห็ดที่ยังมีสปอร์ติดอยู่", img: loot("spore-cap") },
+  "ring-fragment":    { name: "เศษเกราะวงแหวน", cat: "etc", price: 20, desc: "เศษเกราะรูปวงแหวน", img: loot("ring-fragment") },
+  "drift-membrane":   { name: "เยื่อกระเบนลอย", cat: "etc", price: 20, desc: "เยื่อบางจากกระเบนลอย", img: loot("drift-membrane") },
+  "crag-claw":        { name: "กรงเล็บหมีน้ำ", cat: "etc", price: 40, desc: "กรงเล็บแข็งของหมีน้ำผา", img: loot("crag-claw") },
+  "crag-shell":       { name: "เกล็ดเปลือกผา", cat: "etc", price: 80, desc: "เกล็ดเปลือกที่แข็งเหมือนหิน", img: loot("crag-shell") },
+  "glass-sliver":     { name: "เสี้ยนแก้วไดอะตอม", cat: "etc", price: 80, desc: "เสี้ยนแก้วใสจากไดอะตอม", img: loot("glass-sliver") },
+  "orbit-key":        { name: "กุญแจวงโคจร", cat: "artifact", price: 5000, desc: "อาร์ติแฟกต์ลึกลับ", img: loot("orbit-key") },
+  "star-cube":        { name: "ลูกบาศก์ดารา", cat: "artifact", price: 5000, desc: "อาร์ติแฟกต์ลึกลับ", img: loot("star-cube") },
+  "sword-lv10-t1":    { name: "ดาบมือเดียว Lv.10", cat: "equipment", slot: "อาวุธ", price: 1200, tier: 1, glyph: "🗡", desc: "ATK +6 · Fighter · Base Lv.10" },
+  "sword-lv10-t3":    { name: "ดาบมือเดียว Lv.10", cat: "equipment", slot: "อาวุธ", price: 1200, tier: 3, glyph: "🗡", desc: "ATK +8 · Fighter · Base Lv.10" },
+  "shield-lv10-t2":   { name: "โล่ Lv.10", cat: "equipment", slot: "โล่", price: 900, tier: 2, glyph: "⬡", desc: "DEF +5 · Fighter · Base Lv.10" },
+  "helm-lv10-t4":     { name: "หมวกเกราะ Lv.10", cat: "equipment", slot: "หมวก", price: 800, tier: 4, glyph: "⛑", desc: "DEF +2 · Fighter · Base Lv.10" },
+  "armor-lv25-t5":    { name: "เกราะ Lv.25", cat: "equipment", slot: "เกราะ", price: 2500, tier: 5, glyph: "▣", desc: "DEF +12 · Fighter · Base Lv.25" },
+  "boots-lv10-t1":    { name: "รองเท้า Lv.10", cat: "equipment", slot: "รองเท้า", price: 600, tier: 1, glyph: "∷", desc: "DEF +2 · Fighter · Base Lv.10" },
+};
+const cap = { value: 100, max: 200 };
+// The bag: a fixed array of `cap.value` slots; each holds null or { id, qty }.
+let bag = Array(cap.value).fill(null);
+[["galaxy-vial", 37], ["jelly-thread", 512], ["spore-cap", 88], ["sword-lv10-t3", 1], ["ring-fragment", 19],
+ ["crag-claw", 4], ["orbit-key", 1], ["shield-lv10-t2", 1], ["drift-membrane", 230], ["crag-shell", 2],
+ ["helm-lv10-t4", 1], ["glass-sliver", 7], ["star-cube", 1], ["armor-lv25-t5", 1], ["sword-lv10-t1", 1],
+ ["boots-lv10-t1", 1]].forEach(([id, qty], i) => bag[i * 2] = { id, qty });
+const worn = {}; // slot label -> id
+let tab = "all", page = 0, selected = -1;
+
+const $ = id => document.getElementById(id);
+const grid = $("grid");
+const used = () => bag.filter(Boolean).length;
+
+// In "all" each bag index is shown in place; in a category tab the matching items are listed compactly.
+function view() {
+  if (tab === "all") return bag.map((s, i) => ({ s, i }));
+  return bag.map((s, i) => ({ s, i })).filter(e => e.s && db[e.s.id].cat === tab);
+}
+function pages() {
+  if (tab === "all") return Math.ceil(cap.value / PAGE);
+  return Math.max(1, Math.ceil(view().length / PAGE));
+}
+
+function itemEl(s) {
+  const d = db[s.id], el = document.createElement("div");
+  el.className = "item";
+  if (d.img) { const img = new Image(); img.src = d.img; img.alt = ""; el.append(img); }
+  else { const g = document.createElement("span"); g.className = "glyph"; g.textContent = d.glyph; el.append(g); }
+  if (d.tier) { el.dataset.tier = d.tier; el.style.setProperty("--tc", tierColor(d.tier)); const st = document.createElement("span"); st.className = "star"; st.style.color = tierColor(d.tier); st.textContent = "★" + d.tier; el.append(st); }
+  else if (s.qty > 1) { const q = document.createElement("span"); q.className = "qty"; q.textContent = s.qty.toLocaleString(); el.append(q); }
+  return el;
+}
+
+function render() {
+  const v = view(), total = pages();
+  page = Math.min(page, total - 1);
+  grid.textContent = "";
+  for (let k = 0; k < PAGE; k++) {
+    const n = page * PAGE + k, slot = document.createElement("div");
+    slot.className = "slot";
+    if (tab === "all") {
+      if (n >= cap.value) { slot.classList.add("locked"); slot.title = "ซื้อช่องเพิ่มเพื่อปลดล็อก"; grid.append(slot); continue; }
+      slot.dataset.index = n;
+      const s = bag[n];
+      if (s) slot.append(itemEl(s));
+    } else if (v[n]) {
+      slot.dataset.index = v[n].i;
+      slot.append(itemEl(v[n].s));
+    }
+    if (+slot.dataset.index === selected && slot.dataset.index) slot.classList.add("selected");
+    grid.append(slot);
+  }
+  $("used").textContent = used(); $("cap").textContent = cap.value;
+  $("page-label").textContent = `${page + 1}/${total}`;
+  $("prev").disabled = page === 0; $("next").disabled = page >= total - 1;
+  $("dots").innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i === page ? "on" : ""}"></i>`).join("");
+  $("buy").disabled = cap.value >= cap.max;
+}
+
+function renderEquip() {
+  const g = $("equip-grid"); g.textContent = "";
+  ["อาวุธ", "โล่", "หมวก", "เกราะ", "กางเกง", "รองเท้า", "สร้อย", "แหวน"].forEach(label => {
+    const s = document.createElement("div"); s.className = "slot"; s.dataset.equip = label;
+    if (worn[label]) s.append(itemEl({ id: worn[label], qty: 1 }));
+    const l = document.createElement("span"); l.className = "lbl"; l.textContent = label; s.append(l);
+    g.append(s);
+  });
+}
+
+function toast(text) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.append(t);
+  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 1600);
+}
+
+/* ---------- info / use / context ---------- */
+let popup = null;
+function closePopups() { popup?.remove(); popup = null; }
+function showInfo(i, x, y) {
+  closePopups(); selected = i; render();
+  const s = bag[i], d = db[s.id], el = document.createElement("div");
+  el.className = "info";
+  const qty = d.cat === "equipment" ? "" : ` · มี ${s.qty.toLocaleString()} ชิ้น`;
+  const rar = d.tier ? ` · <span style="color:${tierColor(d.tier)}">★${d.tier}</span>` : "";
+  el.innerHTML = `<h3>${d.name}${rar}</h3><div class="sub">${{ usable: "ใช้งาน", equipment: "อุปกรณ์ · " + d.slot, artifact: "อาร์ติแฟกต์", etc: "วัตถุดิบ" }[d.cat]}${qty}</div>
+    <div>${d.desc}</div><div class="sub">ราคา NPC ${d.price.toLocaleString()} Byte</div>
+    <div class="hint">${d.cat === "usable" ? "ดับเบิลคลิก/จิ้มค้าง เพื่อใช้" : d.cat === "equipment" ? "ดับเบิลคลิก/จิ้มค้าง เพื่อสวม" : ""}</div>`;
+  document.body.append(el);
+  const r = el.getBoundingClientRect();
+  el.style.left = Math.min(x + 14, innerWidth - r.width - 8) + "px";
+  el.style.top = Math.min(y + 14, innerHeight - r.height - 8) + "px";
+  popup = el;
+}
+function useItem(i) {
+  closePopups();
+  const s = bag[i]; if (!s) return; const d = db[s.id];
+  if (d.cat === "usable") { s.qty--; if (!s.qty) bag[i] = null; toast(`ใช้ ${d.name} (เหลือ ${s.qty})`); }
+  else if (d.cat === "equipment") equip(i);
+  else toast(`${d.name} ใช้งานโดยตรงไม่ได้`);
+  render();
+}
+function equip(i) {
+  const s = bag[i], d = db[s.id];
+  const prev = worn[d.slot];
+  worn[d.slot] = s.id;
+  bag[i] = prev ? { id: prev, qty: 1 } : null; // the item that was worn swaps back into this bag slot
+  toast(`สวม ${d.name} ★${d.tier}`);
+  renderEquip(); render();
+}
+function showContext(i, x, y) {
+  closePopups(); selected = i; render();
+  const d = db[bag[i].id], el = document.createElement("div");
+  el.className = "ctx";
+  const main = d.cat === "equipment" ? "สวมใส่" : d.cat === "usable" ? "ใช้" : null;
+  el.innerHTML = `<small>${d.name}</small>
+    ${main ? `<button data-act="use">${main}</button>` : ""}
+    <button data-act="info">ดูรายละเอียด</button>
+    <button data-act="hotkey" ${d.cat === "usable" ? "" : "disabled"}>ตั้งเป็น Hotkey</button>
+    <button data-act="split" ${bag[i].qty > 1 ? "" : "disabled"}>แยกกอง</button>
+    <button data-act="lock">ล็อกไอเท็ม</button>
+    <button data-act="link">แปะลงแชต</button>
+    <button data-act="drop">ทิ้ง</button>`;
+  el.style.left = x + "px"; el.style.top = y + "px";
+  document.body.append(el); popup = el;
+  el.addEventListener("click", e => {
+    const a = e.target.dataset.act; if (!a) return;
+    if (a === "use") useItem(i);
+    else if (a === "info") showInfo(i, x, y);
+    else if (a === "drop") askDrop(i);
+    else { closePopups(); toast("(mockup) ฟังก์ชันนี้ยังไม่ทำ"); }
+  });
+}
+
+/* ---------- drop ---------- */
+function askDrop(i) {
+  closePopups();
+  const s = bag[i], d = db[s.id];
+  if (s.qty <= 1) { bag[i] = null; toast(`ทิ้ง ${d.name} ลงพื้น`); render(); return; }
+  const dlg = $("drop-dialog"), r = $("drop-range"), n = $("drop-num");
+  $("drop-title").textContent = `ทิ้ง ${d.name} กี่ชิ้น? (มี ${s.qty})`;
+  r.max = n.max = s.qty; r.value = n.value = s.qty;
+  r.oninput = () => n.value = r.value; n.oninput = () => r.value = n.value;
+  dlg.onclose = () => {
+    if (dlg.returnValue !== "ok") return;
+    const k = Math.max(1, Math.min(s.qty, Math.floor(+n.value || 0)));
+    s.qty -= k; if (!s.qty) bag[i] = null;
+    toast(`ทิ้ง ${d.name} ×${k} ลงพื้น`); render();
+  };
+  dlg.showModal();
+}
+
+/* ---------- pointer: click / dblclick / long-press / drag ---------- */
+let press = null, ghost = null, lastTap = { i: -1, t: 0 }, flipTimer = 0;
+grid.addEventListener("contextmenu", e => {
+  const slot = e.target.closest(".slot[data-index]");
+  if (slot && bag[slot.dataset.index]) { e.preventDefault(); showContext(+slot.dataset.index, e.clientX, e.clientY); }
+});
+grid.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const slot = e.target.closest(".slot[data-index]");
+  if (!slot || !bag[slot.dataset.index]) return;
+  const i = +slot.dataset.index;
+  press = { i, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", drag: false,
+    long: e.pointerType !== "mouse" ? setTimeout(() => { if (press && !press.drag) { press.used = true; useItem(i); } }, 500) : 0 };
+});
+addEventListener("pointermove", e => {
+  if (!press) return;
+  if (!press.drag && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) {
+    press.drag = true; clearTimeout(press.long); closePopups();
+    ghost = itemEl(bag[press.i]); ghost.classList.add("ghost"); document.body.append(ghost);
+  }
+  if (!press.drag) return;
+  ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+  document.querySelectorAll(".over").forEach(n => n.classList.remove("over"));
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  under?.closest(".slot")?.classList.add("over");
+  $("character").classList.toggle("drop-hover", !!under?.closest("#character"));
+  // Holding the item near the left/right edge of the grid flips the page.
+  const g = grid.getBoundingClientRect(), edge = e.clientY > g.top && e.clientY < g.bottom &&
+    (e.clientX < g.left + 8 ? -1 : e.clientX > g.right - 8 ? 1 : 0);
+  if (edge && !flipTimer) flipTimer = setTimeout(() => { flipTimer = 0; const p = page + edge; if (p >= 0 && p < pages()) { page = p; render(); } }, 600);
+  if (!edge) { clearTimeout(flipTimer); flipTimer = 0; }
+});
+addEventListener("pointerup", e => {
+  if (!press) return;
+  const p = press; press = null; clearTimeout(p.long); clearTimeout(flipTimer); flipTimer = 0;
+  document.querySelectorAll(".over").forEach(n => n.classList.remove("over"));
+  $("character").classList.remove("drop-hover");
+  if (!p.drag) {
+    if (p.used) return;
+    const now = performance.now();
+    if (!p.touch && lastTap.i === p.i && now - lastTap.t < 300) { lastTap.i = -1; useItem(p.i); return; }
+    lastTap = { i: p.i, t: now };
+    showInfo(p.i, e.clientX, e.clientY);
+    return;
+  }
+  ghost.remove(); ghost = null;
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const target = under?.closest(".slot[data-index]");
+  if (target) { // move / swap / merge
+    const j = +target.dataset.index; if (j === p.i) return;
+    const a = bag[p.i], b = bag[j];
+    if (b && a.id === b.id && db[a.id].cat !== "equipment") { b.qty += a.qty; bag[p.i] = null; }
+    else { bag[j] = a; bag[p.i] = b; }
+    selected = j; render(); return;
+  }
+  if (under?.closest("#character")) {
+    if (db[bag[p.i].id].cat === "equipment") equip(p.i);
+    else toast("สวมได้เฉพาะอุปกรณ์");
+    return;
+  }
+  if (under?.closest("#inventory")) return; // dropped on the window frame: nothing happens
+  askDrop(p.i);
+});
+addEventListener("pointerdown", e => { if (popup && !popup.contains(e.target) && !e.target.closest(".slot")) closePopups(); }, true);
+
+/* ---------- toolbar ---------- */
+const catOrder = { usable: 0, equipment: 1, artifact: 2, etc: 3 };
+$("sort").onclick = () => {
+  const items = bag.filter(Boolean);
+  items.sort((a, b) => {
+    const x = db[a.id], y = db[b.id];
+    return catOrder[x.cat] - catOrder[y.cat]
+      || x.name.localeCompare(y.name, "th")
+      || x.price - y.price
+      || (x.cat === "equipment" ? (y.tier - x.tier) : 0);
+  });
+  bag = Array(cap.value).fill(null); items.forEach((s, i) => bag[i] = s);
+  page = 0; selected = -1; render(); toast("จัดเรียงแล้ว: ชื่อ > ราคา (อุปกรณ์ > ความหายาก)");
+};
+$("buy").onclick = () => {
+  const dlg = $("buy-dialog");
+  dlg.onclose = () => { if (dlg.returnValue === "ok") { cap.value = Math.min(cap.max, cap.value + PAGE); bag.length = cap.value; bag = Array.from(bag, s => s ?? null); render(); toast(`ขยายกระเป๋าเป็น ${cap.value} ช่อง`); } };
+  dlg.showModal();
+};
+$("prev").onclick = () => { page--; render(); };
+$("next").onclick = () => { page++; render(); };
+$("tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  tab = b.dataset.tab; page = 0; selected = -1;
+  $("tabs").querySelectorAll("button").forEach(n => n.setAttribute("aria-pressed", n === b));
+  render();
+};
+$("open-inv").onclick = () => { $("inventory").hidden = !$("inventory").hidden; };
+$("close-inv").onclick = () => { $("inventory").hidden = true; closePopups(); };
+
+// Drag windows by their header.
+document.querySelectorAll(".panel-head").forEach(h => h.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  const p = h.parentElement, r = p.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  const mv = ev => { p.style.left = ev.clientX - dx + "px"; p.style.top = ev.clientY - dy + "px"; };
+  addEventListener("pointermove", mv);
+  addEventListener("pointerup", () => removeEventListener("pointermove", mv), { once: true });
+}));
+
+renderEquip(); render();
+</script>
+</body>
+</html>
