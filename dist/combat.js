@@ -171,10 +171,9 @@ function paintProgress() {
   put("byte-balance", progress.byte);
   put("token-balance", progress.token);
   put("shop-balance", progress.token);
-  put("inventory-weapon", strings[progress.weapon]);
   renderEquippedSlots();
-  renderEquipmentBag();
   refreshEquipmentPicker();
+  renderInventory();
   put("field-kills", strings.kills + " " + progress.kills);
   const meters = [
     ["exp", progress.baseExp, baseExperience[progress.baseLevel - 1], "EXP"],
@@ -194,22 +193,6 @@ function paintProgress() {
     bar.nextElementSibling.textContent = percent;
     bar.setAttribute("aria-valuetext", detail);
   }
-  const items = document.querySelector("#loot-list");
-  items.replaceChildren();
-  // The Etcs tab lists the Item DB in order; base equipment lives in the Equipments tab.
-  for (const { id } of itemDb) {
-    const count = progress.items[id];
-    if (!Number.isFinite(count) || count < 1) continue;
-    const item = document.createElement("li");
-    const icon = document.createElement("img");
-    icon.src = editorialSprites + "loot/" + id + ".png";
-    icon.alt = "";
-    icon.width = 22;
-    icon.height = 22;
-    item.append(icon, (strings[id] ?? id) + " × " + count);
-    items.append(item);
-  }
-  document.querySelector("#inventory-empty").hidden = items.children.length > 0;
 }
 
 function showAction(message) {
@@ -801,11 +784,12 @@ function updatePlayerCombo(strike,elapsed) {
 
 function updateCombat(delta) {
   updateCombatVisuals();
+  // Items the player drops can lie in town too, so ground items tick on every map.
+  updateGroundItems();
   if (zone === town) {
     updateDummyDps();
   } else {
     if (!updateCombatStatuses(player)) return;
-    updateGroundItems();
     for (const monster of zoneCombatTargets()) {
       if (!updateMonster(monster, delta)) return;
     }
@@ -838,7 +822,7 @@ function updateCombat(delta) {
     return;
   }
   if (combatImmobilized(player)) return;
-  if (zone.hunt && updateItemPickup()) return;
+  if (updateItemPickup()) return;
   updateAutoTarget();
   if (!attackTarget) return;
   const monster = attackTarget;

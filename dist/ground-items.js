@@ -30,11 +30,26 @@ let pickupByAuto = false;
 let pickupAction = null;
 let autoPickupMode = autoPickupModes.includes(localStorage.getItem(autoPickupKey)) ? localStorage.getItem(autoPickupKey) : "own";
 
+// Equipment has no loot picture: its bag icon (without the tier frame) is drawn once onto a canvas,
+// which stands in for the image.
 function groundItemImage(id) {
   if (!groundItemImages.has(id)) {
-    const image = new Image();
-    image.src = editorialSprites + "loot/" + id + ".png";
-    groundItemImages.set(id, image);
+    const equipment = getEquipmentItem(id);
+    if (equipment) {
+      const icon = document.createElement("canvas");
+      const source = new Image();
+      source.addEventListener("load", () => {
+        drawEquipmentIcon(icon, { ...equipment, tier: 0 }, source);
+        icon.complete = true;
+        icon.naturalWidth = icon.width;
+      }, { once: true });
+      source.src = equipmentIconSource(equipment);
+      groundItemImages.set(id, icon);
+    } else {
+      const image = new Image();
+      image.src = editorialSprites + "loot/" + id + ".png";
+      groundItemImages.set(id, image);
+    }
   }
   return groundItemImages.get(id);
 }
@@ -66,6 +81,20 @@ function dropGroundItems(x, y, stacks, owner = null) {
       droppedAt: frameTime, expiresAt: frameTime + groundItemLife,
     });
   });
+}
+
+// An item the player drops from the bag lands beside them with no owner (anyone may pick it up at once)
+// and no rare glow, and lies there for the usual groundItemLife.
+// It lands one tile beside the player (the first open spot) so the character does not hide it.
+function dropPlayerItem(id, count) {
+  const spots = [[1, 0], [0, 1], [-1, 0], [0, -1], [.7, .7], [0, 0]];
+  const [dx, dy] = spots.find(([dx, dy]) => {
+    const spot = { x: player.x + dx, y: player.y + dy };
+    return walkable(Math.floor(spot.x), Math.floor(spot.y)) && clearPath(player, spot);
+  }) ?? [0, 0];
+  dropGroundItems(player.x + dx, player.y + dy, [{ id, count }]);
+  groundItems.at(-1).thrown = true;
+  playSfx("loot");
 }
 
 // Items stay on the map they dropped on; only that map shows them and lets them be picked up.
@@ -128,8 +157,12 @@ function announceRareDrop(item) {
 }
 
 function collectGroundItem(item) {
+  if (!bagAdd(progress, item.id, item.count)) {
+    showAction(translations[language.value].bagFull);
+    playSfx("deny");
+    return;
+  }
   removeGroundItem(item);
-  progress.items[item.id] = (Number(progress.items[item.id]) || 0) + item.count;
   playSfx("pickup");
   postItemPickup(item.id, item.count);
   if (item.rare) announceRareDrop(item);
@@ -139,6 +172,14 @@ function collectGroundItem(item) {
 
 // Walk to the nearest cell touching the item; the pickup happens in updateItemPickup.
 function startPickup(item, byAuto = false) {
+  if (!bagCanAdd(progress, item.id, item.count)) {
+    if (byAuto) autoSkippedItems.add(item);
+    else {
+      showAction(translations[language.value].bagFull);
+      playSfx("deny");
+    }
+    return false;
+  }
   if (!canPickGroundItem(item)) {
     if (!byAuto) {
       const seconds = Math.ceil((item.droppedAt + groundItemOwnerTime - frameTime) / 1000);
@@ -399,7 +440,7 @@ function groundItemVisuals(view) {
       ctx.strokeStyle = "#3b2c1d";
       ctx.fillStyle = item.rare ? rareGlowColors[groundItemCategory(item)][1] : "#fff8e4";
       ctx.textAlign = "center";
-      const name = translations[language.value][item.id] ?? item.id;
+      const name = bagItemName(item.id);
       ctx.strokeText(name, x, y + 14);
       ctx.fillText(name, x, y + 14);
       ctx.globalAlpha = 1;
