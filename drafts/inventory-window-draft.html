@@ -46,12 +46,11 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 60% 4
 /* Inventory window */
 #inventory { left: calc(50% - 40px); top: 80px; width: calc(var(--slot) * 5 + var(--gap) * 4 + 28px); }
 #inventory[hidden] { display: none; }
-.tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
-.tabs button { flex: auto; white-space: nowrap; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.tabs { display: flex; gap: 3px; padding: 8px 14px 0; }
+.tabs button { flex: auto; white-space: nowrap; padding: 4px 2px; letter-spacing: -.2px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 10.5px; cursor: pointer; }
 .tabs button[aria-pressed="true"] { background: var(--active); color: var(--text); border-color: var(--frame); }
 .toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 12px; }
-.toolbar .count { margin-right: auto; }
-.toolbar .count b { color: var(--accent); }
+.toolbar { justify-content: flex-end; }
 .toolbar button { padding: 3px 8px; border-radius: 8px; border: 1px solid var(--frame); background: var(--active); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
 .grid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: var(--gap); padding: 0 14px; }
 .slot { position: relative; width: var(--slot); height: var(--slot); aspect-ratio: 1; border-radius: 10px; background: #0000002a; border: 1px solid var(--line); display: grid; place-items: center; }
@@ -65,12 +64,13 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 60% 4
 .item .star { position: absolute; right: 3px; bottom: 1px; font-size: 10px; font-weight: 600; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .item[data-tier] { box-shadow: inset 0 0 0 2px var(--tc); }
 .item.worn::after { content: "E"; position: absolute; left: 3px; top: 1px; font-size: 10px; font-weight: 700; color: var(--accent); }
-.pager { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px; font-size: 13px; }
+.pager { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 12px; }
+.pager .count b { color: var(--accent); }
+.pager .buy { width: 26px; height: 26px; padding: 0; font-size: 15px; line-height: 1; }
+.pager .pages { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.drop-warn { font-size: 12px; color: var(--accent); margin: 6px 0 0; }
 .pager button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--frame); background: var(--active); color: var(--text); cursor: pointer; }
 .pager button:disabled { opacity: .35; cursor: default; }
-.dots { display: flex; gap: 4px; }
-.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-.dots i.on { background: var(--accent); }
 .wallet { display: flex; gap: 14px; padding: 0 14px 12px; font-size: 12px; color: var(--muted); }
 .wallet b { color: var(--text); }
 
@@ -116,23 +116,20 @@ dialog button { padding: 5px 14px; border-radius: 8px; border: 1px solid var(--f
 <section class="panel" id="inventory" aria-labelledby="inv-title">
   <header class="panel-head"><h2 id="inv-title">Inventory</h2><button class="close" type="button" id="close-inv">×</button></header>
   <div class="tabs" role="group" id="tabs">
-    <button data-tab="all" aria-pressed="true">ทั้งหมด</button>
-    <button data-tab="usable" aria-pressed="false">ใช้งาน</button>
-    <button data-tab="equipment" aria-pressed="false">อุปกรณ์</button>
-    <button data-tab="artifact" aria-pressed="false">อาร์ติแฟกต์</button>
-    <button data-tab="etc" aria-pressed="false">อื่น ๆ</button>
+    <button data-tab="usable" aria-pressed="true">Usables</button>
+    <button data-tab="equipment" aria-pressed="false">Equipments</button>
+    <button data-tab="artifact" aria-pressed="false">Artifacts</button>
+    <button data-tab="etc" aria-pressed="false">Etcs</button>
+    <button data-tab="quest" aria-pressed="false">Quest Items</button>
   </div>
   <div class="toolbar">
-    <span class="count">ช่อง <b id="used">0</b>/<span id="cap">100</span></span>
-    <button id="sort" type="button" title="ชื่อ > ราคา (อุปกรณ์: ชื่อ > ราคา > ความหายาก)">⇅ จัดเรียง</button>
-    <button id="buy" type="button">+ ซื้อช่อง</button>
+    <button id="sort" type="button" title="ชื่อ > ราคามากก่อน (อุปกรณ์: > ★ มากก่อน)">⇅ จัดเรียง</button>
   </div>
   <div class="grid" id="grid"></div>
   <div class="pager">
-    <button id="prev" type="button">◀</button>
-    <span id="page-label">1/4</span>
-    <div class="dots" id="dots"></div>
-    <button id="next" type="button">▶</button>
+    <span class="count">ช่อง <b id="used">0</b>/<span id="cap">100</span></span>
+    <button class="buy" id="buy" type="button" title="ซื้อช่องเพิ่ม">+</button>
+    <span class="pages"><button id="prev" type="button">◀</button><span id="page-label">1/4</span><button id="next" type="button">▶</button></span>
   </div>
   <div class="wallet"><span>⚪ <b id="byte">12,450</b> Byte</span><span>🟡 <b id="token">120</b> Token</span></div>
 </section>
@@ -140,33 +137,36 @@ dialog button { padding: 5px 14px; border-radius: 8px; border: 1px solid var(--f
 <div class="ground-label">⬇ พื้นที่ว่าง = พื้นในเกม (ลากมาวาง = ทิ้ง)</div>
 <div class="note">
   <b>ดราฟท์ — ลองได้เลย</b><br>
-  คลิก/จิ้ม 1 ครั้ง = อ่านคำอธิบาย · ดับเบิลคลิก/จิ้มค้าง = ใช้หรือสวม · คลิกขวา = เมนู (mockup)<br>
-  ลากไปช่องอื่น = ย้าย/สลับ · ลากไปการ์ดตัวละคร (ตัวแทนการ์ดจริงในเกม) = สวมลงช่องของชิ้นนั้น · ลากไปพื้น = ทิ้ง (ของ stack ถามจำนวน)<br>
+  คลิก/จิ้ม 1 ครั้ง = อ่านคำอธิบาย (คลิกที่อื่นเพื่อปิด) · ดับเบิลคลิก/จิ้มค้าง = ใช้, สวม หรือถอด · คลิกขวา = เมนู (mockup)<br>
+  ลากไปช่องอื่น = ย้าย/สลับ · ลากไปการ์ดตัวละคร (ตัวแทนการ์ดจริงในเกม) = สวม · ลากจากการ์ดกลับมา = ถอด<br>
+  ลากไปพื้น = ทิ้ง (เตือนก่อนเสมอ ของ stack ถามจำนวน) · ของที่สวมอยู่มีป้าย E ยังนับเป็นช่องในกระเป๋า<br>
   ลากค้างที่ขอบซ้าย/ขวาของตาราง = เลื่อนหน้า
 </div>
 
 <dialog id="drop-dialog">
   <form method="dialog">
     <h3 id="drop-title">ทิ้งไอเท็ม</h3>
-    <div class="row"><input type="range" id="drop-range" min="1" value="1"><input type="number" id="drop-num" min="1" value="1"></div>
+    <div class="row" id="drop-qty"><input type="range" id="drop-range" min="1" value="1"><input type="number" id="drop-num" min="1" value="1"></div>
+    <p class="drop-warn">ไอเท็มจะตกลงพื้น และผู้เล่นคนอื่นเก็บได้ทันที</p>
     <div class="actions"><button value="cancel">ยกเลิก</button><button value="ok" id="drop-ok">ทิ้ง</button></div>
   </form>
 </dialog>
 <dialog id="buy-dialog">
   <form method="dialog">
     <h3>ซื้อช่องกระเป๋าเพิ่ม</h3>
-    <p style="font-size:13px;margin:0">+25 ช่อง (1 หน้า) ราคา <b>50 Token</b><br><small style="color:var(--muted)">ราคา/จำนวนเป็นตัวอย่าง รอผู้ใช้กำหนด</small></p>
+    <p style="font-size:13px;margin:0">+25 ช่อง ราคา <b>50 Token</b> (ราคา mock)<br><small style="color:var(--muted)">สูงสุด 300 ช่อง</small></p>
     <div class="actions" style="margin-top:12px"><button value="cancel">ยกเลิก</button><button value="ok">ซื้อ</button></div>
   </form>
 </dialog>
 
 <script>
 "use strict";
-const PAGE = 25;
+const PAGE = 25, MAX_SLOTS = 300;
 const loot = id => "../dist/sprites/editorial/loot/" + id + ".png";
 const tierColor = t => `var(--t${t})`;
 const db = {
   "galaxy-vial":      { name: "ขวดดาราจักร", cat: "usable", price: 3000, desc: "ฟื้นฟู HP 30% · คูลดาวน์ 10 วินาที", img: loot("galaxy-vial") },
+  "coil-sprout":      { name: "ก้านขดอ่อน", cat: "usable", price: 300, desc: "ของใช้ (ตัวอย่าง)", img: loot("coil-sprout") },
   "jelly-thread":     { name: "เส้นใยวุ้น", cat: "etc", price: 20, desc: "เส้นใยเหนียวจากวุ้น ใช้เป็นวัตถุดิบ", img: loot("jelly-thread") },
   "spore-cap":        { name: "หมวกสปอร์", cat: "etc", price: 20, desc: "หมวกเห็ดที่ยังมีสปอร์ติดอยู่", img: loot("spore-cap") },
   "ring-fragment":    { name: "เศษเกราะวงแหวน", cat: "etc", price: 20, desc: "เศษเกราะรูปวงแหวน", img: loot("ring-fragment") },
@@ -176,6 +176,8 @@ const db = {
   "glass-sliver":     { name: "เสี้ยนแก้วไดอะตอม", cat: "etc", price: 80, desc: "เสี้ยนแก้วใสจากไดอะตอม", img: loot("glass-sliver") },
   "orbit-key":        { name: "กุญแจวงโคจร", cat: "artifact", price: 5000, desc: "อาร์ติแฟกต์ลึกลับ", img: loot("orbit-key") },
   "star-cube":        { name: "ลูกบาศก์ดารา", cat: "artifact", price: 5000, desc: "อาร์ติแฟกต์ลึกลับ", img: loot("star-cube") },
+  "quest-letter":     { name: "จดหมายของ Iona", cat: "quest", price: 0, glyph: "✉", desc: "ไอเท็มเควสต์ (ตัวอย่าง) ทิ้งไม่ได้", noDrop: true },
+  "quest-core":       { name: "แกนพลังงานเสีย", cat: "quest", price: 0, glyph: "◈", desc: "ไอเท็มเควสต์ (ตัวอย่าง) ทิ้งไม่ได้", noDrop: true },
   "sword-lv10-t1":    { name: "ดาบมือเดียว Lv.10", cat: "equipment", slot: "อาวุธ", price: 1200, tier: 1, glyph: "🗡", desc: "ATK +6 · Fighter · Base Lv.10" },
   "sword-lv10-t3":    { name: "ดาบมือเดียว Lv.10", cat: "equipment", slot: "อาวุธ", price: 1200, tier: 3, glyph: "🗡", desc: "ATK +8 · Fighter · Base Lv.10" },
   "shield-lv10-t2":   { name: "โล่ Lv.10", cat: "equipment", slot: "โล่", price: 900, tier: 2, glyph: "⬡", desc: "DEF +5 · Fighter · Base Lv.10" },
@@ -183,33 +185,29 @@ const db = {
   "armor-lv25-t5":    { name: "เกราะ Lv.25", cat: "equipment", slot: "เกราะ", price: 2500, tier: 5, glyph: "▣", desc: "DEF +12 · Fighter · Base Lv.25" },
   "boots-lv10-t1":    { name: "รองเท้า Lv.10", cat: "equipment", slot: "รองเท้า", price: 600, tier: 1, glyph: "∷", desc: "DEF +2 · Fighter · Base Lv.10" },
 };
-const cap = { value: 100, max: 200 };
-// The bag: a fixed array of `cap.value` slots; each holds null or { id, qty }.
-let bag = Array(cap.value).fill(null);
-[["galaxy-vial", 37], ["jelly-thread", 512], ["spore-cap", 88], ["sword-lv10-t3", 1], ["ring-fragment", 19],
+const cats = ["usable", "equipment", "artifact", "etc", "quest"];
+let capacity = 100;
+// Each tab keeps its own slot order; the slot count (used/capacity) is shared by all tabs.
+// A slot holds null or { id, qty, worn }. Worn equipment stays in the bag and counts as a slot.
+const bags = Object.fromEntries(cats.map(c => [c, []]));
+let nextUid = 1;
+[["galaxy-vial", 37], ["coil-sprout", 5], ["jelly-thread", 512], ["spore-cap", 88], ["sword-lv10-t3", 1], ["ring-fragment", 19],
  ["crag-claw", 4], ["orbit-key", 1], ["shield-lv10-t2", 1], ["drift-membrane", 230], ["crag-shell", 2],
  ["helm-lv10-t4", 1], ["glass-sliver", 7], ["star-cube", 1], ["armor-lv25-t5", 1], ["sword-lv10-t1", 1],
- ["boots-lv10-t1", 1]].forEach(([id, qty], i) => bag[i * 2] = { id, qty });
-const worn = {}; // slot label -> id
-let tab = "all", page = 0, selected = -1;
+ ["boots-lv10-t1", 1], ["quest-letter", 1], ["quest-core", 3]].forEach(([id, qty]) => {
+  const b = bags[db[id].cat]; b[b.length + (b.length % 3 === 2 ? 1 : 0)] = { id, qty, uid: nextUid++ };
+});
+let tab = "usable", page = 0, selected = -1;
 
 const $ = id => document.getElementById(id);
 const grid = $("grid");
-const used = () => bag.filter(Boolean).length;
-
-// In "all" each bag index is shown in place; in a category tab the matching items are listed compactly.
-function view() {
-  if (tab === "all") return bag.map((s, i) => ({ s, i }));
-  return bag.map((s, i) => ({ s, i })).filter(e => e.s && db[e.s.id].cat === tab);
-}
-function pages() {
-  if (tab === "all") return Math.ceil(cap.value / PAGE);
-  return Math.max(1, Math.ceil(view().length / PAGE));
-}
+const bag = () => bags[tab];
+const used = () => cats.reduce((n, c) => n + bags[c].filter(Boolean).length, 0);
+const pages = () => Math.ceil(capacity / PAGE);
 
 function itemEl(s) {
   const d = db[s.id], el = document.createElement("div");
-  el.className = "item";
+  el.className = "item" + (s.worn ? " worn" : "");
   if (d.img) { const img = new Image(); img.src = d.img; img.alt = ""; el.append(img); }
   else { const g = document.createElement("span"); g.className = "glyph"; g.textContent = d.glyph; el.append(g); }
   if (d.tier) { el.dataset.tier = d.tier; el.style.setProperty("--tc", tierColor(d.tier)); const st = document.createElement("span"); st.className = "star"; st.style.color = tierColor(d.tier); st.textContent = "★" + d.tier; el.append(st); }
@@ -218,48 +216,44 @@ function itemEl(s) {
 }
 
 function render() {
-  const v = view(), total = pages();
-  page = Math.min(page, total - 1);
+  page = Math.min(page, pages() - 1);
   grid.textContent = "";
+  const b = bag();
   for (let k = 0; k < PAGE; k++) {
     const n = page * PAGE + k, slot = document.createElement("div");
     slot.className = "slot";
-    if (tab === "all") {
-      if (n >= cap.value) { slot.classList.add("locked"); slot.title = "ซื้อช่องเพิ่มเพื่อปลดล็อก"; grid.append(slot); continue; }
-      slot.dataset.index = n;
-      const s = bag[n];
-      if (s) slot.append(itemEl(s));
-    } else if (v[n]) {
-      slot.dataset.index = v[n].i;
-      slot.append(itemEl(v[n].s));
-    }
-    if (+slot.dataset.index === selected && slot.dataset.index) slot.classList.add("selected");
+    if (n >= capacity) { slot.classList.add("locked"); grid.append(slot); continue; }
+    slot.dataset.index = n;
+    if (b[n]) slot.append(itemEl(b[n]));
+    if (n === selected) slot.classList.add("selected");
     grid.append(slot);
   }
-  $("used").textContent = used(); $("cap").textContent = cap.value;
-  $("page-label").textContent = `${page + 1}/${total}`;
-  $("prev").disabled = page === 0; $("next").disabled = page >= total - 1;
-  $("dots").innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i === page ? "on" : ""}"></i>`).join("");
-  $("buy").disabled = cap.value >= cap.max;
+  $("used").textContent = used(); $("cap").textContent = capacity;
+  $("page-label").textContent = `${page + 1}/${pages()}`;
+  $("prev").disabled = page === 0; $("next").disabled = page >= pages() - 1;
+  $("buy").disabled = capacity >= MAX_SLOTS;
 }
 
 // Stand-in for the game's existing Character card: same 14 slots in the same places (the real one is used in the game).
 const charLayout = [["ศีรษะ",1,1],["เหนือลำตัว",1,2],["ออร่า",1,3],["ตกแต่งใบหน้า",1,4],
   ["สร้อยคอ",2,1],["อาวุธ",3,1],["กางเกง",4,1],["เกราะ",2,4],["โล่",3,4],["รองเท้า",4,4],
   ["แหวนซ้าย",5,1],["แหวนขวา",5,2],["กำไลซ้าย",5,3],["กำไลขวา",5,4]];
+const wornIn = label => bags.equipment.find(s => s?.worn && db[s.id].slot === label);
 function renderEquip() {
   const g = $("equip-grid"); g.textContent = "";
   const pic = document.createElement("div"); pic.className = "portrait"; pic.textContent = "🧍"; g.append(pic);
   charLayout.forEach(([label, r, c]) => {
     const s = document.createElement("div"); s.className = "slot"; s.dataset.equip = label;
     s.style.gridRow = r; s.style.gridColumn = c;
-    if (worn[label]) s.append(itemEl({ id: worn[label], qty: 1 }));
+    const w = wornIn(label);
+    if (w) { const el = itemEl({ ...w, worn: false }); el.dataset.uid = w.uid; s.append(el); }
     const l = document.createElement("span"); l.className = "lbl"; l.textContent = label; s.append(l);
     g.append(s);
   });
 }
 
 function toast(text) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
   const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.append(t);
   setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 1600);
 }
@@ -269,13 +263,13 @@ let popup = null;
 function closePopups() { popup?.remove(); popup = null; }
 function showInfo(i, x, y) {
   closePopups(); selected = i; render();
-  const s = bag[i], d = db[s.id], el = document.createElement("div");
+  const s = bag()[i], d = db[s.id], el = document.createElement("div");
   el.className = "info";
-  const qty = d.cat === "equipment" ? "" : ` · มี ${s.qty.toLocaleString()} ชิ้น`;
+  const qty = d.cat === "equipment" ? (s.worn ? " · สวมอยู่" : "") : ` · มี ${s.qty.toLocaleString()} ชิ้น`;
   const rar = d.tier ? ` · <span style="color:${tierColor(d.tier)}">★${d.tier}</span>` : "";
-  el.innerHTML = `<h3>${d.name}${rar}</h3><div class="sub">${{ usable: "ใช้งาน", equipment: "อุปกรณ์ · " + d.slot, artifact: "อาร์ติแฟกต์", etc: "วัตถุดิบ" }[d.cat]}${qty}</div>
-    <div>${d.desc}</div><div class="sub">ราคา NPC ${d.price.toLocaleString()} Byte</div>
-    <div class="hint">${d.cat === "usable" ? "ดับเบิลคลิก/จิ้มค้าง เพื่อใช้" : d.cat === "equipment" ? "ดับเบิลคลิก/จิ้มค้าง เพื่อสวม" : ""}</div>`;
+  const hint = d.cat === "usable" ? "ดับเบิลคลิก/จิ้มค้าง เพื่อใช้" : d.cat === "equipment" ? `ดับเบิลคลิก/จิ้มค้าง เพื่อ${s.worn ? "ถอด" : "สวม"}` : "";
+  el.innerHTML = `<h3>${d.name}${rar}</h3><div class="sub">${{ usable: "Usable", equipment: "Equipment · " + d.slot, artifact: "Artifact", etc: "Etc", quest: "Quest Item" }[d.cat]}${qty}</div>
+    <div>${d.desc}</div>${d.price ? `<div class="sub">ราคา NPC ${d.price.toLocaleString()} Byte</div>` : ""}<div class="hint">${hint}</div>`;
   document.body.append(el);
   const r = el.getBoundingClientRect();
   el.style.left = Math.min(x + 14, innerWidth - r.width - 8) + "px";
@@ -284,33 +278,33 @@ function showInfo(i, x, y) {
 }
 function useItem(i) {
   closePopups();
-  const s = bag[i]; if (!s) return; const d = db[s.id];
-  if (d.cat === "usable") { s.qty--; if (!s.qty) bag[i] = null; toast(`ใช้ ${d.name} (เหลือ ${s.qty})`); }
-  else if (d.cat === "equipment") equip(i);
+  const s = bag()[i]; if (!s) return; const d = db[s.id];
+  if (d.cat === "usable") { s.qty--; if (!s.qty) bag()[i] = null; toast(`ใช้ ${d.name} (เหลือ ${s.qty})`); }
+  else if (d.cat === "equipment") s.worn ? unequip(s) : equip(s);
   else toast(`${d.name} ใช้งานโดยตรงไม่ได้`);
   render();
 }
-function equip(i) {
-  const s = bag[i], d = db[s.id];
-  const prev = worn[d.slot];
-  worn[d.slot] = s.id;
-  bag[i] = prev ? { id: prev, qty: 1 } : null; // the item that was worn swaps back into this bag slot
+function equip(s) {
+  const d = db[s.id], prev = wornIn(d.slot);
+  if (prev) prev.worn = false;
+  s.worn = true;
   toast(`สวม ${d.name} ★${d.tier}`);
   renderEquip(); render();
 }
+function unequip(s) { s.worn = false; toast(`ถอด ${db[s.id].name}`); renderEquip(); render(); }
 function showContext(i, x, y) {
   closePopups(); selected = i; render();
-  const d = db[bag[i].id], el = document.createElement("div");
+  const s = bag()[i], d = db[s.id], el = document.createElement("div");
   el.className = "ctx";
-  const main = d.cat === "equipment" ? "สวมใส่" : d.cat === "usable" ? "ใช้" : null;
+  const main = d.cat === "equipment" ? (s.worn ? "ถอด" : "สวมใส่") : d.cat === "usable" ? "ใช้" : null;
   el.innerHTML = `<small>${d.name}</small>
     ${main ? `<button data-act="use">${main}</button>` : ""}
     <button data-act="info">ดูรายละเอียด</button>
     <button data-act="hotkey" ${d.cat === "usable" ? "" : "disabled"}>ตั้งเป็น Hotkey</button>
-    <button data-act="split" ${bag[i].qty > 1 ? "" : "disabled"}>แยกกอง</button>
+    <button data-act="split" ${s.qty > 1 ? "" : "disabled"}>แยกกอง</button>
     <button data-act="lock">ล็อกไอเท็ม</button>
     <button data-act="link">แปะลงแชต</button>
-    <button data-act="drop">ทิ้ง</button>`;
+    <button data-act="drop" ${d.noDrop ? "disabled" : ""}>ทิ้ง</button>`;
   el.style.left = x + "px"; el.style.top = y + "px";
   document.body.append(el); popup = el;
   el.addEventListener("click", e => {
@@ -322,20 +316,22 @@ function showContext(i, x, y) {
   });
 }
 
-/* ---------- drop ---------- */
+/* ---------- drop on the ground: always warn; stacks ask how many ---------- */
 function askDrop(i) {
   closePopups();
-  const s = bag[i], d = db[s.id];
-  if (s.qty <= 1) { bag[i] = null; toast(`ทิ้ง ${d.name} ลงพื้น`); render(); return; }
+  const b = bag(), s = b[i], d = db[s.id];
+  if (d.noDrop) { toast("ไอเท็มเควสต์ทิ้งไม่ได้"); return; }
+  if (s.worn) { toast("ถอดอุปกรณ์ก่อนทิ้ง"); return; }
   const dlg = $("drop-dialog"), r = $("drop-range"), n = $("drop-num");
-  $("drop-title").textContent = `ทิ้ง ${d.name} กี่ชิ้น? (มี ${s.qty})`;
+  $("drop-title").textContent = s.qty > 1 ? `ทิ้ง ${d.name} กี่ชิ้น? (มี ${s.qty})` : `ทิ้ง ${d.name} ใช่ไหม?`;
+  $("drop-qty").hidden = s.qty <= 1;
   r.max = n.max = s.qty; r.value = n.value = s.qty;
   r.oninput = () => n.value = r.value; n.oninput = () => r.value = n.value;
   dlg.onclose = () => {
     if (dlg.returnValue !== "ok") return;
     const k = Math.max(1, Math.min(s.qty, Math.floor(+n.value || 0)));
-    s.qty -= k; if (!s.qty) bag[i] = null;
-    toast(`ทิ้ง ${d.name} ×${k} ลงพื้น`); render();
+    s.qty -= k; if (!s.qty) b[i] = null;
+    toast(`ทิ้ง ${d.name} ×${k} ลงพื้น (ไม่มีเสาแสง ใครก็เก็บได้)`); render();
   };
   dlg.showModal();
 }
@@ -344,28 +340,39 @@ function askDrop(i) {
 let press = null, ghost = null, lastTap = { i: -1, t: 0 }, flipTimer = 0;
 grid.addEventListener("contextmenu", e => {
   const slot = e.target.closest(".slot[data-index]");
-  if (slot && bag[slot.dataset.index]) { e.preventDefault(); showContext(+slot.dataset.index, e.clientX, e.clientY); }
+  if (slot && bag()[slot.dataset.index]) { e.preventDefault(); showContext(+slot.dataset.index, e.clientX, e.clientY); }
 });
-grid.addEventListener("pointerdown", e => {
+// Any press outside an open context menu closes the info box or the menu.
+addEventListener("pointerdown", e => {
+  if (popup && !(popup.classList.contains("ctx") && popup.contains(e.target))) closePopups();
+  if (!e.target.closest(".slot[data-index]") && selected >= 0 && !e.target.closest(".ctx, dialog")) { selected = -1; render(); }
+}, true);
+function startPress(e, from) {
   if (e.button !== 0) return;
+  press = { ...from, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", drag: false };
+  if (from.i !== undefined && press.touch)
+    press.long = setTimeout(() => { if (press && !press.drag) { press.used = true; useItem(from.i); } }, 500);
+}
+grid.addEventListener("pointerdown", e => {
   const slot = e.target.closest(".slot[data-index]");
-  if (!slot || !bag[slot.dataset.index]) return;
-  const i = +slot.dataset.index;
-  press = { i, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", drag: false,
-    long: e.pointerType !== "mouse" ? setTimeout(() => { if (press && !press.drag) { press.used = true; useItem(i); } }, 500) : 0 };
+  if (slot && bag()[slot.dataset.index]) startPress(e, { i: +slot.dataset.index, item: bag()[slot.dataset.index] });
+});
+$("equip-grid").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".item[data-uid]");
+  if (el) startPress(e, { item: bags.equipment.find(s => s?.uid === +el.dataset.uid), fromCard: true });
 });
 addEventListener("pointermove", e => {
   if (!press) return;
   if (!press.drag && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) {
     press.drag = true; clearTimeout(press.long); closePopups();
-    ghost = itemEl(bag[press.i]); ghost.classList.add("ghost"); document.body.append(ghost);
+    ghost = itemEl({ ...press.item, worn: false }); ghost.classList.add("ghost"); document.body.append(ghost);
   }
   if (!press.drag) return;
   ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
   document.querySelectorAll(".over").forEach(n => n.classList.remove("over"));
   const under = document.elementFromPoint(e.clientX, e.clientY);
   under?.closest(".slot")?.classList.add("over");
-  $("character").classList.toggle("drop-hover", !!under?.closest("#character"));
+  $("character").classList.toggle("drop-hover", !press.fromCard && !!under?.closest("#character"));
   // Holding the item near the left/right edge of the grid flips the page.
   const g = grid.getBoundingClientRect(), edge = e.clientY > g.top && e.clientY < g.bottom &&
     (e.clientX < g.left + 8 ? -1 : e.clientX > g.right - 8 ? 1 : 0);
@@ -379,6 +386,7 @@ addEventListener("pointerup", e => {
   $("character").classList.remove("drop-hover");
   if (!p.drag) {
     if (p.used) return;
+    if (p.fromCard) { const i = bags.equipment.indexOf(p.item); tab = "equipment"; syncTabs(); page = Math.floor(i / PAGE); showInfo(i, e.clientX, e.clientY); return; }
     const now = performance.now();
     if (!p.touch && lastTap.i === p.i && now - lastTap.t < 300) { lastTap.i = -1; useItem(p.i); return; }
     lastTap = { i: p.i, t: now };
@@ -387,50 +395,48 @@ addEventListener("pointerup", e => {
   }
   ghost.remove(); ghost = null;
   const under = document.elementFromPoint(e.clientX, e.clientY);
-  const target = under?.closest(".slot[data-index]");
+  if (p.fromCard) { // dragged off the Character card: take it off (it stays in the bag)
+    if (!under?.closest("#character")) unequip(p.item);
+    return;
+  }
+  const b = bag(), target = under?.closest(".slot[data-index]");
   if (target) { // move / swap / merge
     const j = +target.dataset.index; if (j === p.i) return;
-    const a = bag[p.i], b = bag[j];
-    if (b && a.id === b.id && db[a.id].cat !== "equipment") { b.qty += a.qty; bag[p.i] = null; }
-    else { bag[j] = a; bag[p.i] = b; }
+    const a = b[p.i], c = b[j];
+    if (c && a.id === c.id && db[a.id].cat !== "equipment") { c.qty += a.qty; b[p.i] = null; }
+    else { b[j] = a; b[p.i] = c; }
     selected = j; render(); return;
   }
   if (under?.closest("#character")) {
-    if (db[bag[p.i].id].cat === "equipment") equip(p.i);
+    if (db[p.item.id].cat === "equipment") equip(p.item);
     else toast("สวมได้เฉพาะอุปกรณ์");
     return;
   }
   if (under?.closest("#inventory")) return; // dropped on the window frame: nothing happens
   askDrop(p.i);
 });
-addEventListener("pointerdown", e => { if (popup && !popup.contains(e.target) && !e.target.closest(".slot")) closePopups(); }, true);
 
 /* ---------- toolbar ---------- */
-const catOrder = { usable: 0, equipment: 1, artifact: 2, etc: 3 };
+// Name A→Z, then the highest price first; equipment then puts the highest ★ first.
 $("sort").onclick = () => {
-  const items = bag.filter(Boolean);
+  const items = bag().filter(Boolean);
   items.sort((a, b) => {
     const x = db[a.id], y = db[b.id];
-    return catOrder[x.cat] - catOrder[y.cat]
-      || x.name.localeCompare(y.name, "th")
-      || x.price - y.price
-      || (x.cat === "equipment" ? (y.tier - x.tier) : 0);
+    return x.name.localeCompare(y.name, "th") || y.price - x.price || ((y.tier ?? 0) - (x.tier ?? 0));
   });
-  bag = Array(cap.value).fill(null); items.forEach((s, i) => bag[i] = s);
-  page = 0; selected = -1; render(); toast("จัดเรียงแล้ว: ชื่อ > ราคา (อุปกรณ์ > ความหายาก)");
+  bags[tab] = items; page = 0; selected = -1; render(); toast("จัดเรียงแล้ว: ชื่อ > ราคามากก่อน" + (tab === "equipment" ? " > ★ มากก่อน" : ""));
 };
 $("buy").onclick = () => {
   const dlg = $("buy-dialog");
-  dlg.onclose = () => { if (dlg.returnValue === "ok") { cap.value = Math.min(cap.max, cap.value + PAGE); bag.length = cap.value; bag = Array.from(bag, s => s ?? null); render(); toast(`ขยายกระเป๋าเป็น ${cap.value} ช่อง`); } };
+  dlg.onclose = () => { if (dlg.returnValue === "ok") { capacity = Math.min(MAX_SLOTS, capacity + PAGE); render(); toast(`ขยายกระเป๋าเป็น ${capacity} ช่อง`); } };
   dlg.showModal();
 };
 $("prev").onclick = () => { page--; render(); };
 $("next").onclick = () => { page++; render(); };
+function syncTabs() { $("tabs").querySelectorAll("button").forEach(n => n.setAttribute("aria-pressed", n.dataset.tab === tab)); }
 $("tabs").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  tab = b.dataset.tab; page = 0; selected = -1;
-  $("tabs").querySelectorAll("button").forEach(n => n.setAttribute("aria-pressed", n === b));
-  render();
+  tab = b.dataset.tab; page = 0; selected = -1; syncTabs(); render();
 };
 $("open-inv").onclick = () => { $("inventory").hidden = !$("inventory").hidden; };
 $("close-inv").onclick = () => { $("inventory").hidden = true; closePopups(); };
