@@ -238,10 +238,10 @@ function newProgress() {
   return {
     progressionVersion,
     map: town.id, x: town.spawn.x, y: town.spawn.y, direction: avatarFacing.right,
-    baseLevel: 1, jobLevel: 1, baseExp: 0, jobExp: 0, hp: 100, sp: maxSpFor(stats),
+    baseLevel: 1, jobLevel: 1, baseExp: 0, jobExp: 0, hp: 100, sp: maxSpFor({ stats }),
     job: "beginner", weapon: "dagger", offhand: "",
     equipment: equipmentDefaultLoadout("beginner"),
-    stats, beginnerSkillPoints: 0,
+    stats, beginnerSkillPoints: 0, beginnerSkills: {}, firstAidReadyAt: 0,
     byte: 0, token: 0, kills: 0, hotbar: {}, bag: emptyBag(), bagSlots: bagStartSlots,
   };
 }
@@ -282,12 +282,14 @@ function readProgress(id) {
   normalizeExperience(defaults, "jobLevel", "jobExp", jobExperienceFor(defaults.job), oldJobRequirement);
   defaults.progressionVersion = progressionVersion;
   defaults.stats = restoreStats(stored.stats, defaults.baseLevel);
-  const maxSp = maxSpFor(defaults.stats);
-  defaults.sp = Number.isFinite(stored.sp) && stored.sp >= 0 ? Math.min(maxSp, Math.floor(stored.sp)) : maxSp;
   defaults.beginnerSkillPoints = defaults.job === "beginner" ? 0
     : Number.isFinite(stored.beginnerSkillPoints)
       ? Math.min(beginnerJobExperience.length, Math.max(0, Math.floor(stored.beginnerSkillPoints)))
       : beginnerJobExperience.length;
+  defaults.beginnerSkills = restoreBeginnerSkills(defaults, stored.beginnerSkills);
+  defaults.firstAidReadyAt = Math.min(defaults.firstAidReadyAt, Date.now() + beginnerSkills.firstAid.cooldown);
+  const maxSp = maxSpFor(defaults);
+  defaults.sp = Number.isFinite(stored.sp) && stored.sp >= 0 ? Math.min(maxSp, Math.floor(stored.sp)) : maxSp;
   // Rebase old saves so players keep their position in the original area.
   if (defaults.map === field.id && Number.isFinite(stored.x) && stored.x >= 0) {
     const layoutVersion = stored.fieldLayoutVersion ?? 1;

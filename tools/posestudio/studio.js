@@ -100,6 +100,7 @@ function installMotionProjects(){
     const entry={id:entryId,projectId:rigId?starterProject.id:existing?.projectId??next.projects[0].id,name:entryName,thumbnail,time:preview.time,pose:{
       ...neutral(),
       ...(rigId?{rigId}:{}),
+      ...(masterRigFor(rigId)?.defaultWeaponHidden?{weaponHidden:true}:{}),
       ...(loop?{loop:true}:{}),
       ...(existing?.pose.projectState?{projectState:existing.pose.projectState}:{}),
       ...(bridgeOverrides?{bridgeOverrides:copy(bridgeOverrides)}:{}),
@@ -111,7 +112,7 @@ function installMotionProjects(){
     else next.entries.push(entry);
     changed=true;
   }
-  if(installMasterHairWorks(next,installed,masters))changed=true;
+  if(installMasterHairWorks(next,installed,masters.filter(project=>!masterRigFor(project.rigId)?.defaultWeaponHidden)))changed=true;
   if(!changed)return;
   next.installedPresets=[...installed];
   try{writeCollection(next);}

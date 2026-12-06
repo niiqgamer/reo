@@ -15,7 +15,7 @@ Base EXP ใช้ตาราง Normal ของ iRO Renewal ทุกสา�
 
 เริ่ม Base Lv. 1 ด้วยแต้มสเตตัส 48 แต้มและ STR, AGI, VIT, INT, DEX, LUK ที่ 1 ทุกค่า จากเลเวล X ไป X+1 ได้ `floor(X / 5) + 3` แต้ม เพิ่มค่าสเตตัสจาก Y ไป Y+1 ใช้ `floor((Y - 1) / 10) + 2` แต้ม และแต่ละค่าอัปได้ถึง 99 หน้า Status ให้ลองจัดแต้มและดูค่าต่อสู้ก่อนยืนยัน เกมคำนวณแต้มของเซฟเดิมจาก Base Level ที่บันทึกไว้ [กติกาสเตตัส iRO](https://irowiki.org/wiki/Stats#Leveling_Up)
 
-การขึ้น Base Level หรือ Job Level ฟื้น HP และ SP เต็มทันที Base Level Up มีเอฟเฟกต์สีทองและแสดงแต้มสเตตัสที่ได้รับ ส่วน Job Level Up ได้ 1 Skill Point ต่อเลเวลและมีเอฟเฟกต์สีฟ้าม่วง ถ้าขึ้นพร้อมกันจะแสดง Base ก่อน Job แต้ม Beginner เก็บแยกหลังเปลี่ยนอาชีพ แต้มของอาชีพใหม่เริ่มที่ 0 และเพิ่มตาม Job Level ระบบเรียนสกิลยังเป็นงานถัดไป
+การขึ้น Base Level หรือ Job Level ฟื้น HP และ SP เต็มทันที Base Level Up มีเอฟเฟกต์สีทองและแสดงแต้มสเตตัสที่ได้รับ ส่วน Job Level Up ได้ 1 Skill Point ต่อเลเวลและมีเอฟเฟกต์สีฟ้าม่วง ถ้าขึ้นพร้อมกันจะแสดง Base ก่อน Job ใช้แต้ม Beginner ใน [Beginner Skill Tree](skills.md#beginner-skill-tree) ได้ถึง 9 แต้ม แต้มที่เหลือและสกิลที่เรียนเก็บแยกหลังเปลี่ยนอาชีพ แต้มของอาชีพใหม่เริ่มที่ 0 และเพิ่มตาม Job Level
 
 - ตารางและการปรับเลเวลอยู่ที่ [progression.js](../dist/progression.js) การให้รางวัลและแสดงแถบอยู่ใน `awardCombat` และ `paintProgress` ใน [combat.js](../dist/combat.js)
 - `readProgress` ใน [profile.js](../dist/profile.js) ทำให้เลเวลเซฟเดิมอยู่ในเพดานของสาย และเทียบสัดส่วน EXP ค้างเมื่ออ่านเซฟรุ่นเก่า

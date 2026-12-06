@@ -9,16 +9,11 @@ const jobCombat = {
   supporter: { type: "magic", range: 5, damage: 9 },
 };
 const starterDaggerThrustImpact = 240;
-const starterDaggerThrustClipImpacts = [380];
-const beginnerComboLength = 1350;
-const beginnerComboImpacts = [290,630,910];
-const beginnerComboClipImpacts = [380,840,1210];
-const beginnerComboShares = [.30,.60,1];
-let starterComboTarget = null;
+const starterDaggerThrustClipImpact = 380;
 const monsterCombat = {
-  melee: { range: 2, sight: 3 },
-  ranged: { range: 9, sight: 9 },
-  magic: { range: 7, sight: 7 },
+  melee: { range: 1, sight: 3 },
+  ranged: { range: 7, sight: 9 },
+  magic: { range: 5, sight: 7 },
 };
 const monsterMotion = {
   "web-jelly": { stride: .74, lift: 6, stretch: .13, lean: .025 },
@@ -141,7 +136,16 @@ function resetMonsters() {
 }
 
 function maximumHp() {
-  return maximumHpFor(progress.baseLevel, progress.stats);
+  return maximumHpFor(progress);
+}
+
+function paintResources() {
+  for (const [key, current, max] of [["hp", progress.hp, maximumHp()], ["sp", progress.sp, maxSpFor(progress)]]) {
+    document.getElementById("profile-" + key).textContent = current + " / " + max;
+    const label = document.getElementById("hud-" + key);
+    label.textContent = combatNumberFormat.format(current) + " / " + combatNumberFormat.format(max);
+    label.parentElement.style.setProperty("--filled", Math.min(100, Math.max(0, current / max * 100)) + "%");
+  }
 }
 
 function paintProgress() {
@@ -160,19 +164,16 @@ function paintProgress() {
   put("status-job", strings[progress.job]);
   put("status-base", progress.baseLevel);
   put("status-job-level", progress.jobLevel);
-  put("status-defense", equipmentStatsFor(progress.equipment).defense);
-  put("profile-hp", progress.hp + " / " + maximumHp());
-  put("profile-sp", progress.sp + " / " + maxSpFor(progress.stats));
+  const { defense, magicDefense } = defensesFor(progress);
+  put("status-defense", formatDefense(defense));
+  put("status-magic-defense", formatDefense(magicDefense));
+  paintResources();
   put("status-skill-points", skillPointsFor(progress));
-  put("status-beginner-points", progress.beginnerSkillPoints);
+  put("status-beginner-points", availableBeginnerSkillPoints(progress));
   document.querySelector("#status-beginner-points-label").hidden = progress.job === "beginner";
   document.querySelector("#status-beginner-points").hidden = progress.job === "beginner";
   if (!document.querySelector("#status").hidden) paintStatPanel();
-  for (const [key, current, max] of [["hp", progress.hp, maximumHp()], ["sp", progress.sp, maxSpFor(progress.stats)]]) {
-    const label = document.getElementById("hud-" + key);
-    label.textContent = combatNumberFormat.format(current) + " / " + combatNumberFormat.format(max);
-    label.parentElement.style.setProperty("--filled", Math.min(100, Math.max(0, current / max * 100)) + "%");
-  }
+  if (!skillsPanel.hidden) paintSkillTree();
   put("byte-balance", progress.byte);
   put("token-balance", progress.token);
   put("shop-balance", progress.token);
@@ -231,7 +232,7 @@ function awardCombat(monster) {
   if (baseGained || jobGained) {
     playSfx(baseGained ? "base-level" : "job-level");
     progress.hp = maximumHp();
-    progress.sp = maxSpFor(progress.stats);
+    progress.sp = maxSpFor(progress);
   }
   if (baseGained) {
     const points = statBudget(progress.baseLevel) - statBudget(oldBase);
@@ -378,7 +379,6 @@ function chooseMonster(monster) {
 function clearCombatTarget() {
   attackTarget = null;
   playerStrike = null;
-  starterComboTarget = null;
 }
 
 function setAutoActive(enabled) {
@@ -416,9 +416,9 @@ function tileDistance(from, to) {
   return Math.max(Math.abs(Math.floor(from.x) - Math.floor(to.x)), Math.abs(Math.floor(from.y) - Math.floor(to.y)));
 }
 
-function canStrike(from, to, range) {
+function canStrike(from, to, range, minRange = 1) {
   const distance = tileDistance(from, to);
-  return distance >= 1 && distance <= range && clearPath(from, to, to === trainingDummy);
+  return distance >= minRange && distance <= range && clearPath(from, to, to === trainingDummy);
 }
 
 function canPlayerStrike(from, target, {type, range}) {
@@ -527,7 +527,7 @@ function clearCombatEffects() {
   }
 }
 
-function applyCombatDamage(target, amount, color, source = null, critical = "") {
+function applyCombatDamage(target, amount, color, source = null, critical = "", type) {
   if (source) {
     statusesFor(target).delete("petrify");
     addCombatImpact(target, source, color, critical);
@@ -536,7 +536,8 @@ function applyCombatDamage(target, amount, color, source = null, critical = "") 
     playSfx("hurt");
   }
   if (target === player) {
-    const defense = equipmentStatsFor(progress.equipment).defense;
+    const stats = defensesFor(progress);
+    const defense = type === "magic" ? stats.magicDefense : stats.defense;
     const mitigation = Math.min(.65, defense / (defense + 40));
     amount = Math.max(1, Math.round(amount * (1 - mitigation)));
   }
@@ -736,12 +737,13 @@ function updateMonster(monster, delta) {
 
   if (!immobile && monster.kind.runAway && monster.hp < monster.maxHp * .5 && fleeMonster(monster, home, delta)) return true;
 
-  if (!canStrike(monster, player, range)) {
+  const inRange = point => canStrike(point, player, range, 0);
+  if (!inRange(monster)) {
     monster.strikeAt = 0;
     if (immobile) return true;
     if (frameTime >= monster.nextRoute) {
       monster.nextRoute = frameTime + 400;
-      monster.chaseRoute = findRoute(player, monster, point => canStrike(point, player, range));
+      monster.chaseRoute = findRoute(player, monster, inRange);
     }
     moveMonster(monster, delta);
     return true;
@@ -770,13 +772,13 @@ function updateMonster(monster, delta) {
   }
   const curse = hasCombatStatus(monster, "curse") ? 0.8 : 1;
   const damage = Math.round(monster.kind.damage * curse);
-  if (!applyCombatDamage(player, damage, damageColors[type], monster)) return false;
+  if (!applyCombatDamage(player, damage, damageColors[type], monster, "", type)) return false;
   const status = monster.kind.status;
   if (status && Math.random() < monsterStatusChance(status, monster)) applyCombatStatus(player, status);
   return true;
 }
 
-function resolvePlayerStrike(strike,baseDamage = strike.damage) {
+function resolvePlayerStrike(strike) {
   if (strike.hitChance < 1 && Math.random() >= strike.hitChance) {
     engageMonster(strike.target);
     playSfx("miss");
@@ -787,33 +789,17 @@ function resolvePlayerStrike(strike,baseDamage = strike.damage) {
   const magic = strike.type === "magic";
   const curse = hasCombatStatus(player, "curse") ? .8 : 1;
   const multiplier = critical ? (magic ? 1.6 : 1.5) : 1;
-  const amount = Math.round(baseDamage * multiplier * curse);
-  applyCombatDamage(strike.target, amount, damageColors[strike.type], player, critical ? (magic ? "overload" : "critical") : "");
-}
-
-function beginnerComboHits(baseDamage,speed) {
-  const budget = Math.round(baseDamage*beginnerComboLength/weaponCycle);
-  let previous = 0;
-  return beginnerComboImpacts.map((time,index) => {
-    const cumulative = Math.round(budget*beginnerComboShares[index]);
-    const damage = cumulative-previous;
-    previous = cumulative;
-    return {time:time*speed,damage};
-  });
-}
-
-function updatePlayerCombo(strike,elapsed) {
-  const {target,combo} = strike;
-  if (combatImmobilized(player) || target.hp && !canPlayerStrike(player, target, strike)) {
-    playerStrike = null;
-    return;
+  const amount = Math.round(strike.damage * multiplier * curse);
+  const color = damageColors[strike.type];
+  const criticalLabel = critical ? (magic ? "overload" : "critical") : "";
+  const splash = beginnerSkills.basicBattling.splash[beginnerSkillLevel(progress, "basicBattling")];
+  const nearby = splash ? zoneCombatTargets().filter(target =>
+    target !== strike.target && target.hp > 0 && tileDistance(target, strike.target) <= splash.radius
+  ) : [];
+  applyCombatDamage(strike.target, amount, color, player, criticalLabel);
+  for (const target of nearby) {
+    applyCombatDamage(target, Math.round(amount * splash.ratio), color, player, criticalLabel);
   }
-  while (target.hp && combo.hits[combo.next]?.time <= elapsed) {
-    playSfx("attack-" + strike.type);
-    const hit = combo.hits[combo.next++];
-    resolvePlayerStrike(strike,hit.damage);
-  }
-  if (elapsed >= strike.motion.length) playerStrike = null;
 }
 
 function updateCombat(delta) {
@@ -832,10 +818,6 @@ function updateCombat(delta) {
   if (playerStrike) {
     const strike = playerStrike;
     const elapsed = frameTime - strike.startedAt;
-    if (strike.combo) {
-      updatePlayerCombo(strike,elapsed);
-      return;
-    }
     if (!strike.target.hp) {
       playerStrike = null;
       return;
@@ -891,10 +873,9 @@ function updateCombat(delta) {
   const stats = progress.stats;
   const speed = attackSpeedFactor(stats);
   const starter = wearsStarterDagger(activeCharacter?.look,progress.job,progress.weapon);
-  const combo = starter && starterComboTarget === monster;
   const baseMotion = attackMotions[weapon.motion];
-  const impact = combo ? beginnerComboImpacts[0] : starter ? starterDaggerThrustImpact : baseMotion.impact;
-  const length = combo ? beginnerComboLength : starter ? weaponCycle : baseMotion.length;
+  const impact = starter ? starterDaggerThrustImpact : baseMotion.impact;
+  const length = starter ? weaponCycle : baseMotion.length;
   const motion = { ...baseMotion, impact:impact*speed, length:length*speed };
   const baseDamage = attackDamage(progress.baseLevel, stats, type, damage) + equipmentStatsFor(progress.equipment).attack;
   const flight = weapon.projectile ? Math.round(65 + Math.hypot(dx, dy) * 46) : 0;
@@ -907,9 +888,7 @@ function updateCombat(delta) {
     damage: baseDamage,
     hitChance: attackHitChance(progress.baseLevel, stats, monster), criticalChance: attackCriticalChance(stats),
   };
-  if(combo)playerStrike.combo={hits:beginnerComboHits(baseDamage,speed),next:0};
-  starterComboTarget = starter ? monster : null;
-  nextStrike = frameTime + (combo ? motion.length : weaponCycle*speed);
+  nextStrike = frameTime + weaponCycle * speed;
 }
 
 function drawStrikeEffect(strike) {

@@ -5,6 +5,21 @@ const promotionJobs = Object.keys(jobOutfits).filter(job => job !== "beginner");
 const primaryStats = ["str", "agi", "vit", "int", "dex", "luk"];
 const maxPrimaryStat = 99;
 const startingStatPoints = 48;
+const beginnerSkills = {
+  firstAid: { name: "First Aid", max: 1, heal: 50, sp: 10, cooldown: 5000 },
+  basicBattling: {
+    name: "Basic Battling", max: 5,
+    splash: [
+      null,
+      { ratio: .60, radius: 1 },
+      { ratio: .65, radius: 1 },
+      { ratio: .70, radius: 1 },
+      { ratio: .75, radius: 2 },
+      { ratio: .80, radius: 2 },
+    ],
+  },
+  lifeProtect: { name: "Life Protect", max: 3 },
+};
 
 function defaultStats() {
   return Object.fromEntries(primaryStats.map(stat => [stat, 1]));
@@ -37,7 +52,62 @@ function restoreStats(stored, baseLevel) {
 }
 
 function skillPointsFor(progress) {
-  return progress.jobLevel - 1;
+  return progress.job === "beginner" ? availableBeginnerSkillPoints(progress) : progress.jobLevel - 1;
+}
+
+function beginnerSkillBudget(progress) {
+  return progress.job === "beginner" ? progress.jobLevel - 1 : progress.beginnerSkillPoints;
+}
+
+function beginnerSkillLevel(progress, skill) {
+  return progress.beginnerSkills?.[skill] ?? 0;
+}
+
+function availableBeginnerSkillPoints(progress) {
+  return beginnerSkillBudget(progress) - Object.keys(beginnerSkills)
+    .reduce((spent, skill) => spent + beginnerSkillLevel(progress, skill), 0);
+}
+
+function restoreBeginnerSkills(progress, stored) {
+  let remaining = beginnerSkillBudget(progress);
+  return Object.fromEntries(Object.entries(beginnerSkills).map(([id, skill]) => {
+    const value = stored?.[id];
+    const level = Number.isFinite(value) ? Math.max(0, Math.min(skill.max, remaining, Math.floor(value))) : 0;
+    remaining -= level;
+    return [id, level];
+  }));
+}
+
+function meetsBeginnerSkillRequirements(progress, skill) {
+  return Object.entries(skill.requires ?? {}).every(([id, level]) => beginnerSkillLevel(progress, id) >= level);
+}
+
+function canLearnBeginnerSkill(progress, id) {
+  const skill = Object.hasOwn(beginnerSkills, id) ? beginnerSkills[id] : null;
+  return Boolean(skill && beginnerSkillLevel(progress, id) < skill.max &&
+    availableBeginnerSkillPoints(progress) > 0 && meetsBeginnerSkillRequirements(progress, skill));
+}
+
+function learnBeginnerSkill(progress, id) {
+  if (!canLearnBeginnerSkill(progress, id)) return false;
+  progress.beginnerSkills[id] = beginnerSkillLevel(progress, id) + 1;
+  return true;
+}
+
+function lifeProtectMultiplier(progress) {
+  return 1 + beginnerSkillLevel(progress, "lifeProtect") / 100;
+}
+
+function defensesFor(progress, equipment = equipmentStatsFor(progress.equipment)) {
+  const multiplier = lifeProtectMultiplier(progress);
+  return {
+    defense: equipment.defense * multiplier,
+    magicDefense: (equipment.magicDefense ?? equipment.defense) * multiplier,
+  };
+}
+
+function formatDefense(value) {
+  return Number(value.toFixed(2));
 }
 
 function statBonus(stats, key) {
@@ -89,12 +159,12 @@ function attackCriticalChance(stats) {
   return .08 + statBonus(stats, "luk") * .003;
 }
 
-function maximumHpFor(level, stats) {
-  return Math.round((100 + (level - 1) * 13) * (1 + statBonus(stats, "vit") * .01));
+function maximumHpFor(progress, stats = progress.stats) {
+  return Math.round((100 + (progress.baseLevel - 1) * 13) * (1 + statBonus(stats, "vit") * .01) * lifeProtectMultiplier(progress));
 }
 
-function maxSpFor(stats) {
-  return Math.round(50 * (1 + statBonus(stats, "int") * .01));
+function maxSpFor(progress, stats = progress.stats) {
+  return Math.round(50 * (1 + statBonus(stats, "int") * .01) * lifeProtectMultiplier(progress));
 }
 
 // Each entry is the EXP to advance from its level (level 1 is at index 0).
@@ -161,7 +231,7 @@ function canChooseArchetype(progress) {
 
 function chooseArchetype(progress, job) {
   if (!canChooseArchetype(progress) || !promotionJobs.includes(job)) return false;
-  progress.beginnerSkillPoints = skillPointsFor(progress);
+  progress.beginnerSkillPoints = beginnerSkillBudget(progress);
   progress.job = job;
   progress.jobLevel = 1;
   progress.jobExp = 0;

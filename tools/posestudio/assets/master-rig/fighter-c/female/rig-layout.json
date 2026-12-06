@@ -1,0 +1,83 @@
+{
+  "parts": {
+    "torso": {
+      "file": "02-torso.png",
+      "offset": {
+        "x": 303,
+        "y": 575
+      },
+      "size": {
+        "width": 414,
+        "height": 541
+      },
+      "pivot": {
+        "x": 199,
+        "y": 373
+      }
+    },
+    "right-arm": {
+      "file": "04-right-arm.png",
+      "offset": {
+        "x": 157,
+        "y": 680
+      },
+      "size": {
+        "width": 361,
+        "height": 498
+      },
+      "pivot": {
+        "x": 237,
+        "y": 90
+      }
+    },
+    "left-arm": {
+      "file": "03-left-arm.png",
+      "offset": {
+        "x": 570,
+        "y": 738
+      },
+      "size": {
+        "width": 203,
+        "height": 447
+      },
+      "pivot": {
+        "x": 39,
+        "y": 52
+      }
+    },
+    "right-leg": {
+      "file": "06-right-leg.png",
+      "offset": {
+        "x": 223,
+        "y": 998
+      },
+      "size": {
+        "width": 313,
+        "height": 666
+      },
+      "pivot": {
+        "x": 200,
+        "y": 65
+      }
+    },
+    "left-leg": {
+      "file": "05-left-leg.png",
+      "offset": {
+        "x": 419,
+        "y": 1004
+      },
+      "size": {
+        "width": 340,
+        "height": 642
+      },
+      "pivot": {
+        "x": 141,
+        "y": 52
+      }
+    }
+  },
+  "grip": [
+    214,
+    1124
+  ]
+}

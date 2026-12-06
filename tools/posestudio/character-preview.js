@@ -16,6 +16,8 @@
   const feedback=el('characterPreviewStatus');
   const swordGripPanel=el('previewSwordGrip');
   const shieldGripPanel=el('previewShieldGrip');
+  const swordSize=el('previewSwordSize');
+  const shieldSize=el('previewShieldSize');
   const defaultSwordGrip=[.20,.22];
   const defaultShieldGrip=[.45,.43];
   const swordGrip=[...defaultSwordGrip];
@@ -33,6 +35,7 @@
   let panX=0;
   let panY=0;
   let drag=null;
+  let equipmentScale=[1,1];
   const sword=new Image();
   const fighterSword=new Image();
   const fighterShield=new Image();
@@ -47,7 +50,7 @@
     const tip=masterRigFor(pose.rigId).targets.bladeTip;
     ctx.rotate(Math.atan2((tip.y-piece.py)*piece.h,(tip.x-piece.px)*piece.w));
     const custom=image===fighterSword;
-    const width=custom?132:124;
+    const width=(custom?132:124)*equipmentScale[0];
     const height=width*image.naturalHeight/image.naturalWidth;
     const [gripX,gripY]=custom?swordGrip:[.15,.50];
     // The Lv.10 blade points down-right in its PNG. Align that axis to the rig.
@@ -58,14 +61,14 @@
   function drawShield(ctx){
     // The atlas includes a background. Clip to the existing shield's silhouette.
     ctx.translate(9,11);
-    ctx.scale(.58,.64);
+    ctx.scale(.58*equipmentScale[1],.64*equipmentScale[1]);
     ctx.translate(-775,-518);
     ctx.clip(shieldOutline);
     ctx.drawImage(shieldAtlas,724,473,103,109,724,473,103,109);
   }
 
   function drawFighterShield(ctx){
-    const height=86;
+    const height=86*equipmentScale[1];
     const width=height*fighterShield.naturalWidth/fighterShield.naturalHeight;
     ctx.drawImage(fighterShield,9-width*shieldGrip[0],11-height*shieldGrip[1],width,height);
   }
@@ -144,6 +147,21 @@
     syncInputs();
   }
 
+  function syncEquipmentSize(panel,index){
+    const percent=Math.round(equipmentScale[index]*100);
+    panel.querySelector('input').value=percent;
+    panel.querySelector('output').value=percent+'%';
+  }
+
+  function bindEquipmentSize(panel,index){
+    const input=panel.querySelector('input');
+    input.oninput=()=>{
+      equipmentScale[index]=input.valueAsNumber/100;
+      syncEquipmentSize(panel,index);
+      if(!play.disabled)drawPreview();
+    };
+  }
+
   async function loadPreview(nextTime){
     stopPreview();
     context.clearRect(0,0,canvas.width,canvas.height);
@@ -165,6 +183,8 @@
       weaponChoice.value==='sword'?sword:null;
     const shieldImage=offhandChoice.value==='fighter-shield-lv10'?fighterShield:
       offhandChoice.value==='shield'?shieldAtlas:null;
+    swordSize.hidden=!swordImage;
+    shieldSize.hidden=!shieldImage;
     previewEquipment={
       drawSword:swordImage?(ctx,piece)=>drawSword(ctx,piece,swordImage):null,
       drawShield:shieldImage===fighterShield?drawFighterShield:shieldImage?drawShield:null
@@ -186,9 +206,23 @@
     }
   }
 
+  let equippedRigId;
   function chooseBody(){
     const rigId=bodyChoice.value;
     const rig=masterRigFor(rigId);
+    if(rigId!==equippedRigId){
+      const previousRig=masterRigFor(equippedRigId);
+      if(rig.previewEquipmentScale!==previousRig?.previewEquipmentScale){
+        equipmentScale=rig.previewEquipmentScale?[...rig.previewEquipmentScale]:[1,1];
+        syncEquipmentSize(swordSize,0);
+        syncEquipmentSize(shieldSize,1);
+      }
+      if(rig.previewEquipmentScale&&!previousRig?.previewEquipmentScale){
+        weaponChoice.value='none';
+        offhandChoice.value='none';
+      }else if(rig.defaultWeaponHidden&&weaponChoice.value==='knife')weaponChoice.value='none';
+      equippedRigId=rigId;
+    }
     hairChoice.replaceChildren(new Option('ทรง 1 (Master)',''),...rig.headAssets.map(head=>
       new Option(head.name.split(' · ').at(-1),head.id)));
     const selectedMotion=motionChoice.value;
@@ -220,6 +254,8 @@
   bodyChoice.onchange=chooseBody;
   bindGripControls(swordGripPanel,swordGrip,defaultSwordGrip);
   bindGripControls(shieldGripPanel,shieldGrip,defaultShieldGrip);
+  bindEquipmentSize(swordSize,0);
+  bindEquipmentSize(shieldSize,1);
   motionChoice.onchange=()=>loadPreview(0);
   hairChoice.onchange=weaponChoice.onchange=()=>loadPreview(time);
   offhandChoice.onchange=()=>loadPreview(time);

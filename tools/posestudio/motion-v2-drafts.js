@@ -165,21 +165,22 @@ function masterMotionDrafts(){
     'female-v2':{sit:1368449351,attack:2616968650,'combo-1':4233013207}
   };
   return [...masterRigs].flatMap(([rigId,rig])=>{
-    const legs=[masterLeg(rig,5),masterLeg(rig,6)];
-    const weapon=rig.sprites.find(part=>part.id===weaponPiece.id);
-    const tip=rig.targets.bladeTip;
+    const source=masterRigs.get(rig.motionSource)??rig;
+    const legs=[masterLeg(source,5),masterLeg(source,6)];
+    const weapon=source.sprites.find(part=>part.id===weaponPiece.id);
+    const tip=source.targets.bladeTip;
     const bladeAngle=Math.atan2((tip.y-weapon.py)*weapon.h,(tip.x-weapon.px)*weapon.w)/rad;
     const strikeKeys=timing=>timing.map(([time,form])=>({
       time,parts:strikeMasterPose(masterStrikeForms[form],legs,bladeAngle)
     }));
     return [
       {id:'walk',title:'เดิน',duration:.96,loop:true,keys:sampledMasterMotion(.96,24,phase=>walkMasterPose(phase%1,legs))},
-      {id:'sit',title:'นั่ง',duration:.90,keys:sampledMasterMotion(.90,24,phase=>sitMasterPose(phase,rig,legs))},
+      {id:'sit',title:'นั่ง',duration:.90,keys:sampledMasterMotion(.90,24,phase=>sitMasterPose(phase,source,legs))},
       {id:'pickup',title:'ก้มหยิบ',duration:.30,keys:sampledMasterMotion(.30,12,phase=>pickupMasterPose(phase,legs))},
       {id:'attack',title:'โจมตี',duration:.83,keys:strikeKeys(masterAttackTiming)},
       {id:'combo-1',title:'คอมโบ-1',duration:2,layerDepth:{15:70,4:80},keys:strikeKeys(masterComboTiming)}
     ].map(({id,title,...motion})=>({
-      ...motion,rigId,previousKeysHash:previousKeys[rigId][id],
+      ...motion,rigId,previousKeysHash:previousKeys[rigId]?.[id],
       id:'reo-explorer-'+rigId+'-'+id+'-draft',name:rig.name+' – '+title+' (ดราฟต์)'
     }));
   });

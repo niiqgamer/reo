@@ -26,11 +26,26 @@ const masterRigSettings = {
   }
 };
 
-const masterRigs = typeof masterRigData==='undefined'?new Map():new Map(Object.entries(masterRigSettings).map(([sex, settings]) => {
-  const {drawOrder,parts,headVariants=[]} = masterRigData[sex];
-  const rigId = sex+'-v2';
-  const scale = .25;
+const fighterEquipmentScale = [1.25,1.35];
+const masterArmorVariants = {
+  'orbital-guard':{name:'Orbital Guard'},
+  'fighter-c':{name:'Fighter C',reuseBeginnerMotion:true,previewEquipmentScale:fighterEquipmentScale},
+  'fighter-brass':{name:'Fighter Brass',scale:.44,previewEquipmentScale:fighterEquipmentScale}
+};
+
+function makeMasterRig(sex, armor, variant='orbital-guard') {
+  const settings = masterRigSettings[sex];
+  const {drawOrder,parts:beginnerParts,headVariants=[]} = masterRigData[sex];
+  const rigId = sex+'-v2'+(armor ? '-'+variant : '');
+  const armorSettings = armor ? masterArmorVariants[variant] : {};
+  const name = armor ? armorSettings.name+' / '+(sex==='male' ? 'Male' : 'Female') : settings.name;
+  const parts = {...beginnerParts,...armor?.parts};
+  const scale = armorSettings.scale ?? .25;
   const position = part => [part.offset.x + part.pivot.x, part.offset.y + part.pivot.y];
+  if (armor) {
+    const weapon = parts.weapon;
+    parts.weapon = {...weapon,offset:{x:armor.grip[0]-weapon.pivot.x,y:armor.grip[1]-weapon.pivot.y}};
+  }
   const [rootX,rootY] = position(parts.torso);
   const [armX,armY] = position(parts['right-arm']);
   const sprites = drawOrder.map(name => {
@@ -49,23 +64,37 @@ const masterRigs = typeof masterRigData==='undefined'?new Map():new Map(Object.e
     const {offset,size} = parts[name];
     return {x:(x - offset.x)/size.width,y:(y - offset.y)/size.height};
   }
-  const joints = Object.fromEntries(Object.entries(settings.joints).map(([id, [x,y,slope]]) => {
+  const joints = Object.fromEntries(Object.entries({...settings.joints,...armor?.joints}).map(([id, [x,y,slope]]) => {
     const name = masterJointParts[id];
     const {size} = parts[name];
     return [id,{...relativePoint(name,[x,y]),slope:slope*size.width/size.height,separateWeapon:true}];
   }));
   const floor = Math.max(...['left-leg','right-leg'].map(name => parts[name].offset.y + parts[name].size.height));
-  const headAssets = headVariants.map(({number,src,backSrc,width,pivot,size})=>({
+  const headAssets = (armor?.parts.head ? [] : headVariants).map(({number,src,backSrc,width,pivot,size})=>({
     id:rigId+'-hair-'+number, rigId, slot:1, name:settings.name+' · ทรง '+number,
     src, size:100*width/parts.head.size.width, px:pivot[0]/size[0], py:pivot[1]/size[1],
     ...(backSrc ? {backSrc} : {})
   }));
   return [rigId,{
-    name:settings.name, sprites, joints, floor:(floor-rootY)*scale, images:new Map(),
+    name, sex, defaultWeaponHidden:Boolean(armor),
+    ...(armorSettings.reuseBeginnerMotion ? {motionSource:sex+'-v2'} : {}),
+    previewEquipmentScale:armorSettings.previewEquipmentScale,
+    sprites, joints, floor:(floor-rootY)*scale, images:new Map(),
     headAssets,
     targets:{
-      headTop:{parent:1,...relativePoint('head',settings.headTop)},
-      bladeTip:{parent:weaponPiece.id,...relativePoint('weapon',settings.bladeTip)}
+      headTop:{parent:1,...relativePoint('head',armor?.headTop??settings.headTop)},
+      bladeTip:{parent:weaponPiece.id,x:(settings.bladeTip[0]-beginnerParts.weapon.offset.x)/parts.weapon.size.width,
+        y:(settings.bladeTip[1]-beginnerParts.weapon.offset.y)/parts.weapon.size.height}
     }
   }];
-}));
+}
+
+const masterRigs = typeof masterRigData==='undefined'?new Map():new Map(
+  Object.keys(masterRigSettings).map(sex=>makeMasterRig(sex))
+    .concat(typeof orbitalGuardData==='undefined'?[]:
+      Object.entries(orbitalGuardData).map(([sex,armor])=>makeMasterRig(sex,armor)))
+    .concat(typeof fighterCData==='undefined'?[]:
+      Object.entries(fighterCData).map(([sex,armor])=>makeMasterRig(sex,armor,'fighter-c')))
+    .concat(typeof fighterBrassData==='undefined'?[]:
+      Object.entries(fighterBrassData).map(([sex,armor])=>makeMasterRig(sex,armor,'fighter-brass')))
+);

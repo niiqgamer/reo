@@ -34,7 +34,7 @@ function masterIdleProjects(){
     duration:masterIdleDuration,
     keys:Array.from({length:masterIdleIntervals+1},(_,frame)=>({
       time:Number((frame*masterIdleDuration/masterIdleIntervals).toFixed(2)),
-      parts:masterIdlePose((frame%masterIdleIntervals)/masterIdleIntervals,rig,rigId==='male-v2')
+      parts:masterIdlePose((frame%masterIdleIntervals)/masterIdleIntervals,rig,rig.sex==='male')
     }))
   }));
 }

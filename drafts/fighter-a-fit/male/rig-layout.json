@@ -1,0 +1,91 @@
+{
+  "canvas": {
+    "width": 941,
+    "height": 1672
+  },
+  "coordinateSystem": "top-left, source pixels; limbs named from character perspective",
+  "drawOrder": [
+    "left-leg",
+    "right-leg",
+    "left-arm",
+    "torso",
+    "right-arm"
+  ],
+  "parts": {
+    "left-leg": {
+      "file": "05-left-leg.png",
+      "offset": {
+        "y": 1102.0,
+        "x": 482.0
+      },
+      "size": {
+        "width": 377.0,
+        "height": 561.0
+      },
+      "pivot": {
+        "y": 26.0,
+        "x": 110.0
+      }
+    },
+    "right-leg": {
+      "file": "06-right-leg.png",
+      "offset": {
+        "y": 1084.0,
+        "x": 168.0
+      },
+      "size": {
+        "width": 401.0,
+        "height": 587.0
+      },
+      "pivot": {
+        "y": 56.0,
+        "x": 256.0
+      }
+    },
+    "left-arm": {
+      "file": "03-left-arm.png",
+      "offset": {
+        "y": 750.0,
+        "x": 634.0
+      },
+      "size": {
+        "width": 235.0,
+        "height": 481.0
+      },
+      "pivot": {
+        "y": 86.0,
+        "x": 35.0
+      }
+    },
+    "torso": {
+      "file": "02-torso.png",
+      "offset": {
+        "y": 638.0,
+        "x": 306.0
+      },
+      "size": {
+        "width": 417.0,
+        "height": 521.0
+      },
+      "pivot": {
+        "y": 390.0,
+        "x": 199.0
+      }
+    },
+    "right-arm": {
+      "file": "04-right-arm.png",
+      "offset": {
+        "y": 732.0,
+        "x": 82.0
+      },
+      "size": {
+        "width": 361.0,
+        "height": 493.0
+      },
+      "pivot": {
+        "y": 79.0,
+        "x": 262.0
+      }
+    }
+  }
+}

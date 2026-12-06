@@ -1,0 +1,97 @@
+{
+  "canvas": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateSystem": "Top-left, original pixels. Left and right refer to the character.",
+  "parts": {
+    "male": {
+      "head": {
+        "file": "male/01-head.png",
+        "x": 273,
+        "y": 34,
+        "width": 414,
+        "height": 345
+      },
+      "torso": {
+        "file": "male/02-torso.png",
+        "x": 398,
+        "y": 370,
+        "width": 227,
+        "height": 306
+      },
+      "left-arm": {
+        "file": "male/03-left-arm.png",
+        "x": 573,
+        "y": 376,
+        "width": 128,
+        "height": 312
+      },
+      "right-arm": {
+        "file": "male/04-right-arm.png",
+        "x": 283,
+        "y": 369,
+        "width": 195,
+        "height": 323
+      },
+      "left-leg": {
+        "file": "male/05-left-leg.png",
+        "x": 502,
+        "y": 617,
+        "width": 181,
+        "height": 348
+      },
+      "right-leg": {
+        "file": "male/06-right-leg.png",
+        "x": 330,
+        "y": 636,
+        "width": 185,
+        "height": 332
+      }
+    },
+    "female": {
+      "head": {
+        "file": "female/01-head.png",
+        "x": 848,
+        "y": 39,
+        "width": 395,
+        "height": 364
+      },
+      "torso": {
+        "file": "female/02-torso.png",
+        "x": 982,
+        "y": 372,
+        "width": 212,
+        "height": 305
+      },
+      "left-arm": {
+        "file": "female/03-left-arm.png",
+        "x": 1136,
+        "y": 389,
+        "width": 129,
+        "height": 302
+      },
+      "right-arm": {
+        "file": "female/04-right-arm.png",
+        "x": 871,
+        "y": 381,
+        "width": 191,
+        "height": 311
+      },
+      "left-leg": {
+        "file": "female/05-left-leg.png",
+        "x": 1074,
+        "y": 622,
+        "width": 167,
+        "height": 344
+      },
+      "right-leg": {
+        "file": "female/06-right-leg.png",
+        "x": 918,
+        "y": 635,
+        "width": 165,
+        "height": 335
+      }
+    }
+  }
+}

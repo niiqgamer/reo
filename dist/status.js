@@ -16,11 +16,13 @@ function paintStatPanel() {
   const percent = value => (value * 100).toFixed(1).replace(/\.0$/, "") + "%";
   const job = jobCombat[progress.job];
   const equipment = equipmentStatsFor(progress.equipment);
+  const { defense, magicDefense } = defensesFor(progress, equipment);
   document.querySelector("#stat-points").textContent = remaining;
   const preview = document.querySelector("#stat-combat-preview");
   preview.replaceChildren(...[
     `${strings.previewStats} · ${job.type === "magic" ? "MATK" : "ATK"} ${attackDamage(progress.baseLevel, stats, job.type, job.damage) + equipment.attack}`,
-    `HP ${maximumHpFor(progress.baseLevel, stats)} · SP ${maxSpFor(stats)} · DEF ${equipment.defense}`,
+    `HP ${maximumHpFor(progress, stats)} · SP ${maxSpFor(progress, stats)}`,
+    `DEF ${formatDefense(defense)} · MDEF ${formatDefense(magicDefense)}`,
     `ASPD ${(weaponCycle * attackSpeedFactor(stats) / 1000).toFixed(2)}s · HIT ${hitRating(progress.baseLevel, stats)}`,
     `FLEE ${fleeRating(progress.baseLevel, stats)} · CRIT ${percent(attackCriticalChance(stats))}`,
   ].map(value => {

@@ -27,6 +27,15 @@ const translations = {
     editSlots: "จัดวางสกิล", moreRows: "แสดงหรือซ่อนแถวสกิลเพิ่ม", chooseSkill: "เลือกสกิลสำหรับปุ่ม",
     clearSkill: "ล้างช่อง", emptySkill: "ช่องว่าง", usedSkill: "ทดลองใช้",
     scan: "สแกนแร่", flare: "ไฟสัญญาณ", shield: "โล่พลังงาน", sprint: "เร่งฝีเท้า",
+    firstAid: "First Aid", learnSkill: "เรียนสกิล", castSkill: "ใช้สกิล", activeRecovery: "Active · Recovery · ใช้กับตัวเอง",
+    upgradeSkill: "อัปเลเวล", skillJobTabs: "อาชีพ", noJobSkills: "อาชีพนี้ยังไม่มีสกิล", requiredSkills: "ต้องมี {skills}",
+    skillDetails: "รายละเอียดสกิล", pickSkillDetails: "เลือกไอคอนในต้นไม้สกิลเพื่อดูรายละเอียด",
+    noSkillRequirement: "ไม่มีสกิลที่ต้องเรียนก่อน", passiveSkill: "Passive",
+    firstAidDetail: "ดักจับพลังคอสมิกได้ทีละน้อย เพื่อนำมาฟื้นคืนพลังให้กับตัวเอง",
+    basicBattlingDetail: "เมื่ออยู่ท่ามกลางพลังงานระดับคอสมิก การโจมตีปกติจะกระจายออกไปสู่เป้าหมายอื่นใกล้เคียง",
+    lifeProtectDetail: "ประกันชีวิตที่บริษัท Rare Earth ทำให้ แม้มันจะมีค่าน้อยนิด แต่ก็อาจจะมีค่ามากขึ้นในอนาคต",
+    firstAidUnlearned: "กรุณาเรียน First Aid ก่อน", firstAidCooldown: "ใช้ First Aid ได้ในอีก {seconds} วิ",
+    firstAidNoSp: "SP ไม่พอสำหรับ First Aid", firstAidFullHp: "HP เต็มแล้ว",
     menuButton: "เมนู", menuBack: "‹ เมนู", settings: "ตั้งค่า", status: "สถานะ", socials: "สังคม", shop: "Token Shop",
     equipmentTab: "อุปกรณ์",
     friends: "เพื่อน", party: "ปาร์ตี้", guild: "กิลด์", noFriends: "ยังไม่มีเพื่อน", noParty: "ยังไม่ได้เข้าปาร์ตี้", noGuild: "ยังไม่ได้เข้ากิลด์",
@@ -68,6 +77,15 @@ const translations = {
     editSlots: "Edit slots", moreRows: "Show or hide extra skill rows", chooseSkill: "Choose a skill for",
     clearSkill: "Clear slot", emptySkill: "Empty slot", usedSkill: "Tested",
     scan: "Ore Scan", flare: "Beacon Flare", shield: "Energy Shield", sprint: "Sprint",
+    firstAid: "First Aid", learnSkill: "Learn skill", castSkill: "Use skill", activeRecovery: "Active · Recovery · Self",
+    upgradeSkill: "Upgrade skill", skillJobTabs: "Jobs", noJobSkills: "No skills for this job yet.", requiredSkills: "Requires {skills}",
+    skillDetails: "Skill details", pickSkillDetails: "Select an icon in the skill tree to see its details.",
+    noSkillRequirement: "No prerequisite skills", passiveSkill: "Passive",
+    firstAidDetail: "Gather small amounts of cosmic energy to restore your health.",
+    basicBattlingDetail: "Cosmic energy spreads normal attack damage to nearby targets.",
+    lifeProtectDetail: "Rare Earth's life insurance offers modest protection that may be worth more in the future.",
+    firstAidUnlearned: "Learn First Aid first.", firstAidCooldown: "First Aid ready in {seconds}s.",
+    firstAidNoSp: "Not enough SP for First Aid.", firstAidFullHp: "HP is full.",
     menuButton: "Menu", menuBack: "‹ Menu", settings: "Settings", status: "Status", socials: "Socials", shop: "Token Shop",
     equipmentTab: "Equipments",
     friends: "Friends", party: "Party", guild: "Guild", noFriends: "No friends yet", noParty: "You are not in a party", noGuild: "You are not in a guild",
@@ -109,6 +127,15 @@ const translations = {
     editSlots: "スキルを配置", moreRows: "追加スキル列の表示切替", chooseSkill: "スキルを選択",
     clearSkill: "解除", emptySkill: "空きスロット", usedSkill: "試用",
     scan: "鉱石探査", flare: "信号弾", shield: "エネルギーシールド", sprint: "ダッシュ",
+    firstAid: "First Aid", learnSkill: "スキル習得", castSkill: "スキル使用", activeRecovery: "アクティブ · 回復 · 自分",
+    upgradeSkill: "レベルアップ", skillJobTabs: "職業", noJobSkills: "この職業のスキルはまだありません。", requiredSkills: "前提：{skills}",
+    skillDetails: "スキル詳細", pickSkillDetails: "スキルツリーのアイコンを選択してください。",
+    noSkillRequirement: "前提スキルなし", passiveSkill: "パッシブ",
+    firstAidDetail: "宇宙エネルギーを少しずつ集めて、自分のHPを回復する。",
+    basicBattlingDetail: "宇宙エネルギーが通常攻撃のダメージを周囲の敵に広げる。",
+    lifeProtectDetail: "Rare Earth社の生命保険。ささやかな保障だが、将来は価値が増すかもしれない。",
+    firstAidUnlearned: "先にFirst Aidを習得してください。", firstAidCooldown: "First Aidの再使用まであと{seconds}秒。",
+    firstAidNoSp: "First Aidに必要なSPが足りません。", firstAidFullHp: "HPが満タンです。",
     menuButton: "メニュー", menuBack: "‹ メニュー", settings: "設定", status: "ステータス", socials: "交流", shop: "トークンショップ",
     equipmentTab: "装備",
     friends: "フレンド", party: "パーティー", guild: "ギルド", noFriends: "フレンドはまだいません", noParty: "パーティーに未参加です", noGuild: "ギルドに未加入です",
@@ -192,6 +219,7 @@ const autoSettingsPanel = document.querySelector("#auto-settings");
 const autoSettingsClose = document.querySelector("#close-auto-settings");
 const autoStatus = document.querySelector("#auto-state");
 let sitting = false;
+let restRecoveryMs = 0;
 let sitAmount = 0;
 let zone = town;
 let sceneLoading = null;
@@ -971,28 +999,18 @@ function drawExplorerStarterPreview(brush, look, direction, portrait) {
 function starterDaggerAttackProgress(strike,clip) {
   const elapsed = frameTime - strike.startedAt;
   const clipLength = clip.duration * 1000;
-  const clipImpacts = strike.combo ? beginnerComboClipImpacts : starterDaggerThrustClipImpacts;
-  let previousTime = 0;
-  let previousClipTime = 0;
-  // Retiming each segment keeps the authored contact frames with the damage and sound.
-  for (let index = 0; index < clipImpacts.length; index++) {
-    const time = strike.combo ? strike.combo.hits[index].time : strike.motion.impact;
-    const clipTime = clipImpacts[index];
-    if (elapsed <= time) {
-      const segment = (elapsed - previousTime) / (time - previousTime);
-      return (previousClipTime + (clipTime - previousClipTime) * segment) / clipLength;
-    }
-    previousTime = time;
-    previousClipTime = clipTime;
+  const { impact, length } = strike.motion;
+  if (elapsed <= impact) {
+    return elapsed / impact * starterDaggerThrustClipImpact / clipLength;
   }
-  const recovery = (elapsed - previousTime) / (strike.motion.length - previousTime);
-  return (previousClipTime + (clipLength - previousClipTime) * recovery) / clipLength;
+  const recovery = (elapsed - impact) / (length - impact);
+  return (starterDaggerThrustClipImpact + (clipLength - starterDaggerThrustClipImpact) * recovery) / clipLength;
 }
 
 function drawPlayerDaggerMotion(look,direction,pose,strike,phase) {
   if (pose !== "idle") idle1StartedAt = undefined;
   if (!wearsStarterDagger(look,look.job,look.weapon)) return false;
-  const slot = pose==="armed" && strike ? (strike.combo ? "combo-1" : "attack") : pose;
+  const slot = pose === "armed" && strike ? "attack" : pose;
   const clip = starterMotionSet(look.body).clips[slot];
   if (!clip) return false;
   let t;
@@ -1112,7 +1130,10 @@ function setSitting(next, immediate = false) {
   const changed = sitting !== next;
   sitting = next;
   if (immediate || reduceMotion?.matches) sitAmount = next ? 1 : 0;
-  if (changed) labelSitButton();
+  if (changed) {
+    restRecoveryMs = 0;
+    labelSitButton();
+  }
 }
 
 function toggleSitting() {
@@ -1378,7 +1399,7 @@ function drawScene() {
   if (activeCharacter) {
     const x = width / 2 + shakeX;
     const y = height / 2 + shakeY + 8;
-    drawPlayerMeters(x, y, progress.hp / maximumHp(), progress.sp / maxSpFor(progress.stats));
+    drawPlayerMeters(x, y, progress.hp / maximumHp(), progress.sp / maxSpFor(progress));
     drawWorldLabel(activeCharacter.name, x, y + 24);
   }
   if (frameTime < cameraZoomNoticeUntil) {
@@ -1803,6 +1824,7 @@ async function changeZone(next, destination, { viaWarp = false, initial = false 
   const report = (fraction, step) => setLoadingProgress(transition, fraction, step);
   const changedMap = !initial && next !== zone;
   sceneLoading = transition;
+  restRecoveryMs = 0;
   setFieldWind(false);
   if (viaWarp) playSfx("warp");
   locationNotice.hidden = true;
@@ -2087,13 +2109,35 @@ function worldRunning() {
   return activeCharacter && !game.hidden && !sceneLoading;
 }
 
+function updateRestRecovery(elapsedMs) {
+  if (route.length || attackTarget || playerStrike || pickupAction || progress.hp <= 0) {
+    restRecoveryMs = 0;
+    return;
+  }
+  restRecoveryMs += elapsedMs;
+  if (restRecoveryMs < 1000) return;
+  restRecoveryMs -= 1000;
+
+  const hpMax = maximumHp();
+  const spMax = maxSpFor(progress);
+  if (progress.hp >= hpMax && progress.sp >= spMax) return;
+  const multiplier = sitting ? 3 : 1;
+  const rollRecovery = () => (3 + Math.floor(Math.random() * 3)) * multiplier;
+  if (progress.hp < hpMax) progress.hp = Math.min(hpMax, progress.hp + rollRecovery());
+  if (progress.sp < spMax) progress.sp = Math.min(spMax, progress.sp + rollRecovery());
+  paintResources();
+  saveCurrentPosition();
+}
+
 function updateWorld(now, catchUpMs) {
   const elapsed = now - previousTime;
   if (elapsed <= 0) return 0;
   previousTime = now;
   if (!worldRunning()) return 0;
   // Allow delayed ticks to cover short gaps, while dropping long suspended periods.
-  const duration = Math.min(elapsed, elapsed > 2 * backgroundCatchUpMs ? worldStepMs : catchUpMs);
+  const activeElapsed = elapsed > 2 * backgroundCatchUpMs ? worldStepMs : elapsed;
+  const duration = Math.min(activeElapsed, catchUpMs);
+  updateRestRecovery(Math.min(activeElapsed, backgroundCatchUpMs));
   for (let step = now - duration; step < now && !sceneLoading;) {
     frameTime = Math.min(step + worldStepMs, now);
     const delta = (frameTime - step) / 1000;
@@ -2218,12 +2262,17 @@ const rowKeys = [
     ["J", "KeyJ"], ["K", "KeyK"], ["L", "KeyL"], [";", "Semicolon"], ["'", "Quote"]],
 ];
 // Row 1 holds 10 keys plus the fixed TABS button; rows 2 and 3 hold 11 keys each.
-const skills = new Map([["scan", "◇"], ["flare", "✦"], ["shield", "◈"], ["sprint", "➤"]]);
+const skills = new Map([["scan", "◇"], ["flare", "✦"], ["shield", "◈"], ["sprint", "➤"], ["firstAid", "✚"]]);
+const beginnerSkillArt = {
+  firstAid: "first-aid.png",
+  basicBattling: "basic-battling.png",
+  lifeProtect: "life-protect.png",
+};
 const skillRows = document.querySelector("#skill-rows");
 const hotbarTabs = document.querySelector("#hotbar-tabs");
 let visibleHotbarRows = 1;
 const skillsPanel = document.querySelector("#skills");
-const skillList = document.querySelector("#skill-list");
+const skillListView = document.querySelector("#skill-list-view");
 const skillEditor = document.querySelector("#skill-editor");
 const slotHint = document.querySelector("#editing-slot");
 const choices = document.querySelector("#skill-choices");
@@ -2234,10 +2283,48 @@ let editingSlot = null;
 let editMode = false;
 let actionTimer;
 
+function makeSkillIcon(id) {
+  const icon = document.createElement("img");
+  icon.className = "skill-art";
+  icon.src = "sprites/ui/skills/" + beginnerSkillArt[id];
+  icon.alt = "";
+  return icon;
+}
+
+function castFirstAid() {
+  if (!activeCharacter || sceneLoading || archetypeDialog.open || combatImmobilized(player) || progress.hp <= 0) return false;
+  const { heal, sp, cooldown } = beginnerSkills.firstAid;
+  const strings = translations[language.value];
+  const now = Date.now();
+  const seconds = Math.ceil((progress.firstAidReadyAt - now) / 1000);
+  const restored = Math.min(heal, maximumHp() - progress.hp);
+  let message;
+  if (!beginnerSkillLevel(progress, "firstAid")) message = strings.firstAidUnlearned;
+  else if (seconds > 0) message = strings.firstAidCooldown.replace("{seconds}", seconds);
+  else if (progress.sp < sp) message = strings.firstAidNoSp;
+  else if (restored <= 0) message = strings.firstAidFullHp;
+  if (message) {
+    playSfx("deny");
+    showAction(message);
+    return false;
+  }
+  progress.hp += restored;
+  progress.sp -= sp;
+  progress.firstAidReadyAt = now + cooldown;
+  addCombatText(player, `+${restored} HP`, "#86dcaa");
+  playSfx("confirm");
+  showAction(`${strings.usedSkill} ${strings.firstAid}`);
+  paintProgress();
+  saveCurrentPosition();
+  return true;
+}
+
 function updateSkillSlot(slot) {
   const strings = translations[language.value];
   const label = `${slot.key} · ${strings[slot.skill ?? "emptySkill"]}`;
-  slot.icon.textContent = skills.get(slot.skill) ?? "+";
+  const hasArt = Object.hasOwn(beginnerSkillArt, slot.skill);
+  slot.icon.replaceChildren(hasArt ? makeSkillIcon(slot.skill) : skills.get(slot.skill) ?? "+");
+  slot.button.classList.toggle("has-skill-art", hasArt);
   slot.button.classList.toggle("is-empty", !slot.skill);
   slot.button.setAttribute("aria-label", label);
   slot.button.title = label;
@@ -2248,17 +2335,21 @@ function editSkillSlot(slot) {
   editingSlot = slot;
   slot.button.setAttribute("aria-expanded", "true");
   slotHint.textContent = `${translations[language.value].chooseSkill} ${slot.key}`;
-  skillList.hidden = true;
+  skillListView.hidden = true;
   skillEditor.hidden = false;
   setPanel(skillsPanel, true, slot.button);
-  choices.querySelector("button").focus();
+  choices.querySelector("button:not([hidden])").focus();
 }
 
 function useSkillSlot(slot) {
   if (!slot.skill || slot.button.closest(".skill-row").hidden) return;
   const strings = translations[language.value];
-  playSfx(slot.skill);
-  showAction(`${strings.usedSkill} ${strings[slot.skill]}`);
+  if (slot.skill === "firstAid") {
+    if (!castFirstAid()) return;
+  } else {
+    playSfx(slot.skill);
+    showAction(`${strings.usedSkill} ${strings[slot.skill]}`);
+  }
   slot.button.classList.add("is-active");
   clearTimeout(slot.flash);
   slot.flash = setTimeout(() => slot.button.classList.remove("is-active"), 280);
@@ -2299,9 +2390,13 @@ for (const [rowIndex, keys] of rowKeys.entries()) {
 for (const choice of [...skills.keys(), "clearSkill"]) {
   const button = document.createElement("button");
   button.type = "button";
-  button.dataset.text = choice;
+  button.dataset.skill = choice;
+  const choiceLabel = document.createElement("span");
+  choiceLabel.dataset.text = choice;
+  if (Object.hasOwn(beginnerSkillArt, choice)) button.append(makeSkillIcon(choice));
+  button.append(choiceLabel);
   button.addEventListener("click", () => {
-    if (!editingSlot) return;
+    if (!editingSlot || (choice === "firstAid" && !beginnerSkillLevel(progress, "firstAid"))) return;
     const slot = editingSlot;
     slot.skill = choice === "clearSkill" ? null : choice;
     progress.hotbar[slot.code] = slot.skill;
@@ -2311,16 +2406,6 @@ for (const choice of [...skills.keys(), "clearSkill"]) {
     slot.button.focus();
   });
   choices.append(button);
-  if (skills.has(choice)) {
-    const item = document.createElement("li");
-    const icon = document.createElement("b");
-    icon.textContent = skills.get(choice);
-    icon.setAttribute("aria-hidden", "true");
-    const label = document.createElement("span");
-    label.dataset.text = choice;
-    item.append(icon, label);
-    skillList.append(item);
-  }
 }
 
 hotbarTabs.addEventListener("click", () => {
@@ -2748,6 +2833,7 @@ function detachPanel() {
 }
 
 function setPanel(panel, open, opener) {
+  const opening = open && panel.hidden;
   if (!open && panel === characterPanel && attachedPanel) setPanel(attachedPanel, false);
   if (open && !characterPanel.hidden && ["status", "inventory", "skills"].includes(panel.id) && attachedPanel !== panel) {
     if (attachedPanel) setPanel(attachedPanel, false);
@@ -2760,6 +2846,11 @@ function setPanel(panel, open, opener) {
   panel.hidden = !open;
   if (panel.id === "status" && !open) clearStatDraft();
   if (panel.id === "status" && open) paintStatPanel();
+  if (panel === skillsPanel) {
+    if (!open || editingSlot) hideSkillTooltip();
+    if (opening && !editingSlot) openSkillTree(progress.job);
+    if (open) paintSkillTree();
+  }
   for (const button of windowButtons) {
     if (button.dataset.window === panel.id && button.hasAttribute("aria-expanded")) {
       button.setAttribute("aria-expanded", String(open));
@@ -2774,7 +2865,7 @@ function setPanel(panel, open, opener) {
     if (panel === skillsPanel && editingSlot) {
       editingSlot.button.setAttribute("aria-expanded", "false");
       editingSlot = null;
-      skillList.hidden = false;
+      skillListView.hidden = false;
       skillEditor.hidden = true;
     }
     return;
@@ -2899,6 +2990,7 @@ setupLauncher();
 setupStats();
 setupAutoPickupSetting();
 setupInventory();
+setupSkillTree();
 // Items can vanish or be stolen under a still mouse, so the grab cursor is rechecked by the next move only;
 // clear it when the item under it is gone.
 setInterval(() => { if (!groundItems.length) setGrabCursor(false); }, 500);
