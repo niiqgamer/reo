@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REO Character Studio v0.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141b24;color:#e3e9ed;font:16px system-ui}header,aside,section{padding:18px}header{background:#25313c}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}aside{background:#202b36}label{display:block;margin:16px 0}input[type=range]{width:100%}button,select{background:#395e63;color:white;border:1px solid #64848a;border-radius:6px;padding:10px;margin:3px;cursor:pointer}canvas{max-width:100%;height:auto;touch-action:none;background:repeating-conic-gradient(#26323c 0% 25%,#202a34 0% 50%) 0 0/24px 24px}img{max-width:100%}small{color:#b4c4cb}#angles{display:flex;flex-wrap:wrap} @media(max-width:760px){main{grid-template-columns:1fr}}
+</style>
+<header><b>REO / Character Studio v0.1</b> · Male Beginner geometry test</header>
+<main><section><div id="view"></div><p id="status">Loading renderer…</p><div id="angles"></div><small>ลากเพื่อหมุน · เลื่อนล้อเมาส์เพื่อซูม · ภาพพื้นหลังตารางไม่ติดไปกับ PNG</small><h3>Sprite preview</h3><div id="preview"></div></section><aside><h3>Camera & Export</h3><label>Rotation <output id="yawOut">45</output>°<input id="yaw" type="range" min="0" max="359" value="45"></label><label>Elevation <output id="pitchOut">35</output>°<input id="pitch" type="range" min="0" max="80" value="35"></label><label>Zoom<input id="zoom" type="range" min="0.65" max="1.4" step=".01" value="1"></label><label>Motion<select id="motion"><option>Idle</option><option>Walk</option></select></label><label><input id="play" type="checkbox"> Play animation</label><button id="reset">Reset camera</button><button id="single">Export PNG 256×256</button><button id="atlas">Export 8 directions × 8 frames</button><p><small>Experimental rigid-joint mesh. Not an approved master. No external desktop software. Three.js CDN required.</small></p></aside></main>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const scene=new T.Scene(),root=new T.Group();scene.add(root);
+const camera=new T.OrthographicCamera(-1.6,1.6,1.6,-1.6,.1,100);
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setSize(512,512);renderer.setClearColor(0,0);$('view').append(renderer.domElement);
+const skin=0xe7b99c,hair=0xd7e0e2,cloth=0x829da1,dark=0x526878,boot=0x68737b,belt=0x8a7459;
+function mesh(parent,geo,color,x,y,z,sx=1,sy=1,sz=1){const m=new T.Mesh(geo,new T.MeshToonMaterial({color}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
+function oval(p,c,x,y,z,a,b,d){return mesh(p,new T.SphereGeometry(1,16,12),c,x,y,z,a,b,d)}
+function box(p,c,x,y,z,a,b,d){return mesh(p,new T.BoxGeometry(1,1,1),c,x,y,z,a,b,d)}
+function joint(p,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+const torso=joint(root,0,1.04,0);oval(torso,cloth,0,.30,0,.34,.42,.22);box(torso,belt,0,.04,0,.55,.13,.37);box(torso,0xd5b47d,0,.04,.21,.13,.12,.05);
+const head=joint(torso,0,.57,0);oval(head,skin,0,.48,0,.59,.59,.48);oval(head,hair,0,.76,-.055,.61,.43,.49);
+for(let i=0;i<7;i++){const x=(i-3)*.145;const h=mesh(head,new T.ConeGeometry(.19,.46,5),hair,x,.96+(.08*Math.cos(i)),.15);h.rotation.z=(3-i)*.17;}
+for(const s of [-1,1]){oval(head,skin,s*.58,.43,0,.10,.15,.10);oval(head,0x314e65,s*.23,.47,.416,.105,.14,.045);oval(head,0xe8f1ed,s*.23-.025,.51,.457,.027,.035,.012);oval(head,hair,s*.23,.66,.43,.13,.025,.025)}
+oval(head,skin,0,.35,.48,.07,.055,.045);oval(head,0x976e62,0,.23,.432,.073,.018,.018);
+const arms=[],legs=[];
+for(const s of [-1,1]){const a=joint(torso,s*.36,.46,0);oval(a,cloth,0,-.15,0,.14,.24,.15);const e=joint(a,0,-.32,0);oval(e,dark,0,-.12,0,.12,.19,.13);oval(e,skin,0,-.29,0,.12,.13,.11);arms.push([a,e]);const l=joint(root,s*.18,1.10,0);oval(l,dark,0,-.22,0,.18,.29,.17);const k=joint(l,0,-.45,0);oval(k,cloth,0,-.19,0,.16,.25,.15);oval(k,boot,0,-.48,.07,.20,.15,.28);legs.push([l,k]);}
+scene.add(new T.AmbientLight(0xffffff,1.8));const light=new T.DirectionalLight(0xfff1dd,2.1);light.position.set(-3,5,4);scene.add(light);
+const rad=d=>d*Math.PI/180;
+function pose(t){const walk=$('motion').value==='Walk';torso.position.y=1.04+(walk?0.025*(1-Math.cos(t*2)):0.008*Math.sin(t));arms.forEach(([a,e],i)=>{a.rotation.x=walk?Math.sin(t+i*Math.PI)*.55:.04*Math.sin(t+i);a.rotation.z=i===0?-.15:.15;e.rotation.x=-.10});legs.forEach(([l,k],i)=>{l.rotation.x=walk?-Math.sin(t+i*Math.PI)*.48:0;k.rotation.x=walk?Math.max(0,Math.sin(t+i*Math.PI))*.60:0});}
+function render(y=+$('yaw').value,p=+$('pitch').value,z=+$('zoom').value,t=0){const a=rad(y),b=rad(p);camera.position.set(8*Math.sin(a)*Math.cos(b),1.36+8*Math.sin(b),8*Math.cos(a)*Math.cos(b));camera.lookAt(0,1.36,0);camera.zoom=z;camera.updateProjectionMatrix();pose(t);renderer.render(scene,camera)}
+let phase=0,dirty=true,last=0;function loop(ms){requestAnimationFrame(loop);if($('play').checked){phase=(ms/1000)*($('motion').value==='Walk'?7:3);dirty=true}if(dirty){render(undefined,undefined,undefined,phase);dirty=false}last=ms;}requestAnimationFrame(loop);
+function changed(){ $('yawOut').value=$('yaw').value;$('pitchOut').value=$('pitch').value;dirty=true}
+for(const id of ['yaw','pitch','zoom','motion','play'])$(id).addEventListener('input',changed);
+for(let i=0;i<8;i++){const b=document.createElement('button');b.textContent=i*45+'°';b.onclick=()=>{$('yaw').value=i*45;changed()};$('angles').append(b)}
+$('reset').onclick=()=>{$('yaw').value=45;$('pitch').value=35;$('zoom').value=1;changed()};
+let drag=null;renderer.domElement.onpointerdown=e=>{drag=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)};renderer.domElement.onpointermove=e=>{if(drag===null)return;$('yaw').value=(+$('yaw').value+e.clientX-drag+3600)%360;drag=e.clientX;changed()};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>drag=null;renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();$('zoom').value=Math.max(.65,Math.min(1.4,+$('zoom').value-e.deltaY*.001));changed()},{passive:false});
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function bake(atlas){const n=atlas?8:1,f=atlas?8:1,c=document.createElement('canvas');c.width=256*f;c.height=256*n;const ctx=c.getContext('2d');for(let d=0;d<n;d++)for(let k=0;k<f;k++){render(atlas?d*45:+$('yaw').value,+$('pitch').value,atlas?1:+$('zoom').value,atlas?k/f*Math.PI*2:phase);ctx.drawImage(renderer.domElement,k*256,d*256,256,256)}$('preview').replaceChildren(c);c.toBlob(b=>{if(b)save(b,'reo-male-'+(atlas?'atlas':'preview')+'.png')});if(atlas){const meta={version:1,cellWidth:256,cellHeight:256,rows:8,columns:8,directions:[0,45,90,135,180,225,270,315],motion:$('motion').value,elevation:+$('pitch').value,frameDurationMs:$('motion').value==='Walk'?112:262,alpha:true,productionApproved:false};save(new Blob([JSON.stringify(meta,null,2)],{type:'application/json'}),'reo-male-atlas.json')}dirty=true}
+$('single').onclick=()=>bake(false);$('atlas').onclick=()=>bake(true);$('status').textContent='Geometry prototype • 8 directions • Orthographic • '+renderer.info.render.triangles+' triangles (updates after render)';
+</script></html>
